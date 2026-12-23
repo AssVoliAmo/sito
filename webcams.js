@@ -46,7 +46,7 @@ const WEBCAM = [
   { zona: 'Ticino', nome: 'Gordola – Piano di Magadino', dir: 'ovest', tipo: 'foto', src: 'https://swisshelicopter.ch/webcam/gordola/gordola.jpg' },
   { zona: 'Panorami 360°', nome: 'Monte Tamaro', tipo: 'panorama', src: 'https://monte-tamaro.roundshot.com/' },
   { zona: 'Italia', nome: "Aviosuperficie di Masera – Val d'Ossola", tipo: 'foto', src: windy(1793887758), ogni: 300 },
-  { zona: 'Italia', nome: 'Aeroporto di Verzago – Alzate Brianza (LILB)', dir: 'cam 1', tipo: 'foto', src: 'https://avl.it/wp-content/uploads/webcam-LILB/CAM01.jpg' },
-  { zona: 'Italia', nome: 'Aeroporto di Verzago – Alzate Brianza (LILB)', dir: 'cam 3', tipo: 'foto', src: 'https://avl.it/wp-content/uploads/webcam-LILB/CAM03.jpg' },
+  { zona: 'Italia', nome: 'Aeroporto di Verzago – Alzate Brianza (LILB)', tipo: 'foto', src: 'https://avl.it/wp-content/uploads/webcam-LILB/CAM01.jpg' },
+  { zona: 'Italia', nome: 'Aeroporto di Verzago – Alzate Brianza (LILB)', tipo: 'foto', src: 'https://avl.it/wp-content/uploads/webcam-LILB/CAM03.jpg' },
   { zona: 'Italia', nome: 'Aeroporto di Varese – Calcinate del Pesce', tipo: 'video', src: 'https://streaming.acao.it/tp28/index.m3u8' },
 ];
