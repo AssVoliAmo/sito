@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1b2a4a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>VoliAmo · Archivio</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=Hanken+Grotesk:wght@300;400&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#14202b;--mut:#5b6b78;--line:#dde3e8;--sea:#0a3a8c;--red:#d62828;--bg:#fff}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:Barlow,system-ui,sans-serif;color:var(--ink);background:#eef1f4}
+#map{position:fixed;inset:0}
+#brand{position:fixed;top:max(10px,env(safe-area-inset-top));left:10px;z-index:1000;border:0;background:var(--bg);border-radius:10px;
+  padding:5px 12px 5px 14px;display:flex;align-items:center;gap:11px;color:var(--ink);cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+#brand .wm{font:300 22px/1 "Hanken Grotesk","Helvetica Neue",Helvetica,Arial,sans-serif;color:rgb(160,143,166);letter-spacing:.2px} #brand img{width:29px;height:30px;object-fit:contain}
+#brand small{font:500 13px Barlow;color:var(--mut);margin-left:4px}
+#panel{position:fixed;left:0;right:0;bottom:0;z-index:1000;background:var(--bg);border-radius:14px 14px 0 0;
+  padding:10px 12px calc(8px + env(safe-area-inset-bottom));max-height:58vh;overflow:auto}
+.tabs{display:flex;gap:6px;margin-bottom:8px}
+.tabs button{flex:1;border:1px solid var(--line);background:#f6f8fa;border-radius:8px;padding:7px;font:600 15px "Barlow Condensed";color:var(--mut)}
+.tabs button.on{background:var(--sea);border-color:var(--sea);color:#fff}
+.row{display:flex;gap:6px;align-items:center;margin:6px 0;flex-wrap:wrap}
+label{font-size:13px;color:var(--mut)}
+input,select{font:500 16px Barlow;border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:#fff;color:var(--ink);min-width:0}
+input.grow{flex:1}
+.go{border:0;background:var(--sea);color:#fff;border-radius:8px;padding:8px 14px;font:600 16px "Barlow Condensed";cursor:pointer}
+.msg{font-size:14px;color:var(--mut);margin:6px 0}
+.msg.err{color:var(--red)}
+.card{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0}
+.card h3{margin:0 0 4px;font:600 17px "Barlow Condensed"}
+.big{font:600 15px Barlow}
+.small{font-size:13px;color:var(--mut)}
+.btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.btns a,.btns button{font:500 13px Barlow;border:1px solid var(--line);border-radius:7px;padding:5px 8px;background:#f6f8fa;color:var(--ink);text-decoration:none;cursor:pointer}
+.list .it{display:flex;justify-content:space-between;gap:8px;padding:7px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.list .it:last-child{border-bottom:0}
+.flt{display:flex;justify-content:space-between;font-size:14px;padding:3px 0;cursor:pointer}
+.flt span:first-child{font-weight:600}
+#ver{position:fixed;right:8px;bottom:calc(var(--ph,0px) + 24px);z-index:1001;font:500 12px Barlow;color:var(--mut);background:rgba(255,255,255,.85);
+  border-radius:6px;padding:2px 6px;cursor:pointer}
+#info{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;padding:16px}
+#info div{background:#fff;border-radius:12px;padding:14px 16px;max-width:430px;font-size:14px;line-height:1.4}
+#info h2{margin:0 0 6px;font:600 20px "Barlow Condensed"}
+.lastlbl{font:600 12px Barlow;color:#b00020;border:1px solid #d62828}
+.mini{font:500 12px Barlow;border:1px solid var(--line);border-radius:6px;padding:1px 6px;background:#f6f8fa;cursor:pointer}
+.lastlbl.ipo{color:#5a2bb0;border-color:#7b3fe4}
+.pin{width:18px;height:18px;border-radius:50%;background:var(--red);border:3px solid #fff}
+.leaflet-bottom{bottom:var(--ph,0px)}
+/* rilievo: nomi di cime, passi e paesi (come sulla mappa principale) */
+.pk,.plnm{position:absolute;white-space:nowrap;font-family:Barlow,system-ui,sans-serif;
+  text-shadow:0 0 2px rgba(255,255,255,.95),0 0 4px rgba(255,255,255,.7)}   /* alone leggero: si leggono su ogni colore */
+/* paesi: grigio-blu scuro, centrati sul punto; città più grandi */
+.plnm{transform:translate(-50%,-50%);color:#1f2d3a;font-weight:600;font-size:12.5px;letter-spacing:.15px}
+.plnm.pl3{font-size:13.5px}
+.plnm.pl2{font-size:15px;font-weight:700;letter-spacing:.4px}
+/* cime e passi: bruno come sulle carte svizzere, quota più piccola e chiara */
+.pk{left:-5px;top:-7px;display:flex;align-items:center;gap:3px;color:#4b3214;font-weight:600;font-size:11.5px;font-style:italic}
+.pk i{font-style:normal;font-size:9px;color:#4b3214}.pk small{font-weight:500;font-style:normal;color:#7a5c38;font-size:10.5px}
+.pk.ps,.pk.ps i{color:#2f4a63}.pk.ps i{font-size:11px}
+.leaflet-layer.shade{mix-blend-mode:multiply}
+/* velivolo che si muove lungo la traccia */
+.acf{width:30px;height:30px;display:flex;align-items:center;justify-content:center}
+.acf svg{width:30px;height:30px;display:block}
+/* riproduzione del volo come un filmato */
+#play{display:none;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0}
+#play.on{display:block}
+#pnow{display:flex;gap:14px;flex-wrap:wrap;font:600 16px "Barlow Condensed";margin-bottom:4px}
+#pnow span small{font:500 11px Barlow;color:var(--mut);margin-left:3px;text-transform:uppercase}
+#prof{width:100%;height:70px;display:block;touch-action:none}
+.pctl{display:flex;gap:6px;align-items:center;margin-top:6px}
+.pctl button{border:1px solid var(--line);background:#fff;border-radius:50%;width:40px;height:40px;font:600 15px "Barlow Condensed";flex:none;cursor:pointer}
+.pctl input[type=range]{flex:1;accent-color:var(--red)}
+#upd{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 56px);transform:translateX(-50%);z-index:3000;border:0;border-radius:20px;
+  background:#e0002a;color:#fff;font:600 14px/1 Barlow;padding:10px 16px;box-shadow:0 2px 10px rgba(0,0,0,.25);white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<button id="brand" title="Cambia mappa"><span class="wm">VoliAmo</span><img src="logo.png" alt="" onerror="this.remove()"><small>Archivio 7 giorni</small></button>
+<span id="ver">ⓘ Info · v1.8</span>
+
+<div id="panel">
+  <div class="row" id="keyrow">
+    <label for="key">Chiave archivio</label>
+    <input id="key" type="password" class="grow" autocomplete="off" placeholder="chiave segreta">
+  </div>
+  <div class="tabs"><button id="tab-v" class="on">Cerca velivolo</button><button id="tab-z">Chi è passato qui</button></div>
+
+  <div id="pane-v">
+    <div class="row">
+      <input id="q" class="grow" placeholder="Matricola, sigla, ID FLARM o codice ICAO (es. HB-2314, TI, 4B4DB1)" autocapitalize="characters">
+    </div>
+    <div class="row">
+      <label>Ultimi</label>
+      <select id="days"><option value="1">24 ore</option><option value="2">2 giorni</option><option value="3">3 giorni</option><option value="7" selected>7 giorni</option></select>
+      <button class="go" id="go-v">Cerca</button>
+    </div>
+  </div>
+
+  <div id="pane-z" hidden>
+    <div class="msg">Tocca la carta per mettere il punto.</div>
+    <div class="row">
+      <label>Raggio</label>
+      <select id="km"><option>1</option><option>2</option><option selected>5</option><option>10</option><option>20</option><option>50</option></select><label>km</label>
+    </div>
+    <div class="row">
+      <label>Fino a</label><input id="until" type="datetime-local">
+      <select id="hrs"><option value="1">1 ora prima</option><option value="2" selected>2 ore prima</option><option value="3">3 ore prima</option><option value="6">6 ore prima</option></select>
+      <button class="go" id="go-z">Cerca</button>
+    </div>
+  </div>
+
+  <div id="play">
+    <div id="pnow"></div>
+    <canvas id="prof"></canvas>
+    <div class="pctl"><button id="pbtn" type="button" aria-label="Riproduci">▶︎</button><button id="pspd" type="button" aria-label="Velocità">×10</button><input id="pr" type="range" min="0" max="1000" value="0"></div>
+    <div class="small" id="prng" style="display:flex;justify-content:space-between"></div>
+  </div>
+  <div id="out"></div>
+</div>
+
+<div id="info"><div>
+  <h2>Archivio VoliAmo</h2>
+  <p>Serve a ritrovare un velivolo smarrito: ultima posizione, voli e soste degli ultimi <b>7 giorni</b> sull'arco alpino (OGN/FLARM al secondo, ADS-B ogni 5 secondi sotto i 6000 m).</p>
+  <p>Non viene registrato niente dalle <b>22 alle 7</b>. Chi nel registro OGN ha chiesto di non essere tracciato non compare.</p>
+  <p>L'archivio è privato: senza la chiave non si vede niente, e la mappa pubblica continua a mostrare i dati OGN solo per 24 ore. Non condividere la chiave né i dati oltre le 24 ore.</p>
+  <p>Tocca un volo nell'elenco: lo puoi <b>riguardare come un filmato</b>, con ▶︎ o scorrendo la barra avanti e indietro; sotto vedi la quota e il terreno. Toccando la scritta VoliAmo cambi carta (OpenStreetMap / rilievo con i nomi delle cime).</p>
+  <p class="small">v1.8 · posizioni da OGN (glidernet.org, ODbL) e ADS-B (adsb.lol, airplanes.live, adsb.fi) · rilievo © Esri, USGS, NOAA, quote Terrarium/AWS (SRTM) · nomi © OpenStreetMap e GeoNames.</p>
+  <div class="btns"><button onclick="info.style.display='none'">Chiudi</button></div>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const APP_VER = '1.8';   // versione: cambiarla qui (e in basso a destra) a ogni aggiornamento
+const API = 'https://voliamo.matthews-pellegrini.workers.dev';
+const $ = id => document.getElementById(id);
+const info = $('info');
+$('ver').onclick = () => info.style.display = 'flex';
+
+// ---- carta: OpenStreetMap e rilievo (come la mappa principale), si cambia toccando VoliAmo ----
+const ESRI = n => `https://server.arcgisonline.com/ArcGIS/rest/services/${n}/MapServer/tile/{z}/{y}/{x}`;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const map = L.map('map', { zoomControl: false }).setView([46.30, 8.80], 9);
+const BASES = { osm: {}, rel: { peaks: true } };
+const S = { map: (() => { try { return localStorage.getItem('voliamo-archivio-map') === 'rel' ? 'rel' : 'osm'; } catch (e) { return 'osm'; } })() };
+const HYPSO = [[0,[150,200,140]], [350,[163,207,145]], [700,[192,216,152]], [1100,[220,222,163]], [1500,[230,214,170]],
+               [1900,[219,196,163]], [2300,[204,186,170]], [2700,[214,210,206]], [3100,[238,240,243]], [4000,[252,253,255]]];
+const hypLUT = new Uint8ClampedArray(4500 * 3);
+for (let e = 0; e < 4500; e++) {
+  let i = 1; while (i < HYPSO.length - 1 && e > HYPSO[i][0]) i++;
+  const [e0, c0] = HYPSO[i - 1], [e1, c1] = HYPSO[i], k = Math.max(0, Math.min(1, (e - e0) / (e1 - e0)));
+  for (let j = 0; j < 3; j++) hypLUT[e * 3 + j] = c0[j] + (c1[j] - c0[j]) * k;
+}
+const Hypso = L.GridLayer.extend({
+  createTile(c, done){
+    const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+    const img = new Image(); img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const g = cv.getContext('2d'); g.drawImage(img, 0, 0);
+        const d = g.getImageData(0, 0, 256, 256), p = d.data;
+        for (let i = 0; i < p.length; i += 4) {
+          const e = p[i] * 256 + p[i + 1] + p[i + 2] / 256 - 32768;
+          if (e < -1) { p[i] = 170; p[i + 1] = 205; p[i + 2] = 230; }          // mare
+          else { const k = Math.min(4499, Math.max(0, Math.round(e))) * 3; p[i] = hypLUT[k]; p[i + 1] = hypLUT[k + 1]; p[i + 2] = hypLUT[k + 2]; }
+          p[i + 3] = 255;
+        }
+        g.putImageData(d, 0, 0);
+      } catch (e) {}
+      done(null, cv);
+    };
+    img.onerror = () => done(null, cv);
+    img.src = `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${c.z}/${c.x}/${c.y}.png`;
+    return cv;
+  }
+});
+map.createPane('peaks'); map.getPane('peaks').style.zIndex = 380; map.getPane('peaks').style.pointerEvents = 'none';
+const peakLayer = L.layerGroup().addTo(map);
+let baseLayers = [];
+function setBase(k){
+  S.map = k; try { localStorage.setItem('voliamo-archivio-map', k); } catch (e) {}
+  baseLayers.forEach(l => map.removeLayer(l));
+  baseLayers = k === 'rel'
+    ? [new Hypso({maxZoom: 19, maxNativeZoom: 13, attribution: 'Rilievo © Esri, USGS, NOAA · quote Terrarium/AWS (SRTM) · nomi © OpenStreetMap, GeoNames'}),
+       L.tileLayer(ESRI('Elevation/World_Hillshade'), {maxZoom: 19, maxNativeZoom: 16, opacity: .85, className: 'shade'})]
+    : [L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' })];
+  baseLayers.forEach(l => l.addTo(map));
+  peaksDraw();
+}
+const peakCells = new Map(); let peakQ = Promise.resolve(), peakRetry = null;
+/* nomi già pronti, nello stesso sito (nomi.json): cime svizzere sopra i 1000 m (OpenStreetMap) e paesi
+   di Svizzera e Nord Italia (GeoNames). Arrivano subito e sempre; Overpass aggiunge il resto (es. cime italiane) */
+let nomiFissi = null, nomiPr = null;
+function loadNomi(){
+  if (!nomiPr) nomiPr = fetch('nomi.json').then(r => r.ok ? r.json() : []).catch(() => []).then(d => { nomiFissi = d; peaksDraw(); });
+  return nomiPr;
+}
+// tre server Overpass: se uno è occupato o lento si prova il successivo
+const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+async function overpass(q){
+  for (const u of OVERPASS) {
+    try {
+      const ctl = new AbortController(); setTimeout(() => ctl.abort(), 30000);
+      const r = await fetch(u + '?data=' + encodeURIComponent(q), {signal:ctl.signal});
+      if (r.ok) return await r.json();
+    } catch (e) {}
+  }
+  throw new Error('overpass');
+}
+// tipo: 0 cima, 1 passo, 2 città, 3 cittadina, 4 paese
+const PLACE_K = {city:2, town:3, village:4};
+function peakCell(ci, cj){
+  const key = ci + ':' + cj;
+  if (peakCells.has(key)) return peakCells.get(key);
+  let pr;
+  try { const c = JSON.parse(localStorage.getItem('vv-nm-' + key) || 'null'); if (c && Date.now() - c.at < 60 * 86400e3) { pr = Promise.resolve(c.p); pr.done = c.p; } } catch (e) {}
+  if (!pr) {
+    const s_ = ci / 2, w = cj / 2, bb = `${s_},${w},${s_ + .5},${w + .5}`;
+    const q = `[out:json][timeout:25];(node["natural"="peak"]["name"](${bb});node["mountain_pass"="yes"]["name"](${bb});node["place"~"^(city|town|village)$"]["name"](${bb}););out;`;
+    pr = peakQ = peakQ.catch(() => {}).then(() => overpass(q)).then(j => {
+      const p = (j.elements || []).map(e => { const t = e.tags || {}, ele = parseFloat(String(t.ele || '').replace(',', '.'));
+        const k = t.natural === 'peak' ? 0 : PLACE_K[t.place] ?? 1;
+        return [+e.lat.toFixed(5), +e.lon.toFixed(5), t.name, isFinite(ele) ? Math.round(ele) : 0, k, +t.population || 0]; })
+        .filter(x => x[2] && (x[4] !== 0 || x[3] > 0));
+      try { localStorage.setItem('vv-nm-' + key, JSON.stringify({at:Date.now(), p})); } catch (e) {}
+      const me = peakCells.get(key); if (me) me.done = p;
+      setTimeout(peaksDraw, 0);                                     // appena arriva un riquadro si aggiornano i nomi
+      return p;
+    }).catch(() => {                                                // nessun server ha risposto: si riprova fra mezzo minuto
+      peakCells.delete(key); clearTimeout(peakRetry); peakRetry = setTimeout(peaksDraw, 30000); return [];
+    });
+  }
+  peakCells.set(key, pr);
+  return pr;
+}
+/* come la carta di swisstopo: da lontano i paesi di fondovalle e le località conosciute, poche cime (solo le più alte
+   e famose); più ci si avvicina, più compaiono i nomi delle montagne e dei paesi piccoli. */
+const FAMOUS = new Set(('Locarno,Bellinzona,Lugano,Mendrisio,Chiasso,Biasca,Faido,Airolo,Ascona,Cevio,Giornico,Olivone,Acquarossa,Magadino,' +
+  'Cadenazzo,Giubiasco,Tesserete,Agno,Ponte Tresa,Morcote,Brissago,Bignasco,Fusio,Sonogno,Bosco/Gurin,' +
+  'Brig,Visp,Sion,Sierre,Martigny,Monthey,Zermatt,Saas-Fee,Saas Fee,Leukerbad,Verbier,Crans-Montana,Fiesch,Münster,Ulrichen,Täsch,Randa,Grächen,Raron,Naters,Simplon,Gondo,Arolla,Evolène,Zinal,Champéry,' +
+  'Chur,Davos,St. Moritz,Samedan,Pontresina,Scuol,Zernez,Poschiavo,Thusis,Ilanz,Disentis/Mustér,Disentis,Flims,Laax,Arosa,Lenzerheide,Klosters,Splügen,San Bernardino,Mesocco,Roveredo,Maloja,Bivio,Vals,Savognin,Sedrun,' +
+  'Interlaken,Grindelwald,Lauterbrunnen,Wengen,Mürren,Meiringen,Frutigen,Kandersteg,Adelboden,Lenk,Zweisimmen,Gstaad,Saanen,Spiez,Thun,Brienz,Innertkirchen,Guttannen,' +
+  'Andermatt,Altdorf,Göschenen,Hospental,Realp,Wassen,Engelberg,Sarnen,Stans,Schwyz,Brunnen,Glarus,Linthal,Elm,Luzern,Bern,Zürich,Genève,Lausanne,Montreux,Aigle,' +
+  'Domodossola,Verbania,Stresa,Omegna,Varese,Como,Lecco,Sondrio,Chiavenna,Bormio,Livigno,Tirano,Aosta,Courmayeur,Breuil-Cervinia,Macugnaga,Alagna Valsesia,Luino,Menaggio,Bellagio,Chamonix-Mont-Blanc,Chamonix').split(','));
+const nmRank = (x, z) => {
+  const k = x[4], fam = k >= 2 && FAMOUS.has(x[2]);
+  if (k === 2) return 10000;                                                  // città
+  if (k === 3 || fam) return 7000 + Math.min(1000, (x[5] || 0) / 20);         // cittadine e località conosciute
+  if (k === 4) return z <= 9 ? -1e9 : z === 10 ? 1500 : 2600;                 // paesi piccoli: solo da vicino
+  const fame = 350 * Math.log10(1 + (x[5] || 0)), ele = x[3] || 0;
+  if (k === 1) return z <= 12 ? -1e9 : ele - 500;                             // passi: solo da molto vicino (zoom 13)
+  // cime: la carta resta libera; i nomi delle montagne compaiono solo avvicinandosi molto
+  if (z <= 11) return -1e9;
+  if (z === 12) return ele >= 2500 || fame > 700 ? ele + fame - 6000 : -1e9;  // zoom 12: le più alte e conosciute, dopo i paesi
+  return ele + fame - 4000;                                                   // zoom 13 e oltre: tutte
+};
+let peakSeq = 0;
+async function peaksDraw(){
+  const my = ++peakSeq, z = map.getZoom();
+  if (!BASES[S.map].peaks || z < 9) { peakLayer.clearLayers(); return; }
+  const b = map.getBounds(), cells = [];
+  for (let i = Math.floor(b.getSouth() * 2); i <= Math.floor(b.getNorth() * 2); i++)
+    for (let j = Math.floor(b.getWest() * 2); j <= Math.floor(b.getEast() * 2); j++) cells.push(i + ':' + j);
+  if (cells.length > 24) { peakLayer.clearLayers(); return; }
+  // si disegna subito quel che c'è già; i riquadri mancanti arrivano dopo e ridisegnano
+  if (!nomiFissi) loadNomi();
+  const ready = [nomiFissi || []];
+  for (const c of cells) { const [i, j] = c.split(':').map(Number), pr = peakCell(i, j); if (pr.done) ready.push(pr.done); }
+  await null;
+  // stesso nome nello stesso punto (dai nomi fissi e da Overpass): uno solo
+  const seenNm = new Set(), all = ready.flat().filter(x => { const k = x[2] + '|' + Math.round(x[0] * 50) + '|' + Math.round(x[1] * 50); if (seenNm.has(k)) return false; seenNm.add(k); return true; });
+  if (my !== peakSeq) return;
+  peakLayer.clearLayers();
+  // dal più importante; un nome solo per riquadro di ~125×34 pixel (circa il 30% di nomi in meno), così la carta resta leggera
+  const pb = b.pad(0.05), taken = [];
+  const list = all.filter(x => x[0] > pb.getSouth() && x[0] < pb.getNorth() && x[1] > pb.getWest() && x[1] < pb.getEast()).map(x => [x, nmRank(x, z)]).filter(q => q[1] > -1e8).sort((a, c) => c[1] - a[1]).map(q => q[0]);
+  for (const x of list) {
+    const pt = map.latLngToContainerPoint([x[0], x[1]]);
+    // riquadro della scritta (larghezza secondo il testo): i paesi sono centrati sul punto, le cime partono dal triangolo
+    const wTxt = (x[2].length + (x[4] < 2 && x[3] ? 5 : 0)) * 6.2 + 10, rc = x[4] >= 2 ? [pt.x - wTxt / 2, pt.y - 11, pt.x + wTxt / 2, pt.y + 11] : [pt.x - 8, pt.y - 11, pt.x + wTxt, pt.y + 11];
+    const pad = 4;                                                          // un po' d'aria fra le scritte
+    if (taken.some(t => t[0] < rc[2] + pad && t[2] > rc[0] - pad && t[1] < rc[3] + pad && t[3] > rc[1] - pad)) continue;
+    taken.push(rc);
+    const html = x[4] >= 2 ? `<div class="plnm pl${x[4]}">${esc(x[2])}</div>`
+      : `<div class="pk${x[4] ? ' ps' : ''}"><i>${x[4] ? '⌣' : '▲'}</i><span>${esc(x[2])}${x[3] ? ' <small>' + x[3] + '</small>' : ''}</span></div>`;
+    L.marker([x[0], x[1]], {pane:'peaks', interactive:false, keyboard:false, icon:L.divIcon({html, className:'', iconSize:[0, 0]})}).addTo(peakLayer);
+    if (taken.length > 50) break;
+  }
+}
+map.on('moveend', () => peaksDraw());
+setBase(S.map);
+$('brand').onclick = () => setBase(S.map === 'rel' ? 'osm' : 'rel');
+const layer = L.layerGroup().addTo(map), playLayer = L.layerGroup().addTo(map);
+const fit = () => document.documentElement.style.setProperty('--ph', $('panel').offsetHeight + 'px');
+new ResizeObserver(fit).observe($('panel')); fit();
+
+// ---- chiave ----
+try { $('key').value = localStorage.getItem('voliamo-archivio-key') || ''; } catch (e) {}
+$('key').onchange = () => { try { localStorage.setItem('voliamo-archivio-key', $('key').value.trim()); } catch (e) {} };
+const key = () => $('key').value.trim();
+
+// ---- registro OGN (matricole, sigle) ----
+let ddb = null;
+async function loadDdb() {
+  if (ddb) return ddb;
+  const r = await fetch(API + '/ddb'); const j = await r.json();
+  const yes = v => v === true || v === 'Y' || v === 'y' || v === 1 || v === '1';
+  ddb = (j.devices || []).map(x => ({ hex: String(x.device_id || '').toUpperCase(), reg: String(x.registration || '').trim(), cn: String(x.cn || '').trim(),
+    model: String(x.aircraft_model || '').trim(), type: +x.aircraft_type || 0, tracked: x.tracked === undefined ? true : yes(x.tracked), identified: x.identified === undefined ? true : yes(x.identified) }));
+  return ddb;
+}
+const norm = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const ddbHex = hex => (ddb || []).find(d => d.hex === hex);
+const nameOf = (hex, src) => { const d = ddbHex(hex); if (d && d.identified && (d.reg || d.cn)) return [d.reg, d.cn && '(' + d.cn + ')', d.model].filter(Boolean).join(' ');
+  return (src === 'a' ? 'ADS-B ' : 'FLARM ') + hex; };
+
+// ---- formati ----
+const fmt = t => new Date(t * 1000).toLocaleString('it-CH', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const fmtH = t => new Date(t * 1000).toLocaleTimeString('it-CH', { hour: '2-digit', minute: '2-digit' });
+const ago = t => { const m = Math.round((Date.now() / 1000 - t) / 60); return m < 60 ? m + ' min fa' : m < 1440 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min fa' : Math.floor(m / 1440) + ' g ' + Math.floor(m % 1440 / 60) + ' h fa'; };
+const out = $('out');
+const say = (t, err) => out.innerHTML = `<div class="msg${err ? ' err' : ''}">${t}</div>`;
+async function api(path) {
+  if (!key()) throw new Error('Inserisci la chiave archivio.');
+  const r = await fetch(API + path + (path.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(key()));
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'errore ' + r.status);
+  return j;
+}
+
+// ---- schede ----
+let mode = 'v';
+function setMode(m) { mode = m; $('tab-v').classList.toggle('on', m === 'v'); $('tab-z').classList.toggle('on', m === 'z');
+  $('pane-v').hidden = m !== 'v'; $('pane-z').hidden = m !== 'z'; out.innerHTML = ''; fit(); }
+$('tab-v').onclick = () => setMode('v'); $('tab-z').onclick = () => setMode('z');
+const pad = n => String(n).padStart(2, '0');
+const localInput = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+$('until').value = localInput(new Date());
+
+// ---- cerca un velivolo ----
+const ALT = [[38, 140, 140], [24, 22, 72]];
+const altCol = a => { const k = Math.max(0, Math.min(1, (a - 400) / 3600)); const c = ALT[0].map((v, i) => Math.round(v + (ALT[1][i] - v) * k)); return `rgb(${c})`; };
+$('go-v').onclick = () => searchAircraft($('q').value);
+$('q').onkeydown = e => { if (e.key === 'Enter') searchAircraft($('q').value); };
+
+async function searchAircraft(text, win) {
+  const t = norm(text); if (!t) return say('Scrivi una matricola, una sigla o un ID FLARM.', true);
+  say('Cerco nel registro…');
+  try { await loadDdb(); } catch (e) { /* senza registro si cerca solo per ID */ }
+  let cand = (ddb || []).filter(d => norm(d.reg) === t || d.hex === t || norm(d.cn) === t);
+  // codice ICAO (transponder) o ID FLARM scritto direttamente: 6 caratteri esadecimali
+  if (!cand.length && /^[0-9A-F]{6}$/.test(t)) cand = [{ hex: t, reg: '', cn: '', model: '', tracked: true, identified: true }];
+  // matricola che non è nel registro OGN (es. aereo a motore con solo il transponder): si cerca il suo codice ICAO
+  if (!cand.length) {
+    say('Non è nel registro OGN: cerco il codice ICAO della matricola…');
+    const hx = await icaoOfReg(text);
+    if (hx) cand = [{ hex: hx, reg: String(text).toUpperCase().trim(), cn: '', model: '', tracked: true, identified: true }];
+  }
+  if (!cand.length) return say('Non trovo questa matricola né nel registro OGN né tra gli aerei in volo adesso. Scrivi il <b>codice ICAO</b> del transponder (6 caratteri, es. 4B4DB1: lo trovi su ADS-B Exchange o Flightradar24) oppure l\'ID FLARM.', true);
+  cand = cand.filter(d => d.tracked);
+  if (!cand.length) return say('Il pilota ha chiesto nel registro OGN di non essere tracciato: nessun dato.', true);
+  if (cand.length > 1 && !cand.some(d => d.hex === t || norm(d.reg) === t)) {
+    out.innerHTML = '<div class="msg">Più velivoli con questa sigla, scegli:</div><div class="list card">' +
+      cand.slice(0, 30).map(d => `<div class="it" data-h="${d.hex}"><span>${d.reg || d.hex} ${d.cn ? '(' + d.cn + ')' : ''}</span><span class="small">${d.model} · ${d.hex}</span></div>`).join('') + '</div>';
+    out.querySelectorAll('.it').forEach(el => el.onclick = () => loadTrack(el.dataset.h, win)); return;
+  }
+  const exact = cand.find(d => d.hex === t || norm(d.reg) === t) || cand[0];
+  loadTrack(exact.hex, win);
+}
+
+// matricola → codice ICAO: adsb.lol lo sa se il velivolo trasmette adesso (o da poco)
+async function icaoOfReg(reg){
+  const r0 = String(reg || '').toUpperCase().trim().replace(/\s+/g, '');
+  const forms = [...new Set([r0, r0.replace(/^([A-Z]{1,2})(\d)/, '$1-$2'), r0.replace(/^(HB|D|F|I|OE|G)([A-Z0-9]{3,4})$/, '$1-$2')])];
+  for (const f of forms) {
+    try { const j = await (await fetch(`https://api.adsb.lol/v2/reg/${encodeURIComponent(f)}`)).json(); const a = (j.ac || [])[0]; if (a && a.hex) return String(a.hex).toUpperCase(); } catch (e) {}
+  }
+  return null;
+}
+// dati del velivolo da un codice ICAO (matricola, tipo), quando non è nel registro OGN
+async function hexInfo(hex){
+  try {
+    const j = await (await fetch(`https://hexdb.io/api/v2/aircraft/${hex}`)).json();
+    const find = (o, rx) => { for (const [k, v] of Object.entries(o || {})) { if (rx.test(k) && typeof v === 'string' && v) return v; if (v && typeof v === 'object') { const x = find(v, rx); if (x) return x; } } return ''; };
+    return { reg: find(j, /^registration$|^reg/i), type: [find(j, /manufacturer/i), find(j, /^type$|model/i)].filter(Boolean).join(' '), owner: find(j, /owner|operator$/i) };
+  } catch (e) { return null; }
+}
+async function loadTrack(hex, win) {
+  say('Cerco nell\'archivio…');
+  const now = Math.floor(Date.now() / 1000);
+  const da = win ? win[0] : now - (+$('days').value) * 86400, a = win ? win[1] : now;
+  let j; try { j = await api(`/archivio/cerca?hex=${hex}&da=${da}&a=${a}`); } catch (e) { return say(e.message, true); }
+  layer.clearLayers(); stopPlay(); $('play').classList.remove('on'); playLayer.clearLayers();
+  const d = ddbHex(hex);
+  let title = d && d.identified ? [d.reg, d.cn && '(' + d.cn + ')'].filter(Boolean).join(' ') || hex : (j.meta && (j.meta[2] || j.meta[3])) || hex;
+  let model = d && d.identified ? d.model : j.meta ? j.meta[1] : '';
+  if (!d && (title === hex || !model)) { const hi = await hexInfo(hex); if (hi) { if (title === hex && hi.reg) title = hi.reg; if (!model) model = [hi.type, hi.owner].filter(Boolean).join(' · '); } }
+  if (!j.pts.length && !j.gnd.length) return out.innerHTML = `<div class="card"><h3>${title}</h3><div class="msg">Nessuna posizione nell'archivio tra ${fmt(j.da)} e ${fmt(j.a)}.</div><div class="small">ID ${hex}. Ricorda: niente registrazioni dalle 22 alle 7, e solo dove c'è copertura OGN.</div></div>`;
+  // punti impossibili (quota oltre 20 km, salti che richiederebbero più di 1300 km/h): via, spesso sono posizioni MLAT sbagliate
+  const pts = [];
+  for (const p of j.pts) {
+    if (p[3] > 20000) continue;
+    const q = pts[pts.length - 1];
+    if (q && p[0] > q[0] && kmD(q[1], q[2], p[1], p[2]) / ((p[0] - q[0]) / 3600) > 1300 && p[0] - q[0] < 600) continue;
+    pts.push(p);
+  }
+  j.pts = pts;
+  // voli: si divide quando manca il segnale per più di 10 minuti
+  const flights = []; let cur = null;
+  for (const p of j.pts) { if (!cur || p[0] - cur[cur.length - 1][0] > 600) flights.push(cur = []); cur.push(p); }
+  curAc = { hex, cat: catOf(hex, j.meta), model, title };
+  const bounds = [];
+  flights.forEach((f, k) => {
+    L.polyline(f.map(p => [p[1], p[2]]), { color: '#e8431c', weight: 2.2, opacity: 1, lineJoin: 'round' }).addTo(layer);   // rosso-arancio come GlideTracker
+    f.forEach(p => bounds.push([p[1], p[2]]));
+    L.circleMarker([f[0][1], f[0][2]], { radius: 4, color: '#2a9d8f', weight: 2, fillOpacity: 1, fillColor: '#fff' }).bindTooltip('Inizio ' + fmt(f[0][0])).addTo(layer);
+  });
+  j.gnd.forEach(g => { L.circleMarker([g[1], g[2]], { radius: 4, color: '#666', weight: 1, fillColor: '#999', fillOpacity: .8 }).bindTooltip('Fermo ' + fmt(g[0]) + ' · ' + g[3] + ' m').addTo(layer); bounds.push([g[1], g[2]]); });
+  const L0 = j.last;
+  if (L0) {
+    // ultimo punto sicuro di questo velivolo: sempre in evidenza, con ora, quota e velocità
+    L.marker([L0.lat, L0.lon], { zIndexOffset: 900, icon: L.divIcon({ className: '', html: '<div class="pin"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }) })
+      .bindTooltip(`<b>Ultimo punto</b> ${fmt(L0.t)}<br>${L0.alt} m${L0.fermo ? ' · fermo' : ` · ${L0.spd} km/h`}`, { permanent: true, direction: 'right', offset: [10, 0], className: 'lastlbl' }).addTo(layer);
+    L.circle([L0.lat, L0.lon], { radius: 300, color: '#d62828', weight: 1, fillOpacity: .08 }).addTo(layer);
+  }
+  if (bounds.length) map.fitBounds(bounds, { padding: [30, 30], maxZoom: 14 });
+  const ll = L0 ? `${L0.lat.toFixed(5)}, ${L0.lon.toFixed(5)}` : '';
+  // controllo dell'ultimo punto: se in volo e isolato (meno di 3 posizioni in quel volo) potrebbe essere un dato sbagliato;
+  // si mostra anche l'ultima posizione a terra, se c'è, perché può essere quella vera
+  const lastF = flights[flights.length - 1], g0 = j.gnd[j.gnd.length - 1];
+  const isolated = L0 && !L0.fermo && lastF && lastF.length < 3;
+  const warn = isolated ? `<div class="msg err">⚠️ Questo ultimo punto è <b>isolato</b> (${lastF.length === 1 ? 'una sola posizione' : 'solo ' + lastF.length + ' posizioni'} in volo, prima e dopo niente): può essere un decollo breve fuori copertura oppure un dato sbagliato. Da verificare.</div>` : '';
+  const gndLine = g0 && L0 && !L0.fermo ? `<div class="small" style="margin-top:3px">Ultima posizione <b>a terra</b>: ${fmt(g0[0])} (${ago(g0[0])}) · ${g0[1].toFixed(5)}, ${g0[2].toFixed(5)} · ${g0[3]} m <button class="mini" id="zoomgnd">Vai</button></div>` : '';
+  out.innerHTML = `<div class="card"><h3>${title} <span class="small">${model || ''} · ${hex}</span></h3>` +
+    (L0 ? `<div class="big" style="color:var(--red)">Ultima posizione: ${fmt(L0.t)} (${ago(L0.t)})</div>
+      <div>${ll} · ${L0.alt} m${L0.fermo ? ' · <b>fermo</b>' : ` · ${L0.spd} km/h · ${L0.vz > 0 ? '+' : ''}${L0.vz} m/s`}</div>${warn}${gndLine}
+      <div class="btns"><button id="cp">Copia coordinate</button>
+      <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${L0.lat},${L0.lon}">Google Maps</a>
+      <a target="_blank" rel="noopener" href="https://map.geo.admin.ch/?swisssearch=${L0.lat},${L0.lon}&zoom=10">swisstopo</a>
+      <button id="zoomlast">Vai</button>
+      <button id="pdf" style="background:#0a3a8c;color:#fff;border-color:#0a3a8c">Rapporto PDF</button>
+      <a target="_blank" rel="noopener" href="./?q=${encodeURIComponent(d && d.identified && d.reg ? d.reg : hex)}">Mappa live</a></div>` : '') +
+    `</div><div class="card"><div class="small">Voli trovati (tocca per riguardarlo come un filmato):</div>` +
+    flights.slice().reverse().map((f, i) => { const top = Math.max(...f.map(p => p[3])); return `<div class="flt" data-k="${flights.length - 1 - i}"><span>${fmt(f[0][0])} – ${fmtH(f[f.length - 1][0])}</span><span class="small">max ${top} m · ${f[0][6] === 'a' ? 'ADS-B' : 'FLARM'}</span></div>`; }).join('') +
+    (j.gnd.length ? `<div class="small" style="margin-top:4px">${j.gnd.length} posizioni da fermo (punti grigi), l'ultima ${fmt(j.gnd[j.gnd.length - 1][0])}</div>` : '') + '</div>';
+  if (L0) {
+    $('cp').onclick = () => navigator.clipboard?.writeText(ll).then(() => $('cp').textContent = 'Copiate ✓');
+    $('zoomlast').onclick = () => map.setView([L0.lat, L0.lon], 14);
+    if ($('zoomgnd')) $('zoomgnd').onclick = () => map.setView([g0[1], g0[2]], 15);
+    $('pdf').onclick = () => makeReport().catch(e => { $('pdf').textContent = 'Errore PDF'; console.error(e); });
+  }
+  REP = { hex, title, model, owner: '', j, flights, L0, chain: null, isolated, days: win ? null : +$('days').value, da, a };
+  // la riproduzione copre TUTTO il periodo trovato; toccando un volo la barra salta al suo inizio
+  if (j.pts.length) openPlay(j.pts, true);
+  out.querySelectorAll('.flt').forEach(el => el.onclick = () => { const f = flights[+el.dataset.k]; map.fitBounds(f.map(p => [p[1], p[2]]), { padding: [30, 30], maxZoom: 14 }); stopPlay(); showAt(f[0][0]); $('play').scrollIntoView({ block: 'nearest' }); });
+  // incrocio dei dati: se il segnale si perde in volo, si cerca chi continua dallo stesso punto (stessa quota e velocità)
+  const lastFly = j.pts[j.pts.length - 1];
+  if (lastFly && !(L0 && L0.fermo && L0.t >= lastFly[0])) findContinuation(hex, j.pts);
+}
+
+// ---- chi è passato vicino a un punto ----
+let zp = null, zc = null;
+map.on('click', e => {
+  if (mode !== 'z') return;
+  zp = e.latlng; if (zc) layer.removeLayer(zc);
+  zc = L.circle(zp, { radius: +$('km').value * 1000, color: '#0a3a8c', weight: 1.5, fillOpacity: .08 }).addTo(layer);
+});
+$('km').onchange = () => zc && zc.setRadius(+$('km').value * 1000);
+$('go-z').onclick = async () => {
+  if (!zp) return say('Tocca prima la carta per mettere il punto.', true);
+  const a = Math.floor(new Date($('until').value).getTime() / 1000) || Math.floor(Date.now() / 1000), da = a - (+$('hrs').value) * 3600;
+  say('Cerco…');
+  try { await loadDdb(); } catch (e) {}
+  let j; try { j = await api(`/archivio/zona?lat=${zp.lat.toFixed(5)}&lon=${zp.lng.toFixed(5)}&km=${$('km').value}&da=${da}&a=${a}`); } catch (e) { return say(e.message, true); }
+  const list = j.velivoli.filter(v => { const d = ddbHex(v.hex); return !d || d.tracked; });
+  layer.clearLayers(); zc = L.circle(zp, { radius: +$('km').value * 1000, color: '#0a3a8c', weight: 1.5, fillOpacity: .08 }).addTo(layer);
+  list.forEach(v => L.circleMarker([v.ultimoP[1], v.ultimoP[2]], { radius: 4, color: '#d62828', weight: 1, fillOpacity: .8 }).bindTooltip(nameOf(v.hex, v.src) + ' · ' + fmtH(v.ultimo)).addTo(layer));
+  if (!list.length) return say(`Nessun velivolo entro ${j.km} km tra ${fmt(j.da)} e ${fmtH(j.a)}.`);
+  out.innerHTML = `<div class="msg">${list.length} velivoli entro ${j.km} km tra ${fmt(j.da)} e ${fmtH(j.a)}. Tocca per la traccia.</div><div class="list card">` +
+    list.map(v => `<div class="it" data-h="${v.hex}"><span>${nameOf(v.hex, v.src)}</span><span class="small">${fmtH(v.primo)}–${fmtH(v.ultimo)} · min ${v.dmin} km</span></div>`).join('') + '</div>';
+  out.querySelectorAll('.it').forEach(el => el.onclick = () => { setMode('v'); $('q').value = el.dataset.h; loadTrack(el.dataset.h, [da - 6 * 3600, Math.min(Math.floor(Date.now() / 1000), a + 6 * 3600)]); });
+};
+
+// ---- distanza in km ----
+function kmD(a, b, c, d){ const r = Math.PI / 180, x = (d - b) * r * Math.cos((a + c) / 2 * r), y = (c - a) * r; return 6371 * Math.hypot(x, y); }
+
+// ---- pittogrammi visti dall'alto, come sulla mappa principale ----
+const SHAPE_RX = [
+  ['heli_small', /^(R22|R44|R66|AS50|EC20|EC30|B06|B505|B407|G2CA|H500|MD52|MD60)$|ECUREUIL|ÉCUREUIL|AS ?350|\bH ?125\b|\bH ?130\b|EC ?1[23]0|ROBINSON|\bR ?(22|44|66)\b|CABRI|BELL ?(206|505|407)/],
+  ['heli_long',  /^(A109|A119|A169|A139|A189|A149)$|AGUSTA|\bAW ?1\d\d|\bA ?109|KOALA|KOPTER|\bAW ?09/],
+  ['heli_large', /^(AS32|AS3B|EC25|EC75|NH90|S92|S61|MI8|MI17|EH10|H215)$|PUMA|AS ?332|\bH ?2[12]5|EC ?225|NH ?90|S-?92|MI-?(8|17)|AW ?101/],
+  ['heli_med',   /^(EC35|EC45|BK17|AS55|AS65|B429|B427|EC55|EC60|H160)$|EC ?1[34]5|\bH ?1[346]5\b|BK ?117|AS ?355|AS ?365|DAUPHIN|BELL ?42[79]/],
+  // caccia e addestratori a getto (M-345 e M-346 italiani, Hawk, Alpha Jet, Tornado, Mirage, Gripen…)
+  ['fighter',    /^(F18|F18H|F18S|F5|F5E|F5T|F35|EUFI|RFAL|F16|F15|F15E|F22|F14|F4|M345|M346|M339|MB39|L39|L159|HAWK|T7|T38|T45|AJET|GRIF|JAS39|TOR|M2K|MIR2|MIR4|A4|AMX|SU27|SU30|SU35|MG29|K8|T50|HJT|YAK1|YK30)$|F\/?A-?18|HORNET|TIGER|F-?35|EUROFIGHTER|TYPHOON|RAFALE|GRIPEN|MB-?339|M-?34[56]|ALPHA ?JET|TORNADO|MIRAGE/],
+  ['quad',       /^(A38\d|B74\d|B74[A-Z]|A34\d|A124|C17)$/],
+  ['wide',       /^(A30\d|A310|A33\d|A35\d|A35K|B76\d|B77\d|B77[LW]|B78\d|B78X|MD11|DC10|IL96|A400)$/],
+  ['bizjet',     /^(C25[ABCM]|C5[0-9][0-9A-Z]|C68A|C700|C750|PC24|GLF\d|GL[57]T|GLEX|CL[36]\d|E5[05]P|E545|E550|FA\d[0-9X]|F2TH|F900|LJ\d\d|H25B|HDJT|PRM1|SF50|EA50|BE40|G280|ASTR|GALX)$|CITATION|PC-?24|FALCON|CHALLENGER|LEARJET|PHENOM/],
+  ['twin',       /^(DA42|DA62|BE58|BE55|BE95|BE20|BE30|BE9L|B350|P68|PA34|PA44|PA31|C310|C340|C414|C421|DHC6|P180|BN2P|D228|PC12X)$|TWIN|BARON|KING ?AIR|DA ?42|DA ?62|P ?68|SENECA|SEMINOLE|OTTER|AVANTI/],
+  ['turboprop',  /^(PC6T|PC6P|PC12|PC7|PC9|PC21|TBM\d|TBM|C208|KODI|PC7X|M600|PA46)$|PILATUS|PORTER|PC-?(6|7|9|12|21)|TBM|CARAVAN|KODIAK/],
+];
+function svgFor(cat, color, shape){
+  const shapes = {
+    turboprop:'<path d="M10.5 1.2h11v1.3h-11z"/><path d="M16 1.8c1.7 0 2.4 2.4 2.4 5l-.4 21h-4l-.4-21c0-2.6.7-5 2.4-5z"/><path d="M1 11.2 15 10h2l14 1.2v4.4L17 15h-2L1 15.6z"/><rect x="9.5" y="26.4" width="13" height="3.4" rx="1"/>',
+    twin:'<path d="M16 2.2c1.5 0 2 2 2 4.4l-.5 19h-3l-.5-19c0-2.4.5-4.4 2-4.4z"/><rect x="1" y="11" width="30" height="4.4" rx="1.2"/><rect x="7.6" y="7.6" width="3.4" height="9.4" rx="1.6"/><rect x="21" y="7.6" width="3.4" height="9.4" rx="1.6"/><rect x="5.8" y="6.6" width="7" height="1.1" rx=".5"/><rect x="19.2" y="6.6" width="7" height="1.1" rx=".5"/><rect x="9.5" y="23.4" width="13" height="3.4" rx="1"/>',
+    bizjet:'<path d="M16 1.5c1.3 0 1.9 1.8 1.9 3.8v19.2l-1.9 2.5-1.9-2.5V5.3c0-2 .6-3.8 1.9-3.8z"/><path d="M14.4 11.5 2.2 19.2v1.6l12.2-3.4zM17.6 11.5l12.2 7.7v1.6l-12.2-3.4z"/><rect x="11.3" y="19" width="2.8" height="6" rx="1.3"/><rect x="17.9" y="19" width="2.8" height="6" rx="1.3"/><path d="M16 25.4 21.5 27.8v1.6H10.5v-1.6z"/>',
+    wide:'<path d="M16 .8c1.7 0 2.5 2 2.5 4.2v6.6l13 7.6v2.6l-13-3.6v7l3.6 2.6v2L16 28.6l-6.1 1.2v-2l3.6-2.6v-7L.5 21.8v-2.6l13-7.6V5c0-2.2.8-4.2 2.5-4.2z"/><rect x="6.4" y="15.6" width="3" height="5.4" rx="1.4"/><rect x="22.6" y="15.6" width="3" height="5.4" rx="1.4"/>',
+    quad:'<path d="M16 .8c1.7 0 2.5 2 2.5 4.2v6.6l13 7.6v2.6l-13-3.6v7l3.6 2.6v2L16 28.6l-6.1 1.2v-2l3.6-2.6v-7L.5 21.8v-2.6l13-7.6V5c0-2.2.8-4.2 2.5-4.2z"/><rect x="8.6" y="14.4" width="2.4" height="4.6" rx="1.1"/><rect x="21" y="14.4" width="2.4" height="4.6" rx="1.1"/><rect x="3.8" y="17.4" width="2.4" height="4.6" rx="1.1"/><rect x="25.8" y="17.4" width="2.4" height="4.6" rx="1.1"/>',
+    fighter:'<path d="M16 .6 17.2 4.6 17.9 9.5V27L16 30.2 14.1 27V9.5L14.8 4.6z"/><path d="M17.7 9.4 19.4 13.4 30 20v2.3l-12.2-1.6zM14.3 9.4 12.6 13.4 2 20v2.3l12.2-1.6zM17.8 24.2l6 4.2v1.8l-6-1.2zM14.2 24.2l-6 4.2v1.8l6-1.2z"/><path d="M18.7 20.6 20.3 26.4M13.3 20.6 11.7 26.4" stroke-width="1.3" fill="none"/>',
+    heli_small:'<ellipse cx="16" cy="13.6" rx="4.6" ry="6.4"/><rect x="15.1" y="18.5" width="1.8" height="11.5" rx=".8"/><rect x="11.8" y="24.6" width="8.4" height="1.5" rx=".7"/><rect x="16.6" y="28.6" width="3.8" height="1.5" rx=".7"/><rect x="15.35" y="0" width="1.3" height="13.5" rx="0.65" fill-opacity=".8" transform="rotate(30 16 13.5)"/><rect x="15.35" y="0" width="1.3" height="13.5" rx="0.65" fill-opacity=".8" transform="rotate(150 16 13.5)"/><rect x="15.35" y="0" width="1.3" height="13.5" rx="0.65" fill-opacity=".8" transform="rotate(270 16 13.5)"/><circle cx="16" cy="13.5" r="1.6"/>',
+    heli_med:'<ellipse cx="16" cy="13.8" rx="4.8" ry="7.8"/><rect x="14.9" y="20" width="2.2" height="9" rx="1"/><rect x="11" y="24.4" width="10" height="1.6" rx=".8"/><circle cx="16" cy="29.4" r="2.3"/><rect x="15.35" y="0" width="1.3" height="13.5" rx="0.65" fill-opacity=".8" transform="rotate(45 16 13.5)"/><rect x="15.35" y="0" width="1.3" height="13.5" rx="0.65" fill-opacity=".8" transform="rotate(135 16 13.5)"/><rect x="15.35" y="0" width="1.3" height="13.5" rx="0.65" fill-opacity=".8" transform="rotate(225 16 13.5)"/><rect x="15.35" y="0" width="1.3" height="13.5" rx="0.65" fill-opacity=".8" transform="rotate(315 16 13.5)"/><circle cx="16" cy="13.5" r="1.6"/>',
+    heli_long:'<path d="M16 2c2.3 0 3.6 2.3 3.7 5.1l.2 13.2c0 1.8-1.6 3-3.9 3s-3.9-1.2-3.9-3l.2-13.2C12.4 4.3 13.7 2 16 2z"/><rect x="10.3" y="13.5" width="2.8" height="6" rx="1.2"/><rect x="18.9" y="13.5" width="2.8" height="6" rx="1.2"/><rect x="15.1" y="22" width="1.8" height="9.5" rx=".8"/><rect x="11.8" y="27" width="8.4" height="1.4" rx=".7"/><rect x="16.8" y="30" width="4" height="1.4" rx=".7"/><rect x="15.35" y="0" width="1.3" height="13.5" rx="0.65" fill-opacity=".8" transform="rotate(45 16 13.5)"/><rect x="15.35" y="0" width="1.3" height="13.5" rx="0.65" fill-opacity=".8" transform="rotate(135 16 13.5)"/><rect x="15.35" y="0" width="1.3" height="13.5" rx="0.65" fill-opacity=".8" transform="rotate(225 16 13.5)"/><rect x="15.35" y="0" width="1.3" height="13.5" rx="0.65" fill-opacity=".8" transform="rotate(315 16 13.5)"/><circle cx="16" cy="13.5" r="1.6"/>',
+    heli_large:'<rect x="10.8" y="1.6" width="10.4" height="22.5" rx="5"/><rect x="14.6" y="22.5" width="2.8" height="8.5" rx="1.2"/><rect x="10.8" y="27" width="10.4" height="1.8" rx=".8"/><rect x="17.2" y="29.6" width="4.6" height="1.6" rx=".7"/><rect x="15.35" y="0" width="1.3" height="13.5" rx="0.65" fill-opacity=".8" transform="rotate(45 16 13.5)"/><rect x="15.35" y="0" width="1.3" height="13.5" rx="0.65" fill-opacity=".8" transform="rotate(135 16 13.5)"/><rect x="15.35" y="0" width="1.3" height="13.5" rx="0.65" fill-opacity=".8" transform="rotate(225 16 13.5)"/><rect x="15.35" y="0" width="1.3" height="13.5" rx="0.65" fill-opacity=".8" transform="rotate(315 16 13.5)"/><circle cx="16" cy="13.5" r="1.6"/>',
+    glider:'<path d="M16 2.5c1.4 0 1.8 2.5 1.6 5.5l-.7 18h-1.8l-.7-18c-.2-3 .2-5.5 1.6-5.5z"/><path d="M16 10.2l14.6 1.3c.8.1.9 1 .1 1.2L16 14.4 1.3 12.7c-.8-.2-.7-1.1.1-1.2z"/><path d="M10.6 25.1h10.8c.6 0 .6 1.5 0 1.5H10.6c-.6 0-.6-1.5 0-1.5z"/>',
+    power:'<path d="M11.4 1.8h9.2v1.4h-9.2z"/><path d="M16 3c1.6 0 2.1 2 2.1 4.2l-.6 16.8h-3l-.6-16.8C13.9 5 14.4 3 16 3z"/><rect x="1" y="10" width="30" height="5" rx="1.2"/><rect x="9" y="22.8" width="14" height="3.8" rx="1"/>',
+    jet:'<path d="M16 1c1.1 0 1.5 1.6 1.5 3.6V26l-1.5 5-1.5-5V4.6C14.5 2.6 14.9 1 16 1z"/><path d="M14.6 11.6 1.6 18v2l13-2.6zM17.4 11.6 30.4 18v2l-13-2.6zM14.8 24.6 9 28.2v1.4l5.8-1.2zM17.2 24.6 23 28.2v1.4l-5.8-1.2z"/><rect x="7.9" y="12.4" width="2.3" height="4.4" rx="1.1"/><rect x="21.8" y="12.4" width="2.3" height="4.4" rx="1.1"/>',
+    heli:'<ellipse cx="16" cy="13.8" rx="4.8" ry="7.8"/><rect x="14.9" y="20" width="2.2" height="9" rx="1"/><rect x="11" y="24.4" width="10" height="1.6" rx=".8"/><circle cx="16" cy="29.4" r="2.3"/><rect x="15.35" y="0" width="1.3" height="13.5" rx="0.65" fill-opacity=".8" transform="rotate(45 16 13.5)"/><rect x="15.35" y="0" width="1.3" height="13.5" rx="0.65" fill-opacity=".8" transform="rotate(135 16 13.5)"/><rect x="15.35" y="0" width="1.3" height="13.5" rx="0.65" fill-opacity=".8" transform="rotate(225 16 13.5)"/><rect x="15.35" y="0" width="1.3" height="13.5" rx="0.65" fill-opacity=".8" transform="rotate(315 16 13.5)"/><circle cx="16" cy="13.5" r="1.6"/>',
+    para:'<path d="M1.8 12.6C4.8 6 10 2.8 16 2.8s11.2 3.2 14.2 9.8l-4.4 2.2C23.4 10.6 20.2 9 16 9s-7.4 1.6-9.8 5.8z"/><path d="M6.4 14.4 15 24.6M25.6 14.4 17 24.6M11.4 10.6 15.4 24.6M20.6 10.6 16.6 24.6" stroke-width="1.5" fill="none"/><circle cx="16" cy="26" r="3"/>',
+    hang:'<path d="M16 3.5 31 20.2c.4.5.1 1.2-.6 1.1L16 17.6 1.6 21.3c-.7.1-1-.6-.6-1.1z"/><path d="M15.4 4.5h1.2v13.6h-1.2z" fill="#fff" fill-opacity=".55"/><path d="M8 14.4h16v1.1H8z" fill="#fff" fill-opacity=".55"/><circle cx="16" cy="23.6" r="2.5"/>',
+    drone:'<rect x="12.5" y="12.5" width="7" height="7" rx="1.5"/><path d="M7.5 7.5 24.5 24.5M24.5 7.5 7.5 24.5" stroke-width="2.4" stroke-linecap="round"/><circle cx="7" cy="7" r="4.6" fill-opacity=".45"/><circle cx="25" cy="7" r="4.6" fill-opacity=".45"/><circle cx="7" cy="25" r="4.6" fill-opacity=".45"/><circle cx="25" cy="25" r="4.6" fill-opacity=".45"/>',
+    tow:'<g transform="translate(4 0) scale(.75)"><path d="M11.4 1.8h9.2v1.4h-9.2z"/><path d="M16 3c1.6 0 2.1 2 2.1 4.2l-.6 16.8h-3l-.6-16.8C13.9 5 14.4 3 16 3z"/><rect x="1" y="10" width="30" height="5" rx="1.2"/><rect x="9" y="22.8" width="14" height="3.8" rx="1"/></g><path d="M16 20.5V31" stroke-width="1.6" stroke-dasharray="2.2 1.4" fill="none"/>',
+    other:'<path d="M16 2.5c5.4 0 9.3 3.9 9.3 9 0 4.7-3.7 8.4-6.6 11.2h-5.4C10.4 19.9 6.7 16.2 6.7 11.5c0-5.1 3.9-9 9.3-9z"/><path d="M13.6 23.6h4.8l.3 1h-5.4z"/><rect x="13.3" y="26.2" width="5.4" height="3.8" rx=".8"/><path d="M13.6 24.6l-.1 1.6M18.4 24.6l.1 1.6" stroke-width=".8"/>'
+  };
+  return `<svg viewBox="0 0 32 32" style="fill:${color};stroke:${color};stroke-width:0">${shapes[shape] || shapes[cat] || shapes.other}</svg>`;
+}
+// categoria: dal registro OGN (tipo e modello) o dai dati ADS-B
+function catOf(hex, meta){
+  const d = ddbHex(hex), m = String((d && d.model) || (meta && meta[1]) || '').toUpperCase();
+  if (/PARA|GLEITSCHIRM|PARAPENTE|PARAGLIDER/.test(m)) return 'para';
+  if (/HANG|DELTA|DRACHEN|ATOS|MOYES|WILLS/.test(m)) return 'hang';
+  if (d) return ({1:'glider', 2:'power', 3:'power', 4:'heli', 5:'drone', 6:'other'})[d.type] || 'glider';
+  return (meta && meta[0]) || 'power';
+}
+function shapeOf(cat, model){
+  if (!['heli','power','jet'].includes(cat)) return cat;
+  const m = String(model || '').toUpperCase().trim();
+  if (m) for (const [k, rx] of SHAPE_RX) { if ((cat === 'heli') !== k.startsWith('heli')) continue; if (rx.test(m)) return k; }
+  return cat;
+}
+
+/* ---- riproduzione del volo come un filmato: ▶︎, velocità, e barra da scorrere avanti e indietro ---- */
+let curAc = null, PF = null, pT = 0, pTimer = null, pSpeed = 10, pLast = 0, pMk = null;
+const PSPEEDS = [1, 2, 5, 10, 30, 60];
+// quota del terreno sotto il volo (dalle stesse quote Terrarium della carta rilievo), per il profilo
+const terrCache = new Map();
+async function terrainAt(la, lo){
+  const z = 11, n = 2 ** z, x = (lo + 180) / 360 * n, s = Math.sin(la * Math.PI / 180), y = (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n;
+  const tx = Math.floor(x), ty = Math.floor(y), k = tx + '/' + ty;
+  if (!terrCache.has(k)) terrCache.set(k, new Promise(res => {
+    const img = new Image(); img.crossOrigin = 'anonymous';
+    img.onload = () => { try { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.drawImage(img, 0, 0); res(g.getImageData(0, 0, 256, 256).data); } catch (e) { res(null); } };
+    img.onerror = () => res(null);
+    img.src = `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${tx}/${ty}.png`;
+  }));
+  const d = await terrCache.get(k); if (!d) return null;
+  const i = (Math.min(255, Math.floor((y - ty) * 256)) * 256 + Math.min(255, Math.floor((x - tx) * 256))) * 4;
+  return d[i] * 256 + d[i + 1] + d[i + 2] / 256 - 32768;
+}
+function openPlay(f, quiet){
+  stopPlay();
+  PF = { pts: f, t0: f[0][0], t1: f[f.length - 1][0], gnd: null, n0: f.length };
+  pT = PF.t1;                                                     // si parte dalla fine (ultima posizione)
+  $('prng').innerHTML = `<span>${fmt(PF.t0)}</span><span>scorri la barra o il profilo per rivedere il volo</span><span>${fmt(PF.t1)}</span>`;
+  $('play').classList.add('on'); fit();
+  playLayer.clearLayers();
+  const col = '#0a3a8c', sh = shapeOf(curAc.cat, curAc.model);
+  pMk = L.marker([f[f.length - 1][1], f[f.length - 1][2]], { interactive: false, zIndexOffset: 1000,
+    icon: L.divIcon({ className: '', html: `<div class="acf">${svgFor(curAc.cat, col, sh)}</div>`, iconSize: [30, 30], iconAnchor: [15, 15] }) }).addTo(playLayer);
+  // terreno sotto il volo: si calcola in sottofondo (una quota ogni ~1/150 del volo) e poi si ridisegna il profilo
+  const step = Math.max(1, Math.floor(f.length / 150)), sample = f.filter((p, i) => i % step === 0 || i === f.length - 1);
+  Promise.all(sample.map(p => terrainAt(p[1], p[2]))).then(h => { if (PF && PF.pts === f) { PF.gnd = sample.map((p, i) => [p[0], h[i]]); drawProf(); } });
+  showAt(pT);
+  if (!quiet) $('play').scrollIntoView({ block: 'nearest' });
+}
+// posizione al tempo t: fra il punto prima e quello dopo (scorrimento fluido)
+function posAt(t){
+  const P = PF.pts; let lo = 0, hi = P.length - 1;
+  if (t <= P[0][0]) return { p: P[0], trk: brg(P[0], P[1] || P[0]), i: 0 };
+  if (t >= P[hi][0]) return { p: P[hi], trk: brg(P[hi - 1] || P[hi], P[hi]), i: hi };
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (P[m][0] <= t) lo = m; else hi = m; }
+  const a = P[lo], b = P[hi];
+  if (b[0] - a[0] > 600) return { p: a, trk: brg(P[lo - 1] || a, a), i: lo, gap: b[0] };   // senza segnale: resta all'ultimo punto
+  const k = b[0] > a[0] ? (t - a[0]) / (b[0] - a[0]) : 0;
+  return { p: [t, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, Math.round(a[3] + (b[3] - a[3]) * k), Math.round(a[4] + (b[4] - a[4]) * k), b[5], a[6]], trk: brg(a, b), i: lo };
+}
+const brg = (a, b) => (Math.atan2((b[2] - a[2]) * Math.cos(a[1] * Math.PI / 180), b[1] - a[1]) * 180 / Math.PI + 360) % 360;
+function showAt(t){
+  if (!PF) return;
+  pT = Math.max(PF.t0, Math.min(PF.t1, t));
+  const { p, trk, i, gap } = posAt(pT);
+  pMk.setLatLng([p[1], p[2]]);
+  const ipo = i >= PF.n0;                                          // tratto ipotetico (altro velivolo che continua la traccia)
+  const el0 = pMk.getElement(); if (el0) el0.style.opacity = ipo ? .7 : 1;
+  const el = pMk.getElement(); if (el) el.firstChild.style.transform = curAc.cat === 'para' ? '' : `rotate(${trk}deg)`;
+  $('pr').value = Math.round((pT - PF.t0) / Math.max(1, PF.t1 - PF.t0) * 1000);
+  const vz = +p[5] || 0;
+  $('pnow').innerHTML = `<span>${new Date(pT * 1000).toLocaleTimeString('it-CH')}<small>${new Date(pT * 1000).toLocaleDateString('it-CH', {weekday:'short', day:'2-digit', month:'2-digit'})}</small></span>` +
+    (gap ? `<span style="color:var(--mut)">senza segnale<small>fino alle ${fmtH(gap)}</small></span>` : '') + (ipo ? `<span style="color:#7b3fe4">ipotesi<small>${esc(PF.contName || '')}</small></span>` : '') +
+    `<span>${p[3]} m<small>quota</small></span><span style="color:${vz >= 0 ? '#0a8a2a' : 'var(--red)'}">${vz > 0 ? '+' : ''}${vz.toFixed ? vz.toFixed(1) : vz}<small>m/s</small></span><span>${p[4] ?? '–'}<small>km/h</small></span>`;
+  drawProf();
+}
+function drawProf(){
+  if (!PF) return;
+  const c = $('prof'), w = c.clientWidth, h = c.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
+  c.width = w * dpr; c.height = h * dpr; const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  const P = PF.pts, top = Math.max(...P.map(p => p[3]), ...(PF.gnd || []).map(x => x[1] || 0)) * 1.08 + 50;
+  const X = t => (t - PF.t0) / Math.max(1, PF.t1 - PF.t0) * w, Y = a => h - 2 - Math.max(0, a) / top * (h - 6);
+  if (PF.gnd) { g.beginPath(); g.moveTo(0, h); for (const [t, a] of PF.gnd) g.lineTo(X(t), Y(a || 0)); g.lineTo(w, h); g.closePath(); g.fillStyle = 'rgba(201,167,124,.55)'; g.fill(); g.strokeStyle = '#8a6438'; g.lineWidth = 1.2; g.stroke(); }
+  const line = (arr, col, dash) => { g.beginPath(); let prev = null;
+    for (const p of arr) { if (!prev || p[0] - prev[0] > 600) g.moveTo(X(p[0]), Y(p[3])); else g.lineTo(X(p[0]), Y(p[3])); prev = p; }
+    g.setLineDash(dash || []); g.strokeStyle = col; g.lineWidth = 1.6; g.stroke(); g.setLineDash([]); };
+  line(P.slice(0, PF.n0), '#e8431c'); if (P.length > PF.n0) line(P.slice(PF.n0 - 1), '#7b3fe4', [4, 3]);
+  g.fillStyle = '#5b6b78'; g.font = '500 10px Barlow'; g.fillText(Math.round(top / 100) * 100 + ' m', 2, 10);
+  const x = X(pT); g.strokeStyle = '#d62828'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke();
+}
+function stopPlay(){ clearInterval(pTimer); pTimer = null; $('pbtn').textContent = '▶︎'; }
+$('pbtn').onclick = () => {
+  if (pTimer) return stopPlay();
+  if (!PF) return;
+  if (pT >= PF.t1) pT = PF.t0;                                     // alla fine: riparte dall'inizio
+  $('pbtn').textContent = '❚❚'; pLast = performance.now();
+  pTimer = setInterval(() => {
+    const n = performance.now(); let t = pT + (n - pLast) / 1000 * pSpeed; pLast = n;
+    const g = posAt(t).gap; if (g) t = g;                          // i tratti senza segnale si saltano
+    showAt(t);
+    if (pT >= PF.t1) stopPlay();
+  }, 40);
+};
+$('pspd').onclick = () => { pSpeed = PSPEEDS[(PSPEEDS.indexOf(pSpeed) + 1) % PSPEEDS.length]; $('pspd').textContent = '×' + pSpeed; };
+// la barra e il profilo si scorrono col dito: il velivolo segue subito, avanti e indietro
+$('pr').oninput = () => { if (PF) showAt(PF.t0 + (+$('pr').value / 1000) * (PF.t1 - PF.t0)); };
+const profT = e => { const r = $('prof').getBoundingClientRect(); return PF.t0 + Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * (PF.t1 - PF.t0); };
+let profDrag = false;
+$('prof').addEventListener('pointerdown', e => { if (!PF) return; profDrag = true; $('prof').setPointerCapture(e.pointerId); showAt(profT(e)); });
+$('prof').addEventListener('pointermove', e => { if (profDrag) showAt(profT(e)); });
+$('prof').addEventListener('pointerup', () => { profDrag = false; });
+addEventListener('resize', drawProf);
+
+/* ---- incrocio dei dati: chi continua la traccia quando il segnale si perde ----
+   Si cercano i velivoli passati vicino all'ultimo punto. Due casi:
+   1) "gemello": un altro apparecchio (es. transponder ADS-B o un secondo FLARM) che negli ultimi minuti volava nello
+      stesso punto, alla stessa quota e velocità → è lo stesso velivolo; la sua traccia continua quella cercata;
+   2) "ripresa": un velivolo che compare entro 15 minuti a una distanza raggiungibile, alla stessa quota (±300 m)
+      e con una velocità simile → possibile continuazione.
+   Si ripete fino a 3 volte. Tutto ciò che viene da qui è un'IPOTESI e si mostra tratteggiato in viola. */
+async function findContinuation(hex, pts){
+  const tail = pts.filter(p => p[0] >= pts[pts.length - 1][0] - 600);
+  let last = pts[pts.length - 1], cur = hex, chain = [], used = new Set([hex]);
+  for (let hop = 0; hop < 3; hop++) {
+    let z; try { z = await api(`/archivio/zona?lat=${last[1].toFixed(5)}&lon=${last[2].toFixed(5)}&km=15&da=${last[0] - 900}&a=${last[0] + 1800}`); } catch (e) { return; }
+    const cand = (z.velivoli || []).filter(v => !used.has(v.hex) && v.ultimo > last[0] + 30 && (() => { const d = ddbHex(v.hex); return !d || d.tracked; })())
+      .sort((a, b) => a.dmin - b.dmin).slice(0, 8);
+    let best = null;
+    for (const v of cand) {
+      let t2; try { t2 = await api(`/archivio/cerca?hex=${v.hex}&da=${last[0] - 900}&a=${last[0] + 3 * 3600}`); } catch (e) { continue; }
+      const P = t2.pts.filter(p => p[3] < 20000); if (!P.length) continue;
+      // 1) gemello: punti allo stesso istante (±15 s) vicini (< 0,6 km) e alla stessa quota (< 300 m, GPS e barometrica differiscono)
+      let same = 0, tot = 0;
+      for (const p of (hop === 0 ? tail : [last])) {
+        const q = P.reduce((m, x) => Math.abs(x[0] - p[0]) < Math.abs(m[0] - p[0]) ? x : m, P[0]);
+        if (Math.abs(q[0] - p[0]) > 15) continue; tot++;
+        if (kmD(p[1], p[2], q[1], q[2]) < 0.6 && Math.abs(p[3] - q[3]) < 300) same++;
+      }
+      let score = null, why = '';
+      if (tot >= 2 && same / tot > .7) { score = 0; why = 'stesso punto, quota e velocità prima della perdita del segnale'; }
+      else {
+        // 2) ripresa: primo punto dopo la perdita
+        const f = P.find(p => p[0] > last[0]); if (!f) continue;
+        const dt = f[0] - last[0], d = kmD(last[1], last[2], f[1], f[2]), reach = (Math.max(last[4] || 0, 60) * 1.4) * dt / 3600 + 2;
+        const dz = Math.abs(f[3] - last[3]), vOk = !last[4] || !f[4] || Math.abs(f[4] - last[4]) < Math.max(40, last[4] * .4);
+        if (dt > 900 || d > reach || dz > 300 + dt * 2 || !vOk) continue;
+        score = dt / 900 + d / reach + dz / 600; why = `ricompare ${Math.round(dt / 60)} min dopo a ${d.toFixed(1)} km, ${dz} m di differenza di quota`;
+      }
+      if (best == null || score < best.score) best = { v, P, score, why, meta: t2.meta };
+    }
+    if (!best) break;
+    const after = best.P.filter(p => p[0] > last[0]);
+    if (!after.length) break;
+    chain.push({ hex: best.v.hex, src: best.v.src, why: best.why, pts: after, name: best.meta && (best.meta[2] || best.meta[3]) ? [best.meta[2] || best.meta[3], best.meta[1]].filter(Boolean).join(' ') + ' · ' + best.v.hex : nameOf(best.v.hex, best.v.src) });
+    used.add(best.v.hex); last = after[after.length - 1];
+    if (last[0] > Date.now() / 1000 - 120) break;
+  }
+  if (!chain.length) { out.insertAdjacentHTML('beforeend', `<div class="card small">Incrocio dei dati: nessun altro velivolo ha continuato la traccia dall'ultimo punto (stessa quota e velocità, entro 15 min e 15 km).</div>`); return; }
+  // disegno: tratteggio viola, ultimo punto ipotetico in viola
+  const all = [];
+  for (const c of chain) {
+    const ll = c.pts.map(p => [p[1], p[2]]);
+    L.polyline(ll, { color: '#7b3fe4', weight: 2.5, dashArray: '6 5', opacity: .95 }).addTo(layer);
+    all.push(...c.pts);
+  }
+  const E = all[all.length - 1];
+  if (REP && REP.hex === hex) REP.chain = { chain, E, all };
+  L.circleMarker([E[1], E[2]], { radius: 8, color: '#7b3fe4', weight: 3, fillColor: '#fff', fillOpacity: 1 })
+    .bindTooltip(`<b>Ultimo punto possibile</b> ${fmt(E[0])}<br>${E[3]} m · ${E[4] ?? ''} km/h (ipotesi)`, { permanent: true, direction: 'right', offset: [10, 0], className: 'lastlbl ipo' }).addTo(layer);
+  // riproduzione: la traccia continua (tratto ipotetico)
+  if (PF) { PF.pts = PF.pts.concat(all.filter(p => p[0] > PF.t1)); PF.t1 = PF.pts[PF.pts.length - 1][0]; PF.contName = chain.map(c => c.name).join(' → ');
+    $('prng').innerHTML = `<span>${fmt(PF.t0)}</span><span>scorri la barra o il profilo per rivedere il volo</span><span>${fmt(PF.t1)}</span>`; showAt(pT); }
+  out.insertAdjacentHTML('afterbegin', `<div class="card" style="border-color:#7b3fe4"><h3 style="color:#7b3fe4">Possibile continuazione (incrocio dei dati)</h3>` +
+    chain.map(c => `<div class="small"><b>${esc(c.name)}</b>: ${esc(c.why)} · fino alle ${fmtH(c.pts[c.pts.length - 1][0])}</div>`).join('') +
+    `<div class="big" style="color:#7b3fe4;margin-top:4px">Ultimo punto possibile: ${fmt(E[0])} (${ago(E[0])})</div>
+    <div>${E[1].toFixed(5)}, ${E[2].toFixed(5)} · ${E[3]} m</div>
+    <div class="btns"><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${E[1]},${E[2]}">Google Maps</a>
+    <a target="_blank" rel="noopener" href="https://map.geo.admin.ch/?swisssearch=${E[1]},${E[2]}&zoom=10">swisstopo</a>
+    <button id="zoomipo">Vai</button></div><div class="small">È un'ipotesi: un velivolo diverso (o lo stesso con un altro apparecchio) che si trovava lì alla stessa quota e velocità.</div></div>`);
+  $('zoomipo').onclick = () => map.setView([E[1], E[2]], 13);
+}
+
+/* ---- rapporto PDF per chi cerca (Rega, polizia, gruppo di volo) ----
+   Una o due pagine A4: velivolo, ultimo punto sicuro (WGS84 e coordinate svizzere LV95), eventuale continuazione
+   ipotetica, carta d'insieme e carta di dettaglio dell'ultimo punto, profilo di quota, elenco dei voli. */
+let REP = null;
+// WGS84 → coordinate svizzere LV95 (formule approssimate di swisstopo, precisione ~1 m)
+function lv95(lat, lon){
+  const p = (lat * 3600 - 169028.66) / 10000, l = (lon * 3600 - 26782.5) / 10000;
+  const E = 2600072.37 + 211455.93 * l - 10938.51 * l * p - 0.36 * l * p * p - 44.54 * l ** 3;
+  const N = 1200147.07 + 308807.95 * p + 3745.25 * l * l + 76.63 * p * p - 194.56 * l * l * p + 119.79 * p ** 3;
+  return [Math.round(E), Math.round(N)];
+}
+const fmtLV = (lat, lon) => { const [e, n] = lv95(lat, lon); return `${String(e).replace(/\B(?=(\d{3})+$)/g, "'")} / ${String(n).replace(/\B(?=(\d{3})+$)/g, "'")}`; };
+const dms = (v, pos, neg) => { const a = Math.abs(v), d = Math.floor(a), m = (a - d) * 60; return `${d}° ${m.toFixed(3)}' ${v >= 0 ? pos : neg}`; };
+let jsPdfPr = null;
+const loadJsPdf = () => jsPdfPr || (jsPdfPr = new Promise((res, rej) => { const sc = document.createElement('script');
+  sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'; sc.onload = () => res(window.jspdf.jsPDF); sc.onerror = rej; document.head.appendChild(sc); }));
+// carta statica disegnata su una tela: piastrelle OpenStreetMap + traccia + punti
+async function staticMap(W, H, fitPts, zMax, draw){
+  const proj = (la, lo, z) => { const n = 256 * 2 ** z, s = Math.sin(la * Math.PI / 180); return [(lo + 180) / 360 * n, (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n]; };
+  let z = zMax;
+  for (; z > 3; z--) { const xy = fitPts.map(p => proj(p[0], p[1], z)), xs = xy.map(q => q[0]), ys = xy.map(q => q[1]);
+    if (Math.max(...xs) - Math.min(...xs) < W - 60 && Math.max(...ys) - Math.min(...ys) < H - 60) break; }
+  const xy = fitPts.map(p => proj(p[0], p[1], z)), cx = (Math.max(...xy.map(q => q[0])) + Math.min(...xy.map(q => q[0]))) / 2, cy = (Math.max(...xy.map(q => q[1])) + Math.min(...xy.map(q => q[1]))) / 2;
+  const x0 = cx - W / 2, y0 = cy - H / 2, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'); g.fillStyle = '#eef1f4'; g.fillRect(0, 0, W, H);
+  const tiles = [];
+  for (let tx = Math.floor(x0 / 256); tx <= Math.floor((x0 + W) / 256); tx++) for (let ty = Math.floor(y0 / 256); ty <= Math.floor((y0 + H) / 256); ty++)
+    tiles.push(new Promise(res => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { g.drawImage(im, tx * 256 - x0, ty * 256 - y0); res(); }; im.onerror = res;
+      im.src = `https://tile.openstreetmap.org/${z}/${tx}/${ty}.png`; }));
+  await Promise.all(tiles);
+  const P = (la, lo) => { const q = proj(la, lo, z); return [q[0] - x0, q[1] - y0]; };
+  draw(g, P, z);
+  // scala
+  const mpp = 40075016 * Math.cos(fitPts[0][0] * Math.PI / 180) / (256 * 2 ** z), km = [0.5, 1, 2, 5, 10, 20, 50].find(k => k * 1000 / mpp > 70) || 50, px = km * 1000 / mpp;
+  g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(8, H - 26, px + 16, 20); g.fillStyle = '#000'; g.fillRect(16, H - 12, px, 3); g.font = '12px sans-serif'; g.fillText(km + ' km', 16, H - 15);
+  g.fillText('© OpenStreetMap', W - 104, H - 6);
+  try { return c.toDataURL('image/jpeg', .85); } catch (e) { return null; }
+}
+function trackDraw(g, P, rep, detail){
+  const line = (pts, col, w, dash) => { g.setLineDash(dash || []); g.strokeStyle = col; g.lineWidth = w; g.beginPath(); let prev = null;
+    for (const p of pts) { const [x, y] = P(p[1], p[2]); if (!prev || p[0] - prev[0] > 600) g.moveTo(x, y); else g.lineTo(x, y); prev = p; } g.stroke(); g.setLineDash([]); };
+  line(rep.j.pts, 'rgba(255,255,255,.8)', 5); line(rep.j.pts, '#e8431c', 2.5);
+  if (rep.chain) for (const c of rep.chain.chain) line(c.pts, '#7b3fe4', 3, [8, 6]);
+  const dot = (la, lo, col, r) => { const [x, y] = P(la, lo); g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, r + 3, 0, 7); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+  const g0 = rep.j.gnd[rep.j.gnd.length - 1]; if (g0) dot(g0[1], g0[2], '#555', 5);       // ultima posizione a terra (grigio)
+  if (rep.chain) dot(rep.chain.E[1], rep.chain.E[2], '#7b3fe4', 6);
+  if (rep.L0) { dot(rep.L0.lat, rep.L0.lon, '#d62828', 7); if (detail) { const [x, y] = P(rep.L0.lat, rep.L0.lon); g.strokeStyle = '#d62828'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 40, 0, 7); g.stroke(); } }
+}
+async function makeReport(){
+  const R0 = REP; if (!R0 || !R0.L0) return;
+  const btn = $('pdf'); btn.textContent = 'Preparo il PDF…';
+  const jsPDF = await loadJsPdf();
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' }), Wd = 210, M = 14;
+  const L0 = R0.L0, now = new Date();
+  let y = M;
+  const T = (txt, x, yy, size = 10, bold = false, col = [20, 32, 43]) => { doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(size); doc.setTextColor(...col); doc.text(String(txt), x, yy); };
+  // intestazione
+  doc.setFillColor(10, 58, 140); doc.rect(0, 0, Wd, 22, 'F');
+  T('VoliAmo - Rapporto di ricerca velivolo', M, 10, 15, true, [255, 255, 255]);
+  T(`Creato il ${now.toLocaleString('it-CH')} - dati OGN/FLARM e ADS-B (archivio VoliAmo)`, M, 17, 9, false, [220, 230, 245]);
+  y = 31;
+  T(`${R0.title}`, M, y, 16, true); y += 6;
+  T([R0.model, 'codice ' + R0.hex].filter(Boolean).join(' - '), M, y, 10, false, [91, 107, 120]); y += 8;
+  // ultimo punto sicuro
+  doc.setDrawColor(214, 40, 40); doc.setLineWidth(.6); doc.roundedRect(M, y, Wd - 2 * M, 37, 2, 2);
+  T('ULTIMO PUNTO SICURO (trasmesso dal velivolo)', M + 3, y + 6, 10, true, [214, 40, 40]);
+  T(`${fmt(L0.t)}  (${ago(L0.t)})`, M + 3, y + 13, 13, true);
+  T(`WGS84: ${L0.lat.toFixed(5)}, ${L0.lon.toFixed(5)}   (${dms(L0.lat, 'N', 'S')}  ${dms(L0.lon, 'E', 'W')})`, M + 3, y + 20, 10);
+  T(`Coordinate svizzere LV95: ${fmtLV(L0.lat, L0.lon)}`, M + 3, y + 26, 10);
+  T(`Quota ${L0.alt} m s.l.m.` + (L0.fermo ? ' - velivolo FERMO a terra' : ` - velocità ${L0.spd} km/h - vario ${L0.vz > 0 ? '+' : ''}${L0.vz} m/s`), M + 3, y + 32, 10);
+  y += 43;
+  if (R0.isolated) { T('ATTENZIONE: punto isolato (nessun\'altra posizione in quel volo): può essere un dato errato, verificare l\'ultima posizione a terra.', M, y - 2, 8.5, true, [214, 40, 40]); y += 5; }
+  // continuazione ipotetica
+  if (R0.chain) {
+    const E = R0.chain.E;
+    doc.setDrawColor(224, 122, 0); doc.roundedRect(M, y, Wd - 2 * M, 30 + 5 * R0.chain.chain.length, 2, 2);
+    T('POSSIBILE CONTINUAZIONE (ipotesi da incrocio dei dati)', M + 3, y + 6, 10, true, [224, 122, 0]);
+    let yy = y + 12;
+    for (const c of R0.chain.chain) { T(`${c.name}: ${c.why}`.slice(0, 120), M + 3, yy, 8.5, false, [60, 60, 60]); yy += 5; }
+    T(`Ultimo punto possibile: ${fmt(E[0])} - ${E[1].toFixed(5)}, ${E[2].toFixed(5)} - LV95 ${fmtLV(E[1], E[2])} - ${E[3]} m`, M + 3, yy + 2, 9.5, true);
+    T('Attenzione: altro apparecchio o altro velivolo nello stesso punto, alla stessa quota e velocità. Da verificare.', M + 3, yy + 8, 8, false, [91, 107, 120]);
+    y = yy + 14;
+  }
+  // carte
+  const fitAll = [...R0.j.pts.map(p => [p[1], p[2]]), [L0.lat, L0.lon], ...(R0.chain ? R0.chain.all.map(p => [p[1], p[2]]) : [])];
+  const recent = R0.j.pts.filter(p => p[0] >= L0.t - 900).map(p => [p[1], p[2]]);
+  const [m1, m2] = await Promise.all([
+    staticMap(900, 620, fitAll.length ? fitAll : [[L0.lat, L0.lon]], 14, (g, P) => trackDraw(g, P, R0, false)),
+    staticMap(900, 620, [[L0.lat, L0.lon], ...recent, ...(R0.chain ? [[R0.chain.E[1], R0.chain.E[2]]] : [])], 15, (g, P) => trackDraw(g, P, R0, true)),
+  ]);
+  const imgW = (Wd - 2 * M - 4) / 2, imgH = imgW * 620 / 900;
+  if (y + imgH + 12 > 285) { doc.addPage(); y = M; }
+  T('Carta d\'insieme', M, y + 4, 9, true); T('Dettaglio ultimo punto (ultimi 15 min)', M + imgW + 4, y + 4, 9, true);
+  if (m1) doc.addImage(m1, 'JPEG', M, y + 6, imgW, imgH); if (m2) doc.addImage(m2, 'JPEG', M + imgW + 4, y + 6, imgW, imgH);
+  if (!m1 && !m2) T('(carte non disponibili: piastrelle non scaricabili)', M, y + 12, 9, false, [150, 0, 0]);
+  y += imgH + 10;
+  T('Blu: traccia registrata - Rosso: ultimo punto sicuro - Grigio: ultima posizione a terra' + (R0.chain ? ' - Viola tratteggiato: possibile continuazione' : ''), M, y, 8, false, [91, 107, 120]); y += 6;
+  // profilo di quota
+  try { const pc = $('prof'); if (pc && pc.width) { const ph = (Wd - 2 * M) * pc.height / pc.width; if (y + ph + 8 > 285) { doc.addPage(); y = M; } T('Profilo di quota (blu) e terreno (marrone)', M, y + 3, 9, true); doc.addImage(pc.toDataURL('image/png'), 'PNG', M, y + 5, Wd - 2 * M, ph); y += ph + 9; } } catch (e) {}
+  // voli
+  if (y > 250) { doc.addPage(); y = M; }
+  T('Voli registrati nel periodo', M, y + 3, 10, true); y += 8;
+  for (const f of R0.flights.slice().reverse().slice(0, 25)) {
+    if (y > 285) { doc.addPage(); y = M; }
+    const top = Math.max(...f.map(p => p[3]));
+    T(`${fmt(f[0][0])} - ${fmtH(f[f.length - 1][0])}   quota max ${top} m   ${f[0][6] === 'a' ? 'ADS-B' : 'FLARM'}`, M + 2, y, 9); y += 5;
+  }
+  if (R0.j.gnd.length) { const g0 = R0.j.gnd[R0.j.gnd.length - 1]; T(`Ultima posizione a terra registrata: ${fmt(g0[0])} - ${g0[1].toFixed(5)}, ${g0[2].toFixed(5)} - LV95 ${fmtLV(g0[1], g0[2])}`, M + 2, y + 2, 9); y += 7; }
+  // note
+  if (y > 270) { doc.addPage(); y = M; }
+  T('Note: nessuna registrazione dalle 22 alle 7. La posizione dipende dalla copertura dei ricevitori OGN/ADS-B: in valli strette', M, y + 4, 7.5, false, [91, 107, 120]);
+  T('o dietro le creste il segnale può mancare anche se il velivolo vola normalmente. Quote OGN da GPS, ADS-B barometriche (1013 hPa).', M, y + 8, 7.5, false, [91, 107, 120]);
+  T(`Google Maps: https://www.google.com/maps/search/?api=1&query=${L0.lat},${L0.lon}`, M, y + 14, 8, false, [10, 58, 140]);
+  doc.save(`VoliAmo_${(R0.title || R0.hex).replace(/[^A-Za-z0-9-]/g, '')}_${now.toISOString().slice(0, 16).replace(/[:T]/g, '-')}.pdf`);
+  btn.textContent = 'Rapporto PDF ✓';
+}
+
+/* ---- aggiornamento automatico (iPhone: la pagina sulla schermata Home tiene la versione vecchia) ---- */
+async function checkUpdate(auto){
+  try {
+    const r = await fetch(location.pathname + '?u=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
+    const m = /const APP_VER = '(\d+\.\d+)'/.exec(await r.text()), nv = m && m[1];
+    if (!nv || nv === APP_VER) return;
+    const go = () => { const u = new URL(location.href); u.searchParams.set('v', nv); location.replace(u.toString()); };
+    if (auto) return go();
+    let b = $('upd'); if (!b) { b = document.createElement('button'); b.id = 'upd'; b.type = 'button'; document.body.appendChild(b); b.onclick = go; }
+    b.textContent = `Nuova versione v${nv} · tocca per aggiornare`;
+  } catch (e) {}
+}
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => { if (document.hidden) hiddenAt = Date.now(); else checkUpdate(Date.now() - hiddenAt > 60000); });
+setTimeout(() => checkUpdate(true), 4000);
+setInterval(() => checkUpdate(false), 10 * 60 * 1000);
+
+// ---- link diretto: cerca.html?q=HB-1234 ----
+const q0 = new URLSearchParams(location.search).get('q');
+if (q0) { $('q').value = q0; if (key()) searchAircraft(q0); }
+</script>
+</body>
+</html>
