@@ -404,6 +404,7 @@ body.flying.attr-open .leaflet-control-attribution::before{content:""}
     <label for="flymg">Margine di sicurezza sull'arrivo</label>
     <div class="riga"><input id="flymg" type="number" min="0" max="1000" step="50" inputmode="numeric" style="width:90px"> m sopra l'aeroporto</div>
     <p class="ris" id="flyris"></p>
+    <button type="button" id="flyexit" style="width:100%;margin:14px 0 0;padding:12px;border:1px solid #b00020;border-radius:10px;background:none;color:#b00020;font:700 17px Barlow,sans-serif;cursor:pointer">Esci dalla modalità volo</button>
     <p class="nota">Efficienze massime indicative (dati dei costruttori, aria calma). In volo reale l'efficienza è più bassa: vento, discendenze, velocità. La quota d'arrivo è un aiuto, non una garanzia.</p>
   </div>
 </div>
@@ -420,7 +421,7 @@ body.flying.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v17.3</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v17.4</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -436,7 +437,7 @@ body.flying.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '17.3';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '17.4';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -3002,6 +3003,7 @@ function flySetShow(){
 }
 $('flygear').addEventListener('click', () => { $('flyac').value = FLY.ac; $('flypr').value = String(FLY.pr); $('flymg').value = FLY.mg; flySetShow(); $('flyset').hidden = false; });
 $('flysetx').addEventListener('click', () => { $('flyset').hidden = true; });
+$('flyexit').addEventListener('click', () => { $('flyset').hidden = true; flyOff(); });
 $('flyset').addEventListener('click', e => { if (e.target.id === 'flyset') $('flyset').hidden = true; });
 $('flyac').addEventListener('change', () => { FLY.ac = $('flyac').value; const v = velivolo(FLY.ac); if (v && v[2]) FLY.ldMax = v[2]; flySave(); flySetShow(); flyDraw(); });
 $('flyld').addEventListener('change', () => { const v = parseFloat($('flyld').value); if (v >= 3 && v <= 70) FLY.ldMax = v; flySave(); flySetShow(); flyDraw(); });
