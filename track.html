@@ -7,35 +7,20 @@
 <meta name="description" content="TrackVoliAmo: mappa in diretta del traffico aereo, alianti e termiche sopra il Ticino.">
 <link rel="stylesheet" href="style.css">
 <style>
-  body { display: flex; flex-direction: column; min-height: 100vh; }
-  .barra { background: var(--notte); color: #fff; }
-  .barra .contenitore { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding-top: 12px; padding-bottom: 12px; }
-  .barra h1 { font-size: 22px; margin: 0; }
-  .barra p { margin: 0; color: #f1edf3; font-size: 14px; }
-  .mappa { flex: 1; position: relative; min-height: 70vh; background: #0a1626; }
+  html, body { height: 100%; }
+  body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; }
+  .mappa { flex: 1; position: relative; min-height: 300px; background: #0a1626; }
   .mappa iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-  .piede { margin-top: 0; }
 </style>
 </head>
 <body>
 <header id="testata"></header>
-
-<div class="barra">
-  <div class="contenitore">
-    <div>
-      <h1>TrackVoliAmo</h1>
-      <p>Traffico aereo, alianti e termiche in diretta</p>
-    </div>
-    <a class="btn" href="https://assvoliamo.github.io/VoliAmo/" target="_blank" rel="noopener">Apri a schermo intero</a>
-  </div>
-</div>
 
 <div class="mappa">
   <iframe src="https://assvoliamo.github.io/VoliAmo/" title="TrackVoliAmo – mappa del traffico in diretta"
           allow="fullscreen; geolocation" allowfullscreen></iframe>
 </div>
 
-<footer id="piede"></footer>
 <script src="site.js"></script>
 </body>
 </html>
