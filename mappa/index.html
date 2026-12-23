@@ -402,7 +402,7 @@ body.flying #tcas{top:calc(max(6px,env(safe-area-inset-top)) + 236px)}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v16.5</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v16.6</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -418,7 +418,7 @@ body.flying #tcas{top:calc(max(6px,env(safe-area-inset-top)) + 236px)}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '16.5';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '16.6';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -2807,18 +2807,19 @@ const VELIVOLI = [
   ['Parapendio', [['pg-a','EN-A (scuola, principianti)',8.5],['pg-b','EN-B',9.5],['pg-c','EN-C',10.5],['pg-d','EN-D',11.5],['pg-ccc','CCC (competizione)',12.5],['pg-bi','Biposto',8.5]]],
   ['Deltaplano', [['hg-f','Deltaplano flessibile',14],['hg-r','Ala rigida',17]]],
   ['Alianti scuola e club', [['ka8','Ka 8',27],['ask13','ASK 13',28],['b4','Pilatus B4',35],['ask21','ASK 21',34],['ask23','ASK 23',34],['twin2','Grob Twin Astir / Twin II',38],['twin3','Grob Twin III',38],['astir','Grob Astir CS',38],['libelle','Standard Libelle',38],['cirrus','Standard Cirrus',38]]],
-  ['Alianti 15 m / Club', [['ls4','LS4',40],['asw19','ASW 19',39],['dg300','DG-300',41],['discus','Discus',42],['asw24','ASW 24',43],['asw20','ASW 20',43],['discus2','Discus 2',45],['asw28','ASW 28',45],['asw27','ASW 27',48]]],
+  ['Alianti 15 m / Club', [['ls4','LS4',40],['asw19','ASW 19',39],['dg300','DG-300 Elan',41],['discus','Discus',42],['asw24','ASW 24',43],['asw20','ASW 20',43],['discus2','Discus 2',45],['asw28','ASW 28',45],['asw27','ASW 27',48]]],
   ['Alianti 18 m', [['ls8','LS8-18',48],['ventus2','Ventus 2cx 18 m',50],['dg808','DG-808 18 m',51],['asg29','ASG 29 18 m',52],['ventus3','Ventus 3 18 m',52],['js3','JS3 18 m',52],['antares','Antares 18',52]]],
   ['Alianti biposto e libera', [['duo','Duo Discus',45],['dg1000','DG-1000 20 m',46],['arcus','Arcus 20 m',50],['ash25','ASH 25',57],['nimbus4','Nimbus 4',60]]],
   ['Motoalianti', [['falke','Scheibe Falke',25],['taurus','Pipistrel Taurus',41],['stemme','Stemme S10',50]]],
   ['Altro', [['custom','Personalizzato: scrivo io l\'efficienza',null]]]
 ];
 const velivolo = id => { for (const [, l] of VELIVOLI) for (const v of l) if (v[0] === id) return v; return null; };
-const FLY = {on:false, page:0, aps:null, dest:null, ld:8, mg:0, auto:false, ac:'pg-b', ldMax:9.5, pr:0.85, line:null, mk:null,
+const FLY = {on:false, page:0, aps:null, dest:null, ld:8, mg:0, auto:false, ac:'dg300', ldMax:41, pr:0.85, line:null, mk:null,
   t0:null, home:null, maxAlt:null, base:null, peak:null, agl:null, aglAt:0, last:null};
-try { const s = JSON.parse(localStorage.getItem('voliamo-volo') || '{}'); if (s.ac) FLY.ac = s.ac; if (s.ldMax) FLY.ldMax = s.ldMax; if (s.pr) FLY.pr = s.pr; if (s.mg != null) FLY.mg = s.mg; FLY.auto = !!s.auto; FLY.destId = s.dest || null; } catch (e) {}
+try { const s = JSON.parse(localStorage.getItem('voliamo-volo') || '{}'); if (s.def === 2 && s.ac) { FLY.ac = s.ac; if (s.ldMax) FLY.ldMax = s.ldMax; }   // def 2: predefinito DG-300 Elan
+  if (s.pr) FLY.pr = s.pr; if (s.mg != null) FLY.mg = s.mg; FLY.auto = !!s.auto; FLY.destId = s.dest || null; } catch (e) {}
 const flyLD = () => Math.max(2, FLY.ldMax * FLY.pr);
-const flySave = () => { try { localStorage.setItem('voliamo-volo', JSON.stringify({ac:FLY.ac, ldMax:FLY.ldMax, pr:FLY.pr, mg:FLY.mg, auto:FLY.auto, dest:FLY.dest && FLY.dest.id})); } catch (e) {} };
+const flySave = () => { try { localStorage.setItem('voliamo-volo', JSON.stringify({def:2, ac:FLY.ac, ldMax:FLY.ldMax, pr:FLY.pr, mg:FLY.mg, auto:FLY.auto, dest:FLY.dest && FLY.dest.id})); } catch (e) {} };
 const distM = (a, b, c, d) => { const R = 6371000, r = Math.PI / 180, x = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
 const brgDeg = (a, b, c, d) => { const r = Math.PI / 180, y = Math.sin((d - b) * r) * Math.cos(c * r), x = Math.cos(a * r) * Math.sin(c * r) - Math.sin(a * r) * Math.cos(c * r) * Math.cos((d - b) * r); return (Math.atan2(y, x) / r + 360) % 360; };
 async function flyAirports(){
