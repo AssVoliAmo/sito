@@ -260,7 +260,7 @@ body.flying #dock{bottom:var(--flybar,0px);border-radius:0 !important;padding-bo
 #fly .v{font:700 46px/1 "Barlow Condensed",sans-serif;letter-spacing:-.5px;white-space:nowrap}
 #fly .v small{font-size:18px;font-weight:600;margin-left:2px}
 #fly .l{font:600 15px/1.1 "Barlow Condensed",sans-serif;color:#222}
-#fly .c.ok{background:#8be37f} #fly .c.bad{background:#f5a04a} #fly .c.up{background:#8be37f} #fly .c.down{background:#9cc7ff}
+#fly .c.ridge{background:#d9363e;color:#fff} #fly .c.ridge .l{color:#fff} #fly .c.ok{background:#8be37f} #fly .c.bad{background:#f5a04a} #fly .c.up{background:#8be37f} #fly .c.down{background:#9cc7ff}
 #flybar{position:fixed;z-index:1003;left:0;right:0;bottom:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;background:#7fe070;border-top:3px solid #000;color:#000;box-shadow:0 -2px 10px rgba(0,0,0,.2)}
 #flybar.bad{background:#f5a04a} #flybar.none{background:#fff}
 #flybar .dest{flex:1;min-width:0;border:0;background:none;text-align:left;padding:0;color:inherit;cursor:pointer;display:flex;align-items:center;gap:8px}
@@ -395,19 +395,21 @@ body.attr-open .leaflet-control-attribution::before{content:""}
     <h2 id="flyset-t">Impostazioni volo <button class="x" id="flysetx" type="button" aria-label="Chiudi">×</button></h2>
     <label for="flyac">Con che cosa voli?</label>
     <select id="flyac" style="width:100%"></select>
-    <div class="riga" id="flyldrow" hidden><label for="flyld" style="margin:8px 0">Efficienza massima</label><input id="flyld" type="number" min="3" max="70" step="0.5" inputmode="decimal" style="width:90px"></div>
-    <label for="flypr">Prudenza</label>
-    <select id="flypr">
-      <option value="1">Nessuna: efficienza piena (aria calma, velocità ideale)</option>
-      <option value="0.85">Normale: 85 % dell'efficienza</option>
-      <option value="0.7">Alta: 70 % (vento contro, discendenze)</option>
-      <option value="0.55">Molto alta: 55 %</option>
-    </select>
-    <label for="flymg">Margine di sicurezza sull'arrivo</label>
-    <div class="riga"><input id="flymg" type="number" min="0" max="1000" step="50" inputmode="numeric" style="width:90px"> m sopra l'aeroporto</div>
+    <div class="riga" id="flymassrow"><label for="flymass" style="margin:8px 0">Massa in volo</label><input id="flymass" type="number" min="60" max="950" step="5" inputmode="numeric" style="width:90px"> kg <small id="flymassref" style="color:var(--mute)"></small></div>
+    <label for="flymc">MacCready di sicurezza (planata finale)</label>
+    <div class="riga"><input id="flymc" type="number" min="0" max="5" step="0.1" inputmode="decimal" style="width:90px"> m/s</div>
+    <label for="flybugs">Ala sporca (moscerini, pioggia)</label>
+    <div class="riga"><input id="flybugs" type="number" min="0" max="30" step="1" inputmode="numeric" style="width:90px"> % di discesa in più</div>
+    <label for="flymg">Quota di sicurezza sul campo</label>
+    <div class="riga"><input id="flymg" type="number" min="0" max="1000" step="50" inputmode="numeric" style="width:90px"> m sopra il campo di atterraggio</div>
+    <label for="flyrg">Margine sopra le creste lungo la rotta</label>
+    <div class="riga"><input id="flyrg" type="number" min="0" max="600" step="50" inputmode="numeric" style="width:90px"> m</div>
+    <label for="flywm">Vento</label>
+    <select id="flywm" style="width:100%"><option value="auto">Automatico: stimato dal GPS mentre giri in termica</option><option value="man">Lo scrivo io</option><option value="0">Nessun vento</option></select>
+    <div class="riga" id="flywrow" hidden style="margin-top:8px">da <input id="flywd" type="number" min="0" max="359" step="10" inputmode="numeric" style="width:80px">° &nbsp;a <input id="flyws" type="number" min="0" max="150" step="5" inputmode="numeric" style="width:80px"> km/h</div>
     <p class="ris" id="flyris"></p>
     <button type="button" id="flyexit" style="width:100%;margin:14px 0 0;padding:12px;border:1px solid #b00020;border-radius:10px;background:none;color:#b00020;font:700 17px Barlow,sans-serif;cursor:pointer">Esci dalla modalità volo</button>
-    <p class="nota">Efficienze massime indicative (dati dei costruttori, aria calma). In volo reale l'efficienza è più bassa: vento, discendenze, velocità. La quota d'arrivo è un aiuto, non una garanzia.</p>
+    <p class="nota">Polari: banca dati di XCSoar. Il calcolo usa la velocità MacCready, il vento, la massa e l'ala sporca, e controlla il terreno lungo la linea fino al campo. Non conosce discendenze e cambi di vento in quota: la quota d'arrivo è un aiuto, non una garanzia.</p>
   </div>
 </div>
 <div id="flydlg" hidden role="dialog" aria-modal="true" aria-labelledby="flydlg-t">
@@ -423,7 +425,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v17.6</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v19.1</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -439,7 +441,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '17.6';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '19.1';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -2826,23 +2828,164 @@ setInterval(checkHistory, 5 * 60 * 1000);
 /* ---------- MODALITÀ VOLO (v16.0): strumenti grandi sul telefono, aeroporto di destinazione, quota d'arrivo ----------
    Usa il GPS del telefono (Localizzami). Una sola pagina come lo strumento di volo: quota ft, velocità al suolo, quota GPS,
    arrivo sulla destinazione, quota sul terreno (AGL), guadagno in termica. Pagina 2: vario, rotta, tempo di volo, ecc. */
-const VELIVOLI = [
-  ['Parapendio', [['pg-a','EN-A (scuola, principianti)',8.5],['pg-b','EN-B',9.5],['pg-c','EN-C',10.5],['pg-d','EN-D',11.5],['pg-ccc','CCC (competizione)',12.5],['pg-bi','Biposto',8.5]]],
-  ['Deltaplano', [['hg-f','Deltaplano flessibile',14],['hg-r','Ala rigida',17]]],
-  ['Alianti scuola e club', [['ka8','Ka 8',27],['ask13','ASK 13',28],['b4','Pilatus B4',35],['ask21','ASK 21',34],['ask23','ASK 23',34],['twin2','Grob Twin Astir / Twin II',38],['twin3','Grob Twin III',38],['astir','Grob Astir CS',38],['libelle','Standard Libelle',38],['cirrus','Standard Cirrus',38]]],
-  ['Alianti 15 m / Club', [['ls4','LS4',40],['asw19','ASW 19',39],['dg300','DG-300 Elan',41],['discus','Discus',42],['asw24','ASW 24',43],['asw20','ASW 20',43],['discus2','Discus 2',45],['asw28','ASW 28',45],['asw27','ASW 27',48]]],
-  ['Alianti 18 m', [['ls8','LS8-18',48],['ventus2','Ventus 2cx 18 m',50],['dg808','DG-808 18 m',51],['asg29','ASG 29 18 m',52],['ventus3','Ventus 3 18 m',52],['js3','JS3 18 m',52],['antares','Antares 18',52]]],
-  ['Alianti biposto e libera', [['duo','Duo Discus',45],['dg1000','DG-1000 20 m',46],['arcus','Arcus 20 m',50],['ash25','ASH 25',57],['nimbus4','Nimbus 4',60]]],
-  ['Motoalianti', [['falke','Scheibe Falke',25],['taurus','Pipistrel Taurus',41],['stemme','Stemme S10',50]]],
-  ['Altro', [['custom','Personalizzato: scrivo io l\'efficienza',null]]]
-];
-const velivolo = id => { for (const [, l] of VELIVOLI) for (const v of l) if (v[0] === id) return v; return null; };
-const FLY = {on:false, page:0, aps:null, dest:null, ld:8, mg:0, auto:false, ac:'dg300', ldMax:41, pr:0.85, line:null, mk:null,
+/* ---------- planata finale (v18): polare vera (XCSoar), MacCready, massa, ala sporca, vento, terreno ---------- */
+const FLY = {on:false, aps:null, dest:null, auto:false, line:null, mk:null, rmk:null,
+  ac:'DG-300', mass:null, mc:1.5, bugs:0, mg:0, rg:200, wm:'auto', wd:0, ws:0, wind:null, wbuf:[], turn:0, pol:null, terr:null, terrAt:0, terrKey:'',
   t0:null, home:null, maxAlt:null, base:null, peak:null, agl:null, aglAt:0, last:null};
-try { const s = JSON.parse(localStorage.getItem('voliamo-volo') || '{}'); if (s.def === 2 && s.ac) { FLY.ac = s.ac; if (s.ldMax) FLY.ldMax = s.ldMax; }   // def 2: predefinito DG-300 Elan
-  if (s.pr) FLY.pr = s.pr; if (s.mg != null) FLY.mg = s.mg; FLY.auto = !!s.auto; FLY.destId = s.dest || null; } catch (e) {}
-const flyLD = () => Math.max(2, FLY.ldMax * FLY.pr);
-const flySave = () => { try { localStorage.setItem('voliamo-volo', JSON.stringify({def:2, ac:FLY.ac, ldMax:FLY.ldMax, pr:FLY.pr, mg:FLY.mg, auto:FLY.auto, dest:FLY.dest && FLY.dest.id})); } catch (e) {} };
+try { const s = JSON.parse(localStorage.getItem('voliamo-volo') || '{}');
+  if (s.def === 3) { for (const k of ['ac','mass','mc','bugs','mg','rg','wm','wd','ws']) if (s[k] != null) FLY[k] = s[k]; }   // def 3: nuovi predefiniti
+  FLY.auto = !!s.auto; FLY.destId = s.dest || null;
+  if (s.wind && Date.now() - s.wind.at < 3 * 3600e3) FLY.wind = s.wind; } catch (e) {}
+const flySave = () => { try { localStorage.setItem('voliamo-volo', JSON.stringify({def:3, ac:FLY.ac, mass:FLY.mass, mc:FLY.mc, bugs:FLY.bugs, mg:FLY.mg, rg:FLY.rg, wm:FLY.wm, wd:FLY.wd, ws:FLY.ws, wind:FLY.wind, auto:FLY.auto, dest:FLY.dest && FLY.dest.id})); } catch (e) {} };
+let POLARI = null;
+async function flyPolars(){ if (!POLARI) { try { POLARI = await (await fetch('polari.json')).json(); } catch (e) { POLARI = []; } } return POLARI; }
+const isPG = n => /^(Para|Delta|Swift)/.test(n);
+// tre punti della polare (km/h, m/s) → discesa s(v) = a·v² + b·v + c (v in m/s, discesa positiva); massa e ala sporca come XCSoar
+function flyPol(){
+  const p = (POLARI || []).find(x => x[0] === FLY.ac) || (POLARI || []).find(x => x[0] === 'DG-300'); if (!p) return FLY.pol = null;
+  const v = [p[3], p[5], p[7]].map(x => x / 3.6), w = [-p[4], -p[6], -p[8]];
+  const d = (v[0] - v[1]) * (v[0] - v[2]) * (v[1] - v[2]);
+  let a = (v[2] * (w[1] - w[0]) + v[1] * (w[0] - w[2]) + v[0] * (w[2] - w[1])) / d;
+  let b = (v[2] * v[2] * (w[0] - w[1]) + v[1] * v[1] * (w[2] - w[0]) + v[0] * v[0] * (w[1] - w[2])) / d;
+  let c = (v[1] * v[2] * (v[1] - v[2]) * w[0] + v[2] * v[0] * (v[2] - v[0]) * w[1] + v[0] * v[1] * (v[0] - v[1]) * w[2]) / d;
+  const pg = isPG(p[0]), mass = pg || !FLY.mass ? p[1] : FLY.mass, lf = Math.sqrt(mass / p[1]), bug = 1 + (FLY.bugs || 0) / 100;
+  a = a / lf * bug; b = b * bug; c = c * lf * bug;
+  return FLY.pol = {name:p[0], ref:p[1], pg, mass, a, b, c, vmin:v[0] * 0.85 * lf, vmax:v[2] * 1.05 * lf};
+}
+const sinkAt = (P, V) => P.a * V * V + P.b * V + P.c;
+// velocità MacCready con il vento: minimo di (discesa + MC) / velocità al suolo → metri persi per metro percorso
+function glideSolve(P, mc, wt, wx){
+  let best = null;
+  for (let V = P.vmin; V <= P.vmax; V += 0.25) {
+    const sk = sinkAt(P, V); if (sk <= 0) continue;
+    const g = Math.sqrt(Math.max(0, V * V - wx * wx)) + wt; if (g < 1) continue;
+    const cost = (sk + mc) / g; if (!best || cost < best.cost) best = {cost, V, sk, g, lpm:sk / g};
+  }
+  return best;
+}
+// vento da usare (m/s, verso cui si muove l'aria)
+function windVec(){
+  if (FLY.wm === '0') return {vx:0, vy:0, src:'nessuno'};
+  if (FLY.wm === 'man') { const r = FLY.wd * Math.PI / 180, sp = FLY.ws / 3.6; return {vx:-sp * Math.sin(r), vy:-sp * Math.cos(r), src:'scritto'}; }
+  return FLY.wind ? {vx:FLY.wind.vx, vy:FLY.wind.vy, src:'stimato'} : {vx:0, vy:0, src:'non ancora stimato'};
+}
+const windTxt = w => { const sp = Math.hypot(w.vx, w.vy) * 3.6; if (sp < 2) return 'calmo'; const from = (Math.atan2(-w.vx, -w.vy) * 180 / Math.PI + 360) % 360; return `${String(Math.round(from / 10) * 10 % 360).padStart(3, '0')}°/${Math.round(sp)}`; };
+// soluzione verso un punto: componente in coda e laterale del vento sulla rotta
+function glideTo(lat, lon, la, lo){
+  const P = FLY.pol; if (!P) return null;
+  const brg = brgDeg(lat, lon, la, lo) * Math.PI / 180, w = windVec(), ux = Math.sin(brg), uy = Math.cos(brg);
+  return glideSolve(P, FLY.mc, w.vx * ux + w.vy * uy, Math.abs(w.vx * uy - w.vy * ux));
+}
+/* stima del vento in termica: in un giro completo le velocità al suolo disegnano un cerchio, il suo centro è il vento */
+function windLearn(t, vx, vy, trk){
+  const B = FLY.wbuf, last = B[B.length - 1];
+  if (last) { let dt = trk - last.trk; dt = ((dt + 540) % 360) - 180; if (Math.abs(dt) < 2 && t - last.t > 3000) FLY.turn *= 0.8; FLY.turn += dt; }
+  B.push({t, vx, vy, trk});
+  while (B.length && t - B[0].t > 120000) B.shift();
+  if (Math.abs(FLY.turn) < 360 || B.length < 8) { if (Math.abs(FLY.turn) < 30 && B.length > 4) { B.splice(0, B.length - 2); } return; }
+  // cerchio con i minimi quadrati (Kasa)
+  let sx=0, sy=0, sxx=0, syy=0, sxy=0, sz=0, szx=0, szy=0; const n = B.length;
+  for (const p of B) { const z = p.vx * p.vx + p.vy * p.vy; sx += p.vx; sy += p.vy; sxx += p.vx * p.vx; syy += p.vy * p.vy; sxy += p.vx * p.vy; sz += z; szx += z * p.vx; szy += z * p.vy; }
+  const M = [[sxx, sxy, sx], [sxy, syy, sy], [sx, sy, n]], r = [-szx, -szy, -sz];
+  const det3 = m => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+  const D0 = det3(M); FLY.turn = 0; const pts = B.splice(0, B.length - 1);
+  if (!D0) return;
+  const col = k => M.map((row, i) => row.map((x, j) => j === k ? r[i] : x));
+  const A = det3(col(0)) / D0, Bc = det3(col(1)) / D0, C = det3(col(2)) / D0;
+  const cx = -A / 2, cy = -Bc / 2, R2 = cx * cx + cy * cy - C; if (R2 <= 0) return;
+  const Rr = Math.sqrt(R2); let e = 0; for (const p of pts) e += (Math.hypot(p.vx - cx, p.vy - cy) - Rr) ** 2;
+  const rms = Math.sqrt(e / pts.length), W = Math.hypot(cx, cy);
+  if (Rr < 5 || Rr > 80 || rms > 0.3 * Rr || W > 0.8 * Rr) return;   // giro non pulito: si scarta
+  const o = FLY.wind && Date.now() - FLY.wind.at < 30 * 60e3 ? FLY.wind : null;
+  FLY.wind = o ? {vx:0.6 * cx + 0.4 * o.vx, vy:0.6 * cy + 0.4 * o.vy, at:Date.now()} : {vx:cx, vy:cy, at:Date.now()};
+  flySave();
+}
+/* ---------- v19: rotta che gira intorno alle montagne (valli) e area raggiungibile ----------
+   Griglia di terreno intorno a te e al campo (quota massima di ogni cella), poi un calcolo "chi arriva più in alto"
+   (Dijkstra): da ogni cella la planata può continuare in 16 direzioni, perdendo quota secondo polare, MacCready e vento,
+   ma solo se resta sopra terreno + margine creste. Così si trova la rotta per le valli e la quota d'arrivo vera. */
+const ROUTE_WORKER = `
+onmessage = e => {
+  const {W, H, hgt, clr, si, sj, di, dj, alt, lpm, dirs, cE, cN} = e.data, N = W * H;
+  const best = new Float64Array(N).fill(-1e9), par = new Int32Array(N).fill(-1);
+  const heap = [], push = (h, k) => { heap.push([h, k]); let i = heap.length - 1; while (i) { const q = (i - 1) >> 1; if (heap[q][0] >= heap[i][0]) break; [heap[q], heap[i]] = [heap[i], heap[q]]; i = q; } };
+  const pop = () => { const t = heap[0], l = heap.pop(); if (heap.length) { heap[0] = l; let i = 0; for (;;) { const a = 2 * i + 1, b = a + 1; let m = i; if (a < heap.length && heap[a][0] > heap[m][0]) m = a; if (b < heap.length && heap[b][0] > heap[m][0]) m = b; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return t; };
+  const s0 = sj * W + si; best[s0] = alt; push(alt, s0);
+  while (heap.length) {
+    const [h, k] = pop(); if (h < best[k]) continue;
+    const i = k % W, j = (k - i) / W;
+    for (let d = 0; d < dirs.length; d++) {
+      const [dx, dy] = dirs[d], ni = i + dx, nj = j + dy; if (ni < 0 || nj < 0 || ni >= W || nj >= H) continue;
+      const len = Math.hypot(dx * cE, dy * cN), nh = h - len * lpm[d]; if (!(nh > -1e8)) continue;
+      const nk = nj * W + ni; if (nh <= best[nk] || nh < hgt[nk] + clr[nk]) continue;
+      if (Math.abs(dx) === 2 || Math.abs(dy) === 2) {   // passo lungo: controlla anche la cella in mezzo
+        const mi = i + Math.round(dx / 2), mj = j + Math.round(dy / 2), mk = mj * W + mi; if (h - len * lpm[d] / 2 < hgt[mk] + clr[mk]) continue; }
+      best[nk] = nh; par[nk] = k; push(nh, nk);
+    }
+  }
+  postMessage({best, par}, [best.buffer, par.buffer]);
+};`;
+let routeW = null;
+const ROUTE_DIRS = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1],[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]];
+async function flyRoute(s, d){
+  const P = FLY.pol; if (!P || s.alt == null) return;
+  const key = [d.id, Math.round(s.lat * 200), Math.round(s.lon * 200), Math.round(s.alt / 25), FLY.mc, FLY.rg, FLY.mg, P.name, P.mass, FLY.bugs, FLY.wm, FLY.wd, FLY.ws, FLY.wind ? Math.round(FLY.wind.vx) + ',' + Math.round(FLY.wind.vy) : ''].join(':');
+  if (FLY.routeBusy || key === FLY.routeKey || Date.now() - (FLY.routeAt || 0) < 15000) return;
+  FLY.routeBusy = true; FLY.routeKey = key; FLY.routeAt = Date.now();
+  try {
+    const dist = distM(s.lat, s.lon, d.la, d.lo), mKm = Math.min(15, Math.max(6, dist / 4000));
+    const lat0 = Math.min(s.lat, d.la) - mKm / 111.32, lat1 = Math.max(s.lat, d.la) + mKm / 111.32, cosl = Math.cos((lat0 + lat1) / 2 * Math.PI / 180);
+    const lon0 = Math.min(s.lon, d.lo) - mKm / (111.32 * cosl), lon1 = Math.max(s.lon, d.lo) + mKm / (111.32 * cosl);
+    const spanE = (lon1 - lon0) * 111320 * cosl, spanN = (lat1 - lat0) * 111320;
+    const cell = Math.max(200, Math.max(spanE, spanN) / 320), W = Math.ceil(spanE / cell), H = Math.ceil(spanN / cell);
+    const dLon = (lon1 - lon0) / W, dLat = (lat1 - lat0) / H, z = 11, n2 = 2 ** z;
+    // piastrelle del terreno che coprono la zona
+    const tx = lo => (lo + 180) / 360 * n2, ty = la => { const r = la * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n2; };
+    const tiles = new Map(), jobs = [];
+    for (let x = Math.floor(tx(lon0)); x <= Math.floor(tx(lon1)); x++) for (let y = Math.floor(ty(lat1)); y <= Math.floor(ty(lat0)); y++) jobs.push(demTile(z, x, y).then(dd => tiles.set(x + '/' + y, dd)));
+    await Promise.all(jobs);
+    const hAt = (la, lo) => { const xf = tx(lo), yf = ty(la), dd = tiles.get(Math.floor(xf) + '/' + Math.floor(yf)); if (!dd) return null;
+      const i = (Math.min(255, Math.floor((yf % 1) * 256)) * 256 + Math.min(255, Math.floor((xf % 1) * 256))) * 4; return dd[i] * 256 + dd[i+1] + dd[i+2] / 256 - 32768; };
+    const hgt = new Float32Array(W * H), clr = new Float32Array(W * H); let miss = 0;
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      let mx = -1e9; for (const a of [0.2, 0.5, 0.8]) for (const b of [0.2, 0.5, 0.8]) { const h = hAt(lat0 + (j + a) * dLat, lon0 + (i + b) * dLon); if (h != null && h > mx) mx = h; }
+      if (mx < -1e8) { miss++; mx = 0; }
+      const la = lat0 + (j + 0.5) * dLat, lo = lon0 + (i + 0.5) * dLon, k = j * W + i;
+      hgt[k] = mx; clr[k] = FLY.rg * Math.min(1, distM(la, lo, d.la, d.lo) / 1500);
+    }
+    if (miss > W * H * 0.2) { FLY.route = null; return; }
+    const ci = lo => Math.max(0, Math.min(W - 1, Math.floor((lo - lon0) / dLon))), cj = la => Math.max(0, Math.min(H - 1, Math.floor((la - lat0) / dLat)));
+    const si = ci(s.lon), sj = cj(s.lat), di = ci(d.lo), dj = cj(d.la);
+    hgt[sj * W + si] = -1e9;                                   // la cella dove sei: ci sei già
+    hgt[dj * W + di] = d.e != null ? d.e : hgt[dj * W + di]; clr[dj * W + di] = 0;
+    const w = windVec(), lpm = ROUTE_DIRS.map(([dx, dy]) => { const b = Math.atan2(dx * cell, dy * cell), ux = Math.sin(b), uy = Math.cos(b); const g = glideSolve(P, FLY.mc, w.vx * ux + w.vy * uy, Math.abs(w.vx * uy - w.vy * ux)); return g ? g.lpm : Infinity; });
+    if (!routeW) routeW = new Worker(URL.createObjectURL(new Blob([ROUTE_WORKER], {type:'text/javascript'})));
+    const res = await new Promise((ok, ko) => { routeW.onmessage = e => ok(e.data); routeW.onerror = ko; routeW.postMessage({W, H, hgt, clr, si, sj, di, dj, alt:s.alt, lpm, dirs:ROUTE_DIRS, cE:cell, cN:cell}); });
+    const dk = dj * W + di, hD = res.best[dk];
+    let path = null;
+    if (hD > -1e8) { path = []; for (let k = dk; k >= 0; k = res.par[k]) { const i = k % W, j = (k - i) / W; path.push([lat0 + (j + 0.5) * dLat, lon0 + (i + 0.5) * dLon]); } path.reverse(); path[0] = [s.lat, s.lon]; path[path.length - 1] = [d.la, d.lo]; }
+    let plen = 0; if (path) for (let i = 1; i < path.length; i++) plen += distM(path[i-1][0], path[i-1][1], path[i][0], path[i][1]);
+    // area raggiungibile (verde: si arriva con margine) come immagine sopra la carta
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g2 = cv.getContext('2d'), im = g2.createImageData(W, H);
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = j * W + i, o = ((H - 1 - j) * W + i) * 4; if (res.best[k] > -1e8) { const agl = res.best[k] - hgt[k]; im.data[o] = 40; im.data[o+1] = 170; im.data[o+2] = 60; im.data[o+3] = agl > 600 ? 70 : 45; } }
+    g2.putImageData(im, 0, 0);
+    FLY.route = {key, dest:d.id, arr:hD > -1e8 ? hD - ((d.e || 0) + FLY.mg) : null, path, plen, straight:dist, img:cv.toDataURL(), bounds:[[lat0, lon0], [lat1, lon1]], at:Date.now()};
+  } catch (e) { FLY.route = null; }
+  finally { FLY.routeBusy = false; flyDraw(); }
+}
+/* terreno lungo la linea fino al campo: la planata deve restare sopra creste + margine (il margine si riduce a zero nell'ultimo km e mezzo) */
+async function flyTerrain(s, d, sol, dist){
+  const key = [d.id, Math.round(s.lat * 500), Math.round(s.lon * 500), Math.round(s.alt / 20), sol.lpm.toFixed(4), FLY.rg].join(':');
+  if (key === FLY.terrKey || Date.now() - FLY.terrAt < 6000) return; FLY.terrKey = key; FLY.terrAt = Date.now();
+  const n = Math.min(300, Math.max(8, Math.ceil(dist / 250))), z = dist > 40000 ? 11 : 12, jobs = [];
+  for (let i = 1; i < n; i++) { const f = i / n; jobs.push([f, s.lat + (d.la - s.lat) * f, s.lon + (d.lo - s.lon) * f]); }
+  const hs = await Promise.all(jobs.map(([, la, lo]) => elevAt(la, lo, z).catch(() => null)));
+  let worst = -1e9, at = null, ok = 0;
+  jobs.forEach(([f, la, lo], i) => { const h = hs[i]; if (h == null) return; ok++;
+    const di = f * dist, clear = FLY.rg * Math.min(1, (dist - di) / 1500), glide = s.alt - di * sol.lpm, def = h + clear - glide;
+    if (def > worst) { worst = def; at = {la, lo, h, di}; } });
+  FLY.terr = ok ? {deficit:worst, at, key} : null; flyDraw();
+}
 const distM = (a, b, c, d) => { const R = 6371000, r = Math.PI / 180, x = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
 const brgDeg = (a, b, c, d) => { const r = Math.PI / 180, y = Math.sin((d - b) * r) * Math.cos(c * r), x = Math.cos(a * r) * Math.sin(c * r) - Math.sin(a * r) * Math.cos(c * r) * Math.cos((d - b) * r); return (Math.atan2(y, x) / r + 360) % 360; };
 async function flyAirports(){
@@ -2862,7 +3005,7 @@ function flyOn(){
   if (mode !== 'live') goLive(); FLY.t0 = null; FLY.home = null; FLY.maxAlt = null; FLY.base = null; FLY.peak = null;
   document.body.classList.add('flying'); $('fly').hidden = false; $('flybar').hidden = false;
   $('flybtn').classList.add('on'); $('flybtn').setAttribute('aria-pressed', 'true');
-  flyAirports().then(() => flyDraw());
+  flyAirports().then(() => flyDraw()); flyPolars().then(() => { flyPol(); flyDraw(); });
   if (!follow) locOn();
   flyDraw();
 }
@@ -2879,7 +3022,8 @@ function flyOff(){
   FLY.on = false; map.doubleClickZoom.enable(); document.body.classList.remove('attr-open');
   $('flybar').append($('flygear'), $('flypg')); document.body.classList.remove('flying'); $('fly').hidden = true; $('flybar').hidden = true; $('flynear').hidden = true;
   $('flybtn').classList.remove('on'); $('flybtn').setAttribute('aria-pressed', 'false');
-  if (FLY.line) { map.removeLayer(FLY.line); FLY.line = null; } if (FLY.mk) { map.removeLayer(FLY.mk); FLY.mk = null; }
+  if (FLY.line) { map.removeLayer(FLY.line); FLY.line = null; } if (FLY.mk) { map.removeLayer(FLY.mk); FLY.mk = null; } if (FLY.rmk) { map.removeLayer(FLY.rmk); FLY.rmk = null; }
+  if (FLY.rline) { map.removeLayer(FLY.rline); FLY.rline = null; } if (FLY.reach) { map.removeLayer(FLY.reach); FLY.reach = null; } FLY.route = null; FLY.routeKey = '';
   flyFit();
 }
 $('flybtn').addEventListener('click', () => FLY.on ? flyOff() : flyOn());
@@ -2900,6 +3044,7 @@ function flyFix(p){
     if (Date.now() - FLY.aglAt > 3000) { FLY.aglAt = Date.now(); elevAt(ms.lat, ms.lon, 12).then(h => { if (h != null && isFinite(h)) { FLY.agl = alt - h; flyDraw(); } }).catch(() => {}); }
   }
   FLY.last = {lat:ms.lat, lon:ms.lon, alt, spd, vz:ms.vz, trk:c.heading != null && isFinite(c.heading) && spd > 1 ? c.heading : (Math.hypot(ms.vx, ms.vy) > 1 ? (Math.atan2(ms.vx, ms.vy) * 180 / Math.PI + 360) % 360 : null)};
+  if (spd > 3 && FLY.last.trk != null) windLearn(Date.now(), spd * Math.sin(FLY.last.trk * Math.PI / 180), spd * Math.cos(FLY.last.trk * Math.PI / 180), FLY.last.trk);
   if (FLY.auto && FLY.aps) FLY.dest = flyNearest(ms.lat, ms.lon);
   flyDraw();
 }
@@ -2908,18 +3053,37 @@ const r0 = x => x == null || !isFinite(x) ? '–' : String(Math.round(x));
 function flyDraw(){
   if (!FLY.on) return;
   const s = FLY.last || {}, d = FLY.dest;
-  let dist = null, req = null, arr = null, brg = null;
+  let dist = null, req = null, arr = null, brg = null, sol = null, ldn = null;
   if (d && s.lat != null) {
     dist = distM(s.lat, s.lon, d.la, d.lo); brg = brgDeg(s.lat, s.lon, d.la, d.lo);
-    req = (d.e || 0) + FLY.mg + dist / flyLD();
-    if (s.alt != null) arr = s.alt - req;
+    sol = glideTo(s.lat, s.lon, d.la, d.lo);
+    if (sol) { req = (d.e || 0) + FLY.mg + dist * sol.lpm; if (s.alt != null) { arr = s.alt - req; ldn = s.alt - (d.e || 0) - FLY.mg > 0 ? dist / (s.alt - (d.e || 0) - FLY.mg) : null; flyTerrain(s, d, sol, dist); } }
   }
   const gain = s.alt != null && FLY.base != null ? s.alt - FLY.base : null;
   const ft = (s.alt != null ? Math.round(s.alt * 3.28084 / 10) * 10 : null);
   const tv = FLY.t0 ? Math.floor((Date.now() - FLY.t0) / 1000) : null;
+  // arrivo: se una cresta sulla linea è più alta della planata (+ margine), comanda la cresta
+  if (d && s.lat != null && s.alt != null) flyRoute(s, d);
+  const RT = FLY.route && d && FLY.route.dest === d.id && Date.now() - FLY.route.at < 120000 ? FLY.route : null;
+  const T = FLY.terr && d && FLY.terr.key && FLY.terr.key.startsWith(d.id + ':') ? FLY.terr : null;
+  const viaValli = RT && RT.path && RT.plen > RT.straight * 1.04;
+  if (RT && arr != null) { if (RT.arr == null) arr = null; else if (viaValli || (T && T.deficit > 0)) arr = RT.arr; }
+  const noRoute = RT && RT.arr == null && dist != null;
+  const ridge = !RT && T && T.deficit > 0 && arr != null;
+  const arrV = d && dist != null && !sol ? 'no' : noRoute ? 'no' : arr == null ? '–' : ridge ? '−' + Math.round(T.deficit) : (arr > 0 ? '+' : '') + Math.round(arr);
+  const arrL = !d ? 'Arrivo' : !sol && dist != null ? 'Arrivo · vento troppo forte' : noRoute ? 'non raggiungibile: creste' : ridge ? 'Arrivo · cresta in mezzo!' : viaValli ? `Arrivo · per le valli ${(RT.plen / 1000).toFixed(0)} km` : `Arrivo${ldn ? ' · E nec. ' + Math.round(ldn) : ''}`;
+  const arrCell = cell(arrV, arrV === 'no' || arrV === '–' ? '' : 'm', arrL, noRoute || ridge || (d && dist != null && !sol) ? 'ridge' : arr == null ? '' : arr >= 0 ? 'ok' : 'bad');
+  // rotta per le valli e area raggiungibile sulla carta
+  if (RT && RT.path && viaValli) { if (!FLY.rline) FLY.rline = L.polyline(RT.path, {color:'#d6008f', weight:4, interactive:false}).addTo(map); else FLY.rline.setLatLngs(RT.path); }
+  else if (FLY.rline) { map.removeLayer(FLY.rline); FLY.rline = null; }
+  if (RT && RT.img) { if (!FLY.reach) FLY.reach = L.imageOverlay(RT.img, RT.bounds, {interactive:false, opacity:1}).addTo(map); else if (FLY.reachKey !== RT.key) { FLY.reach.setUrl(RT.img); FLY.reach.setBounds(L.latLngBounds(RT.bounds)); } FLY.reachKey = RT.key; }
+  else if (FLY.reach) { map.removeLayer(FLY.reach); FLY.reach = null; }
+  if (ridge && T.at) { if (!FLY.rmk) FLY.rmk = L.circleMarker([T.at.la, T.at.lo], {radius:7, color:'#fff', weight:2, fillColor:'#d9363e', fillOpacity:1, interactive:false}).addTo(map); else FLY.rmk.setLatLng([T.at.la, T.at.lo]); }
+  else if (FLY.rmk) { map.removeLayer(FLY.rmk); FLY.rmk = null; }
+  const wv = windVec();
   const cells = [   // come lo strumento di volo: 2 colonne, 3 righe
-     cell(ft == null ? '–' : ft, 'ft', 'Altitudine in ft'), cell(s.spd != null ? Math.round(s.spd * 3.6) : '–', 'km/h', 'Vel. suolo'),
-     cell(r0(s.alt), 'm', 'Alt. GPS'), cell(arr == null ? '–' : (arr > 0 ? '+' : '') + Math.round(arr), 'm', 'Arrivo', arr == null ? '' : arr >= 0 ? 'ok' : 'bad'),
+     cell(ft == null ? '–' : ft, 'ft', 'Altitudine in ft'), cell(s.spd != null ? Math.round(s.spd * 3.6) : '–', 'km/h', 'Vel. suolo · vento ' + (wv.src === 'non ancora stimato' ? '?' : windTxt(wv))),
+     cell(r0(s.alt), 'm', 'Alt. GPS'), arrCell,
      cell(r0(FLY.agl), 'm', 'AGL'), cell(gain == null ? '–' : Math.round(gain), 'm', 'Guadagno altimetrico')];
   $('fly').innerHTML = cells.join('');
   flyFit();
@@ -2955,7 +3119,7 @@ function flyNear(){
   const s = FLY.last || (me ? {lat:me.lat, lon:me.lng} : null); if (!s || !FLY.aps) { $('flynear').innerHTML = '<p style="margin:8px">In attesa del GPS…</p><button type="button" class="act exit" data-act="esci">Esci dalla modalità volo</button>'; return; }
   const arr = FLY.aps.map(a => [distM(s.lat, s.lon, a.la, a.lo), a]).sort((x, y) => x[0] - y[0]).slice(0, 8);
   $('flynear').innerHTML = arr.map(([dd, a]) => {
-    const fq = (a.f || '').split(' '), arrv = s.alt != null ? s.alt - ((a.e || 0) + FLY.mg + dd / flyLD()) : null;
+    const g = glideTo(s.lat, s.lon, a.la, a.lo), fq = (a.f || '').split(' '), arrv = s.alt != null && g ? s.alt - ((a.e || 0) + FLY.mg + dd * g.lpm) : null;
     return `<button type="button" data-id="${a.id}" class="${FLY.dest && FLY.dest.id === a.id ? 'sel' : ''}"><span class="id">${a.id}</span><span class="nm">${apName(a)}</span>`
       + `<span class="fq">${fq[0] || '–'}<small>${fq.slice(1).join(' ') || 'nessuna freq.'}</small></span>`
       + `<span class="ds">${(dd / 1000).toFixed(dd < 10000 ? 1 : 0)} km${arrv == null ? '' : `<br><span class="${arrv >= 0 ? 'ok' : 'bad'}">${arrv > 0 ? '+' : ''}${Math.round(arrv)} m</span>`}</span></button>`;
@@ -2998,21 +3162,34 @@ $('flylist').addEventListener('click', e => {
   FLY.dest = FLY.aps.find(a => a.id === b.dataset.id) || null; FLY.auto = false; $('flyauto').checked = false;
   flySave(); $('flydlg').hidden = true; flyDraw();
 });
-/* rotellina: velivolo, efficienza, prudenza, margine */
-$('flyac').innerHTML = VELIVOLI.map(([g, l]) => `<optgroup label="${g}">` + l.map(v => `<option value="${v[0]}">${v[1]}${v[2] ? ' · ' + v[2] : ''}</option>`).join('') + '</optgroup>').join('');
-function flySetShow(){
-  const v = velivolo(FLY.ac), cust = FLY.ac === 'custom';
-  $('flyldrow').hidden = !cust; $('flyld').value = FLY.ldMax;
-  $('flyris').innerHTML = `<b>${v ? v[1] : ''}</b>: efficienza massima ${FLY.ldMax} → usata per i calcoli <b>${flyLD().toFixed(1)}</b><br>da 1000 m di quota arrivi a circa <b>${(flyLD()).toFixed(1)} km</b>${FLY.mg ? ` (+ ${FLY.mg} m di margine)` : ''}`;
+/* rotellina: velivolo (polari XCSoar), massa, MC, ala sporca, margini, vento */
+async function flyFillAc(){
+  const L0 = await flyPolars(), o = n => `<option value="${esc(n[0])}">${esc(n[0])}</option>`;
+  // alianti: prima il DG-300 Elan, poi tutti gli altri in ordine alfabetico
+  const pg = L0.filter(x => /^Para/.test(x[0])), hg = L0.filter(x => /^(Delta|Swift)/.test(x[0])), gl = L0.filter(x => !isPG(x[0]));
+  const top = gl.filter(x => x[0] === 'DG-300'), rest = gl.filter(x => x[0] !== 'DG-300').sort((x, y) => x[0].localeCompare(y[0], 'it', {numeric:true}));
+  const ol = n => `<option value="${esc(n[0])}">${n[0] === 'DG-300' ? 'DG-300 Elan' : esc(n[0])}</option>`;
+  $('flyac').innerHTML = `<optgroup label="Il tuo aliante">${top.map(ol).join('')}</optgroup><optgroup label="Alianti e motoalianti (A–Z)">${rest.map(ol).join('')}</optgroup><optgroup label="Parapendio">${pg.map(o).join('')}</optgroup><optgroup label="Deltaplano">${hg.map(o).join('')}</optgroup>`;
 }
-$('flygear').addEventListener('click', () => { $('flyac').value = FLY.ac; $('flypr').value = String(FLY.pr); $('flymg').value = FLY.mg; flySetShow(); $('flyset').hidden = false; });
+function flySetShow(){
+  const P = flyPol(); if (!P) return;
+  $('flymassrow').hidden = P.pg; $('flymass').value = Math.round(P.mass); $('flymassref').textContent = `(riferimento ${P.ref} kg)`;
+  $('flywrow').hidden = FLY.wm !== 'man'; $('flywd').value = FLY.wd; $('flyws').value = FLY.ws;
+  const best = glideSolve(P, 0, 0, 0), mcs = glideSolve(P, FLY.mc, 0, 0), w = windVec();
+  $('flyris').innerHTML = `<b>${P.name === 'DG-300' ? 'DG-300 Elan' : esc(P.name)}</b>${P.pg ? '' : ` · ${Math.round(P.mass)} kg`}${FLY.bugs ? ` · ala sporca +${FLY.bugs} %` : ''}<br>`
+    + `aria calma, migliore planata <b>1:${(best.V / best.sk).toFixed(0)}</b> a ${Math.round(best.V * 3.6)} km/h<br>`
+    + `con MC ${FLY.mc}: <b>1:${(mcs.V / mcs.sk).toFixed(0)}</b> a ${Math.round(mcs.V * 3.6)} km/h → da 1000 m circa <b>${(mcs.V / mcs.sk).toFixed(0)} km</b><br>`
+    + `vento: <b>${w.src === 'non ancora stimato' ? 'non ancora stimato (fai un giro completo in termica)' : windTxt(w) + ' km/h'}</b>${w.src === 'stimato' && FLY.wind ? ` · ${Math.round((Date.now() - FLY.wind.at) / 60000)} min fa` : ''}`;
+}
+$('flygear').addEventListener('click', async () => { await flyFillAc(); $('flyac').value = FLY.ac; $('flymc').value = FLY.mc; $('flybugs').value = FLY.bugs; $('flymg').value = FLY.mg; $('flyrg').value = FLY.rg; $('flywm').value = FLY.wm; flySetShow(); $('flyset').hidden = false; });
 $('flysetx').addEventListener('click', () => { $('flyset').hidden = true; });
 $('flyexit').addEventListener('click', () => { $('flyset').hidden = true; flyOff(); });
 $('flyset').addEventListener('click', e => { if (e.target.id === 'flyset') $('flyset').hidden = true; });
-$('flyac').addEventListener('change', () => { FLY.ac = $('flyac').value; const v = velivolo(FLY.ac); if (v && v[2]) FLY.ldMax = v[2]; flySave(); flySetShow(); flyDraw(); });
-$('flyld').addEventListener('change', () => { const v = parseFloat($('flyld').value); if (v >= 3 && v <= 70) FLY.ldMax = v; flySave(); flySetShow(); flyDraw(); });
-$('flypr').addEventListener('change', () => { FLY.pr = parseFloat($('flypr').value) || 1; flySave(); flySetShow(); flyDraw(); });
-$('flymg').addEventListener('change', () => { const v = parseFloat($('flymg').value); if (v >= 0 && v <= 1000) FLY.mg = v; flySave(); flySetShow(); flyDraw(); });
+const flyNum = (id, k, lo, hi) => $(id).addEventListener('change', () => { const v = parseFloat($(id).value); if (v >= lo && v <= hi) FLY[k] = v; FLY.terrKey = ''; FLY.terrAt = 0; flySave(); flySetShow(); flyDraw(); });
+$('flyac').addEventListener('change', () => { FLY.ac = $('flyac').value; FLY.mass = null; FLY.terrKey = ''; FLY.terrAt = 0; flySave(); flySetShow(); flyDraw(); });
+flyNum('flymass', 'mass', 60, 950); flyNum('flymc', 'mc', 0, 5); flyNum('flybugs', 'bugs', 0, 30); flyNum('flymg', 'mg', 0, 1000); flyNum('flyrg', 'rg', 0, 600);
+flyNum('flywd', 'wd', 0, 359); flyNum('flyws', 'ws', 0, 150);
+$('flywm').addEventListener('change', () => { FLY.wm = $('flywm').value; FLY.terrKey = ''; FLY.terrAt = 0; flySave(); flySetShow(); flyDraw(); });
 $('flyauto').addEventListener('change', () => { FLY.auto = $('flyauto').checked; if (FLY.auto && FLY.last) FLY.dest = flyNearest(FLY.last.lat, FLY.last.lon); flySave(); flyList(); flyDraw(); });
 
 }
