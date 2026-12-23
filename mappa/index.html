@@ -430,7 +430,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v19.5</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v19.6</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -446,7 +446,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '19.5';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '19.6';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -3111,8 +3111,9 @@ function flyDraw(){
 }
 setInterval(() => { if (FLY.on) flyDraw(); }, 5000);
 /* aeroporti ufficiali (sigla ICAO) sulla carta in modalità volo: tocca per sceglierlo come destinazione */
-const isOfficial = a => /^(LS|LI|LF|LO|ED|ET|LJ)[A-Z]{2}$/.test(a.id) && !/Mountain Landing Site|Heliport/i.test(a.n);
-const isAvio = a => !isOfficial(a) && !/Mountain Landing Site|Heliport|Glacier|Gletscher/i.test(a.n);   // aviosuperfici e campi di volo senza sigla ICAO
+const isOfficial = a => /^(LS|LI|LF|LO|ED|ET|LJ)[A-Z]{2}$/.test(a.id) && !/Mountain Landing Site|Heli|Altiport|Altisurface|Glacier|Gletscher|firn\b/i.test(a.n);
+const NOAP = /Mountain Landing Site|Heli|Eli(porto|superficie)|Hélistation|Hubschrauber|Altiport|Altisurface|Glacier|Gletscher|firn\b/i;   // elicotteri e atterraggi in montagna/ghiacciaio: fuori
+const isAvio = a => !isOfficial(a) && !NOAP.test(a.n);   // aviosuperfici e campi di volo senza sigla ICAO
 function flyApLayer(){
   if (!FLY.on || !FLY.aps) return;
   if (!FLY.apL) {
