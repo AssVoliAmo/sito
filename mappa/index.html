@@ -377,7 +377,7 @@ body.flying #tcas{top:calc(max(6px,env(safe-area-inset-top)) + 236px)}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v16.3</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v16.4</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -393,7 +393,7 @@ body.flying #tcas{top:calc(max(6px,env(safe-area-inset-top)) + 236px)}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '16.3';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '16.4';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -2127,7 +2127,12 @@ function locOff(){
   me = null; myHist = []; keepAwake(false); alerts.clear(); $('tcas').hidden = true; render();
   $('locme').classList.remove('on', 'wait'); $('locme').setAttribute('aria-pressed', 'false');
 }
-$('locme').addEventListener('click', () => follow ? locOff() : locOn());
+$('locme').addEventListener('click', () => {
+  const off = follow; off ? locOff() : locOn();
+  try { localStorage.setItem('voliamo-autoloc', off ? '0' : '1'); } catch (e) {}   // se la spegni tu, la prossima volta non parte da sola
+});
+// all'apertura: localizzami subito (se non l'hai spenta tu l'ultima volta)
+setTimeout(() => { let a = '1'; try { a = localStorage.getItem('voliamo-autoloc') || '1'; } catch (e) {} if (a === '1' && !follow) locOn(); }, 800);
 
 /* ---------- cerca un velivolo sulla carta ---------- */
 const normQ = x => String(x || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
