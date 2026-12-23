@@ -318,6 +318,11 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 #flydlg li button .d{margin-left:auto;white-space:nowrap;color:var(--mute);font-size:14px}
 #flydlg li button.sel{background:rgba(31,157,58,.12)}
 #flydlg .nota,#flyset .nota{font:400 12px/1.35 Barlow,sans-serif;color:var(--mute);margin:10px 0 0}
+.apmk{display:flex;align-items:center;gap:3px;white-space:nowrap;cursor:pointer}
+.apmk i{display:block;width:14px;height:14px;border-radius:50%;background:#1f6fd1;border:2.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+.apmk.mil i{background:#7a7f87} .apmk.sel i{background:#d6008f;width:18px;height:18px}
+.apmk b{font:700 12px/1 "Barlow Condensed",sans-serif;color:#0b2a55;background:rgba(255,255,255,.85);padding:2px 4px;border-radius:4px}
+.apmk.nolbl b{display:none}
 .fdest{width:14px;height:14px;border-radius:50%;background:#d6008f;border:2px solid #fff;box-shadow:0 0 0 1px #d6008f}
 </style>
 </head>
@@ -425,7 +430,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v19.1</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v19.2</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -441,7 +446,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '19.1';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '19.2';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -3005,7 +3010,7 @@ function flyOn(){
   if (mode !== 'live') goLive(); FLY.t0 = null; FLY.home = null; FLY.maxAlt = null; FLY.base = null; FLY.peak = null;
   document.body.classList.add('flying'); $('fly').hidden = false; $('flybar').hidden = false;
   $('flybtn').classList.add('on'); $('flybtn').setAttribute('aria-pressed', 'true');
-  flyAirports().then(() => flyDraw()); flyPolars().then(() => { flyPol(); flyDraw(); });
+  flyAirports().then(() => { flyApLayer(); flyDraw(); }); flyPolars().then(() => { flyPol(); flyDraw(); });
   if (!follow) locOn();
   flyDraw();
 }
@@ -3024,6 +3029,7 @@ function flyOff(){
   $('flybtn').classList.remove('on'); $('flybtn').setAttribute('aria-pressed', 'false');
   if (FLY.line) { map.removeLayer(FLY.line); FLY.line = null; } if (FLY.mk) { map.removeLayer(FLY.mk); FLY.mk = null; } if (FLY.rmk) { map.removeLayer(FLY.rmk); FLY.rmk = null; }
   if (FLY.rline) { map.removeLayer(FLY.rline); FLY.rline = null; } if (FLY.reach) { map.removeLayer(FLY.reach); FLY.reach = null; } FLY.route = null; FLY.routeKey = '';
+  if (FLY.apL) { map.removeLayer(FLY.apL); FLY.apL = null; FLY.apM = null; }
   flyFit();
 }
 $('flybtn').addEventListener('click', () => FLY.on ? flyOff() : flyOn());
@@ -3104,6 +3110,29 @@ function flyDraw(){
   } else { if (FLY.line) { map.removeLayer(FLY.line); FLY.line = null; } if (FLY.mk) { map.removeLayer(FLY.mk); FLY.mk = null; } }
 }
 setInterval(() => { if (FLY.on) flyDraw(); }, 5000);
+/* aeroporti ufficiali (sigla ICAO) sulla carta in modalità volo: tocca per sceglierlo come destinazione */
+const isOfficial = a => /^(LS|LI|LF|LO|ED|ET|LJ)[A-Z]{2}$/.test(a.id) && !/Mountain Landing Site|Heliport/i.test(a.n);
+function flyApLayer(){
+  if (!FLY.on || !FLY.aps) return;
+  if (!FLY.apL) {
+    FLY.apL = L.layerGroup().addTo(map); FLY.apM = new Map();
+    for (const a of FLY.aps.filter(isOfficial)) {
+      const mil = /Air Base|Militär|militare/i.test(a.n);
+      const m = L.marker([a.la, a.lo], {icon:L.divIcon({className:'', html:`<div class="apmk${mil ? ' mil' : ''}"><i></i><b>${a.id}</b></div>`, iconSize:[60, 18], iconAnchor:[8, 9]}), keyboard:false, zIndexOffset:-500,
+        title:`${a.id} ${apName(a)}${a.e != null ? ' · ' + a.e + ' m' : ''}${a.f ? ' · ' + a.f : ''}${mil ? ' · militare: solo emergenza' : ''}`});
+      m.on('click', ev => { L.DomEvent.stopPropagation(ev); FLY.dest = a; FLY.auto = false; flySave(); flyApStyle(); flyDraw(); });
+      m.addTo(FLY.apL); FLY.apM.set(a.id, m);
+    }
+  }
+  flyApStyle();
+}
+function flyApStyle(){
+  if (!FLY.apM) return; const z = map.getZoom();
+  for (const [id, m] of FLY.apM) { const el = m.getElement && m.getElement(); const d = el && el.firstChild; if (!d) continue;
+    d.classList.toggle('sel', !!(FLY.dest && FLY.dest.id === id)); d.classList.toggle('nolbl', z < 10 && !(FLY.dest && FLY.dest.id === id)); }
+  if (FLY.apL) { const show = z >= 8; if (show && !map.hasLayer(FLY.apL)) FLY.apL.addTo(map); if (!show && map.hasLayer(FLY.apL)) map.removeLayer(FLY.apL); }
+}
+map.on('zoomend', () => { if (FLY.on) flyApStyle(); });
 map.attributionControl.getContainer().addEventListener('click', e => { if (e.target.closest('a')) return; e.stopPropagation(); document.body.classList.toggle('attr-open'); });
 /* in volo: un tocco sulla carta (non sulle icone) → metà superiore ingrandisce, metà inferiore rimpicciolisce */
 map.on('click', e => {
@@ -3134,7 +3163,7 @@ $('flynear').addEventListener('click', e => {
   if (x) { $('flynear').hidden = true; $('flypg').setAttribute('aria-expanded', 'false'); if (x.dataset.act === 'cerca') flyDlg(); else flyOff(); return; }
   const b = e.target.closest('button[data-id]'); if (!b) return;
   FLY.dest = FLY.aps.find(a => a.id === b.dataset.id) || null; FLY.auto = false; flySave();
-  $('flynear').hidden = true; $('flypg').setAttribute('aria-expanded', 'false'); flyDraw();
+  $('flynear').hidden = true; $('flypg').setAttribute('aria-expanded', 'false'); flyApStyle(); flyDraw();
 });
 /* scelta della destinazione */
 function flyList(){
@@ -3160,7 +3189,7 @@ $('flyq').addEventListener('input', flyList);
 $('flylist').addEventListener('click', e => {
   const b = e.target.closest('button[data-id]'); if (!b) return;
   FLY.dest = FLY.aps.find(a => a.id === b.dataset.id) || null; FLY.auto = false; $('flyauto').checked = false;
-  flySave(); $('flydlg').hidden = true; flyDraw();
+  flySave(); $('flydlg').hidden = true; flyApStyle(); flyDraw();
 });
 /* rotellina: velivolo (polari XCSoar), massa, MC, ala sporca, margini, vento */
 async function flyFillAc(){
