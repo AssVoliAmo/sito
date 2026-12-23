@@ -291,6 +291,8 @@ body.flying #flygear small,body.flying #flypg small{font:600 11px/1 "Barlow Cond
 body.flying .leaflet-bottom.leaflet-right{margin-bottom:calc(74px + env(safe-area-inset-bottom))}
 #timebar #flygear,#timebar #flypg{flex:none;height:40px;min-width:46px;padding:0 6px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:700 20px/1 sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center}
 #timebar #flygear small,#timebar #flypg small{font:600 10px/1 "Barlow Condensed",sans-serif;margin-top:1px}
+body:not(.attr-open) .leaflet-control-attribution{width:26px;height:24px;overflow:hidden;white-space:nowrap;color:transparent !important}
+body:not(.attr-open) .leaflet-control-attribution a{display:none}
 .leaflet-control-attribution{font-size:0 !important;padding:0 6px !important;background:rgba(255,255,255,.7) !important;border-radius:8px 0 0 0}
 .leaflet-control-attribution::before{content:"ⓘ";font:600 15px/22px Barlow,sans-serif;color:#555;cursor:pointer}
 body.attr-open .leaflet-control-attribution{font-size:11px !important}
@@ -421,7 +423,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v17.5</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v17.6</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -437,7 +439,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '17.5';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '17.6';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -936,7 +938,9 @@ function parseOGN(text){
     const t = parseInt(f[10], 10);
     if (t === 14 || t === 15) continue; // veicoli a terra e ostacoli fissi
     const dev = String(f[12] || '').trim().toUpperCase();
-    { const sp = parseFloat(f[8]) || 0, al = parseFloat(f[4]) || 0; if (sp > 1200 || (al < 50 && sp > 300)) continue; }   // dato assurdo
+    { const sp = parseFloat(f[8]) || 0, al = parseFloat(f[4]) || 0, vz = Math.abs(parseFloat(f[9]) || 0);
+      // dato assurdo: con FLARM/OGN qui nessuno vola oltre 400 km/h (i getti hanno l'ADS-B); oltre 30 m/s di vario solo i paracadutisti in caduta, che però vanno piano
+      if (sp > 400 || (vz > 30 && sp > 250) || (al < 50 && sp > 300)) continue; }
     if (!/^[0-9A-F]{6}$/.test(dev)) {
       const t = parseInt(f[10], 10); if (t === 14 || t === 15) continue;
       const alt = parseFloat(f[4]) || 0, spd = parseFloat(f[8]) || 0;
