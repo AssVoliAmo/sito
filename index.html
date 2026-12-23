@@ -5,21 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VoliAmo – Volo libero in Ticino</title>
 <meta name="description" content="Scopri anche tu la magia del volo libero. Voliamo in Ticino – Svizzera: webcam, vento, decolli, voli in biposto e cross country.">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Inter:wght@400;600&display=swap">
 <link rel="stylesheet" href="style.css">
 <style>
-  .eroe { position: relative; color: #fff; background: linear-gradient(160deg, #0b2340 0%, #1d4f7f 55%, #ff8a4c 120%); min-height: 72vh; display: flex; align-items: flex-end; overflow: hidden; }
-  .eroe img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1s; }
-  .eroe img.pronta { opacity: 1; }
-  .eroe::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(11,35,64,.92) 0%, rgba(11,35,64,.35) 55%, rgba(11,35,64,.1) 100%); }
-  .eroe .contenitore { position: relative; z-index: 1; padding-top: 80px; padding-bottom: 56px; width: 100%; }
-  .eroe p { font-size: 19px; color: #dbe8f5; margin: 0 0 24px; }
-  .eroe .azioni { display: flex; flex-wrap: wrap; gap: 12px; }
-  .eroe .didascalia { position: absolute; right: 16px; bottom: 12px; z-index: 1; font-size: 13px; color: #c9d9ea; }
+  .eroe { text-align: center; padding: 56px 0 24px; }
+  .eroe h1 { font-weight: 300; }
+  .eroe .citazione { font-size: 15px; max-width: 900px; margin: 0 auto 28px; }
+  .eroe .azioni { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-bottom: 32px; }
+  .eroe figure { margin: 0; position: relative; aspect-ratio: 16 / 9; background: #f2f0f4; }
+  .eroe figure img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1s; }
+  .eroe figure img.pronta { opacity: 1; }
+  .eroe figcaption { font-size: 13px; color: var(--tenue); text-align: right; padding-top: 6px; }
   .vie a { text-decoration: none; display: block; transition: transform .15s; }
   .vie a:hover { transform: translateY(-3px); }
-  .vie h3 { color: var(--accento); }
+  .vie h3 { color: var(--malva); font-weight: 400; font-size: 20px; }
   .vie p { margin: 0; color: var(--tenue); }
   .galleria { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; }
   .galleria figure { flex: 0 0 min(85%, 520px); margin: 0; scroll-snap-align: start; }
@@ -32,16 +30,18 @@
 <header id="testata"></header>
 
 <section class="eroe">
-  <img id="sfondo" alt="Vista in diretta dalla Cimetta sopra Locarno">
   <div class="contenitore">
     <h1>Scopri anche tu la magia del volo libero</h1>
-    <p>Voliamo in Ticino, Svizzera: webcam, vento, decolli e voli in biposto, tutto in un posto solo.</p>
+        <p class="citazione" id="citazione"></p>
     <div class="azioni">
       <a class="btn" href="webcams.html">Guarda le webcam</a>
       <a class="btn chiaro" href="biposto.html">Vola in biposto</a>
     </div>
+    <figure>
+      <img id="sfondo" alt="Vista in diretta dalla Cimetta sopra Locarno">
+      <figcaption>In diretta dalla Cimetta, Locarno</figcaption>
+    </figure>
   </div>
-  <span class="didascalia">In diretta dalla Cimetta, Locarno</span>
 </section>
 
 <section class="sezione">
@@ -78,6 +78,9 @@
   // Esempio: ['foto/lago-maggiore.jpg', 'Lago Maggiore'],
   const FOTO = [
   ];
+  const CITAZIONE = "“Quando vidi per la prima volta un parapendio in volo, non riuscii a credere che un uomo potesse fluttuare nell’aria, leggero come una rondine, guadagnare quota appeso ad una vela, invece di scendere inesorabilmente verso terra. Quell’insieme di cordini mi sembrò aver imbrigliato il vento, permettendo al pilota di sfruttarne la forza per farsi trasportare più in alto, nel cielo.”";
+  const cit = document.getElementById('citazione');
+  if (CITAZIONE) cit.textContent = CITAZIONE; else cit.hidden = true;
 
   const sfondo = document.getElementById('sfondo');
   sfondo.onload = () => sfondo.classList.add('pronta');

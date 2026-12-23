@@ -5,15 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vento in Ticino – VoliAmo</title>
 <meta name="description" content="Mappa del vento in Ticino e link meteo utili per il volo libero.">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Inter:wght@400;600&display=swap">
 <link rel="stylesheet" href="style.css">
 <style>
   .mappa { position: relative; aspect-ratio: 16 / 10; border-radius: var(--raggio); overflow: hidden; background: #0a1626; }
   .mappa iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
   @media (max-width: 600px) { .mappa { aspect-ratio: 3 / 4; } }
   .livelli { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
-  .livelli button { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1.5px solid var(--bordo); background: var(--carta); color: var(--inchiostro); font: 600 14px "Inter", sans-serif; cursor: pointer; }
+  .livelli button { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1.5px solid var(--bordo); background: var(--carta); color: var(--inchiostro); font: 600 14px "Helvetica Neue", Helvetica, Arial, sans-serif; cursor: pointer; }
   .livelli button[aria-pressed="true"] { background: var(--accento); border-color: var(--accento); color: #fff; }
   .link a { display: block; text-decoration: none; }
   .link h3 { color: var(--accento); margin-bottom: 4px; }
