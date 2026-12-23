@@ -248,9 +248,11 @@ table.w th:first-child,table.w td:first-child{text-align:left}
 /* ---------- MODALITÀ VOLO: strumenti sul telefono ---------- */
 #flybtn{position:fixed;z-index:1002;top:calc(max(10px,env(safe-area-inset-top)) + 108px);right:10px;width:44px;height:44px;border-radius:50%;border:0;background:var(--panel);color:var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.2);cursor:pointer;display:grid;place-items:center;padding:0;font:700 12px "Barlow Condensed",sans-serif;letter-spacing:.3px}
 #flybtn.on{background:#1f9d3a;color:#fff}
-body.flying .top,body.flying #dock,body.flying #findbtn,body.flying #find{display:none !important}
+body.flying .top,body.flying #dock,body.flying #findbtn,body.flying #find,body.flying #locme,body.flying #flybtn{display:none !important}
+#flynear .act{display:block;grid-template-columns:none;text-align:center;font:600 16px Barlow,sans-serif;padding:10px 2px}
+#flynear .act.exit{color:#b00020}
 body.flying #tcas{top:calc(max(6px,env(safe-area-inset-top)) + 236px)}
-#fly{position:fixed;z-index:1003;top:max(6px,env(safe-area-inset-top));left:6px;right:58px;display:grid;grid-template-columns:1fr 1fr;gap:4px;pointer-events:none}
+#fly{position:fixed;z-index:1003;top:max(6px,env(safe-area-inset-top));left:6px;right:6px;display:grid;grid-template-columns:1fr 1fr;gap:4px;pointer-events:none}
 #fly .c{background:rgba(255,255,255,.62);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);border-radius:8px;padding:2px 6px 3px;text-align:center;color:#000;min-height:70px;display:flex;flex-direction:column;justify-content:center;pointer-events:auto}
 #fly .v{font:700 44px/1 "Barlow Condensed",sans-serif;letter-spacing:-.5px;white-space:nowrap;-webkit-text-stroke:.4px #fff;text-shadow:0 0 3px #fff,0 0 2px #fff}
 #fly .v small{font-size:17px;font-weight:600;margin-left:2px}
@@ -353,9 +355,9 @@ body.flying #tcas{top:calc(max(6px,env(safe-area-inset-top)) + 236px)}
 <div id="fly" hidden aria-live="off"></div>
 <div id="flynear" hidden aria-label="Aeroporti più vicini"></div>
 <div id="flybar" hidden>
-  <button class="dest" id="flydest" type="button" aria-label="Scegli la destinazione">
+  <button class="dest" id="flydest" type="button" aria-label="Centra la carta sulla mia posizione">
     <span class="arr" id="flyarr">↑</span>
-    <span style="min-width:0"><span class="big" id="flydist">–</span><span class="nm" id="flyname">Tocca per scegliere l'aeroporto</span></span>
+    <span style="min-width:0"><span class="big" id="flydist">–</span><span class="nm" id="flyname">Destinazione: tocca ✈ Vicini</span></span>
     <span style="min-width:0;text-align:center"><span class="big" id="flyreq">–</span><span class="nm">quota necessaria</span></span>
   </button>
   <button class="pg" id="flypg" type="button" aria-label="Aeroporti più vicini" aria-expanded="false">✈<small>Vicini</small></button>
@@ -375,7 +377,7 @@ body.flying #tcas{top:calc(max(6px,env(safe-area-inset-top)) + 236px)}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v16.1</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v16.2</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -391,7 +393,7 @@ body.flying #tcas{top:calc(max(6px,env(safe-area-inset-top)) + 236px)}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '16.1';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '16.2';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -2844,7 +2846,7 @@ function flyDraw(){
   bar.classList.toggle('none', !d); bar.classList.toggle('bad', arr != null && arr < 0);
   $('flydist').innerHTML = dist == null ? '–' : (dist < 10000 ? (dist / 1000).toFixed(1) : Math.round(dist / 1000)) + '<small>km</small>';
   $('flyreq').innerHTML = req == null ? '–' : Math.round(req) + '<small>m</small>';
-  $('flyname').innerHTML = d ? `${d.id} ${apName(d)}${d.f ? '<br><span class="fqb">' + d.f + '</span>' : ''}` : 'Tocca per scegliere l\'aeroporto';
+  $('flyname').innerHTML = d ? `${d.id} ${apName(d)}${d.f ? '<br><span class="fqb">' + d.f + '</span>' : ''}` : 'Destinazione: tocca ✈ Vicini';
   // freccia verso la destinazione (rispetto alla rotta, se la conosciamo; altrimenti rispetto al nord)
   const rel = brg == null ? 0 : (s.trk != null ? brg - s.trk : brg);
   $('flyarr').style.transform = `rotate(${rel}deg)`;
@@ -2860,20 +2862,22 @@ setInterval(() => { if (FLY.on) flyDraw(); }, 5000);   // l'ora e il tempo di vo
 const apName = a => a.n.replace(/ (International Airport|Airport|Airfield|Air Base|Aerodrome|Airstrip)$/i, '');
 /* elenco veloce degli aeroporti più vicini, con frequenza e quota d'arrivo: tocca per sceglierlo come destinazione */
 function flyNear(){
-  const s = FLY.last || (me ? {lat:me.lat, lon:me.lng} : null); if (!s || !FLY.aps) { $('flynear').innerHTML = '<p style="margin:8px">In attesa del GPS…</p>'; return; }
+  const s = FLY.last || (me ? {lat:me.lat, lon:me.lng} : null); if (!s || !FLY.aps) { $('flynear').innerHTML = '<p style="margin:8px">In attesa del GPS…</p><button type="button" class="act exit" data-act="esci">Esci dalla modalità volo</button>'; return; }
   const arr = FLY.aps.map(a => [distM(s.lat, s.lon, a.la, a.lo), a]).sort((x, y) => x[0] - y[0]).slice(0, 8);
   $('flynear').innerHTML = arr.map(([dd, a]) => {
     const fq = (a.f || '').split(' '), arrv = s.alt != null ? s.alt - ((a.e || 0) + FLY.mg + dd / FLY.ld) : null;
     return `<button type="button" data-id="${a.id}" class="${FLY.dest && FLY.dest.id === a.id ? 'sel' : ''}"><span class="id">${a.id}</span><span class="nm">${apName(a)}</span>`
       + `<span class="fq">${fq[0] || '–'}<small>${fq.slice(1).join(' ') || 'nessuna freq.'}</small></span>`
       + `<span class="ds">${(dd / 1000).toFixed(dd < 10000 ? 1 : 0)} km${arrv == null ? '' : `<br><span class="${arrv >= 0 ? 'ok' : 'bad'}">${arrv > 0 ? '+' : ''}${Math.round(arrv)} m</span>`}</span></button>`;
-  }).join('');
+  }).join('') + '<button type="button" class="act" data-act="cerca">🔍 Cerca un altro aeroporto…</button><button type="button" class="act exit" data-act="esci">Esci dalla modalità volo</button>';
 }
 $('flypg').addEventListener('click', async () => {
   const p = $('flynear'); p.hidden = !p.hidden; $('flypg').setAttribute('aria-expanded', String(!p.hidden));
   if (!p.hidden) { await flyAirports(); flyNear(); }
 });
 $('flynear').addEventListener('click', e => {
+  const x = e.target.closest('button[data-act]');
+  if (x) { $('flynear').hidden = true; $('flypg').setAttribute('aria-expanded', 'false'); if (x.dataset.act === 'cerca') flyDlg(); else flyOff(); return; }
   const b = e.target.closest('button[data-id]'); if (!b) return;
   FLY.dest = FLY.aps.find(a => a.id === b.dataset.id) || null; FLY.auto = false; flySave();
   $('flynear').hidden = true; $('flypg').setAttribute('aria-expanded', 'false'); flyDraw();
@@ -2892,7 +2896,10 @@ async function flyDlg(){
   $('flyld').value = FLY.ld; $('flymg').value = FLY.mg; $('flyauto').checked = FLY.auto; $('flyq').value = '';
   $('flydlg').hidden = false; flyList();
 }
-$('flydest').addEventListener('click', flyDlg);
+$('flydest').addEventListener('click', () => {           // barra verde: la carta torna sulla mia posizione e la segue
+  if (!follow) { locOn(); return; }
+  lastUser = 0; if (me) map.setView(me, Math.max(map.getZoom(), 11), {animate:true});
+});
 $('flydlgx').addEventListener('click', () => { $('flydlg').hidden = true; });
 $('flydlg').addEventListener('click', e => { if (e.target.id === 'flydlg') $('flydlg').hidden = true; });
 $('flyq').addEventListener('input', flyList);
