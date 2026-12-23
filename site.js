@@ -42,7 +42,7 @@
     piede.innerHTML =
       '<div class="contenitore">' +
         '<span>Ticino, Svizzera</span>' +
-        '<span>© Matthews Pellegrini</span>' +
+        '<span><a href="archivio.html" rel="nofollow" style="color:inherit;opacity:.6">Archivio</a> · © Matthews Pellegrini</span>' +
       '</div>';
   }
 }
