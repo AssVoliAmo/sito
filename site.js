@@ -8,7 +8,6 @@
     ['biposto.html', 'Biposto'],
     ['video.html', 'Video'],
     ['dove-si-vola.html', 'Dove si vola'],
-    ['cross-country.html', 'Cross Country'],
   ];
 
   const qui = (location.pathname.split('/').pop() || 'index.html').replace(/\.html$/, '') || 'index';
