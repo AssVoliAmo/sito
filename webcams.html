@@ -12,9 +12,9 @@
   .filtri { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
   .filtri button { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.35); background: transparent; color: #fff; font: 600 14px "Inter", sans-serif; cursor: pointer; }
   .filtri button[aria-pressed="true"] { background: var(--accento); border-color: var(--accento); }
-  .zona { margin-top: 44px; }
-  .zona h2 { font-size: 26px; }
-  .cams { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 18px; }
+  .cams { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; margin-top: 40px; }
+  @media (max-width: 760px) { .cams { grid-template-columns: minmax(0, 1fr); } }
+  .cam[hidden] { display: none; }
   .cam { background: var(--carta); border: 1px solid var(--bordo); border-radius: var(--raggio); overflow: hidden; display: flex; flex-direction: column; }
   .cam .capo { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; padding: 12px 14px 10px; }
   .cam h3 { margin: 0; font-size: 16px; }
@@ -72,20 +72,18 @@
   const fonti = c => Array.isArray(c.src) ? c.src : [c.src];
   const conT = u => u + (u.includes('?') ? '&' : '?') + 't=' + Date.now();
 
-  // ── disegno l'elenco per zona ──
+  // ── disegno l'elenco nell'ordine di webcams.js ──
   const ZONE = [...new Set(WEBCAM.map(c => c.zona))];
-  $('elenco').innerHTML = ZONE.map(z =>
-    '<section class="zona" data-zona="' + esc(z) + '"><h2>' + esc(z) + '</h2><div class="cams">' +
-    WEBCAM.map((c, i) => c.zona !== z ? '' :
-      '<article class="cam">' +
+  $('elenco').innerHTML = '<div class="cams">' +
+    WEBCAM.map((c, i) =>
+      '<article class="cam" data-zona="' + esc(c.zona) + '">' +
         '<div class="capo"><h3>' + esc(c.nome) + (c.dir ? ' <span class="dir">· ' + esc(c.dir) + '</span>' : '') + '</h3>' +
         '<span class="agg" id="agg' + i + '">' + (c.tipo === 'panorama' ? '360°' : c.tipo === 'video' ? 'Video in diretta' : '') + '</span></div>' +
         (c.tipo === 'panorama'
           ? '<button class="vista pano" data-i="' + i + '"><span class="msg">Apri il panorama<small>' + esc(c.nome) + '</small></span></button>'
           : '<button class="vista" data-i="' + i + '" aria-label="Ingrandisci ' + esc(c.nome) + '"><span class="msg" id="msg' + i + '">Caricamento…</span></button>') +
       '</article>'
-    ).join('') + '</div></section>'
-  ).join('');
+    ).join('') + '</div>';
 
   // ── filtri per zona ──
   $('filtri').innerHTML = ['Tutte', ...ZONE].map((z, k) =>
@@ -93,7 +91,7 @@
   $('filtri').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     $('filtri').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
-    document.querySelectorAll('.zona').forEach(s => { s.hidden = b.dataset.z !== 'Tutte' && s.dataset.zona !== b.dataset.z; });
+    document.querySelectorAll('.cam').forEach(s => { s.hidden = b.dataset.z !== 'Tutte' && s.dataset.zona !== b.dataset.z; });
   });
 
   // ── foto: carico e aggiorno solo quelle visibili ──
