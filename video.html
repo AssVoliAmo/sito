@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Video – VoliAmo</title>
+<meta name="description" content="Video di voli in parapendio in Ticino.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>
+  .videos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); gap: 22px; }
+  .videos figure { margin: 0; }
+  .videos .cornice { position: relative; aspect-ratio: 16 / 9; border-radius: var(--raggio); overflow: hidden; background: #0a1626; }
+  .videos iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .videos figcaption { font: 700 18px "Archivo", sans-serif; padding-top: 10px; }
+</style>
+</head>
+<body>
+<header id="testata"></header>
+
+<section class="intestazione">
+  <div class="contenitore">
+    <h1>Video</h1>
+    <p>Il Ticino visto dal parapendio.</p>
+  </div>
+</section>
+
+<section class="sezione">
+  <div class="contenitore">
+    <div class="videos" id="videos"></div>
+    <p class="tenue" id="vuoto" hidden>I video arriveranno presto.</p>
+  </div>
+</section>
+
+<footer id="piede"></footer>
+<script src="site.js"></script>
+<script>
+{
+  // Carica i video su YouTube e incolla qui il codice del video
+  // (in https://www.youtube.com/watch?v=ABC123xyz il codice è ABC123xyz).
+  const VIDEO = [
+    // ['A Carì non solo sci', 'CODICE_YOUTUBE'],
+    // ['Volo libero', 'CODICE_YOUTUBE'],
+  ];
+  if (!VIDEO.length) document.getElementById('vuoto').hidden = false;
+  document.getElementById('videos').innerHTML = VIDEO.map(([t, id]) =>
+    '<figure><div class="cornice"><iframe src="https://www.youtube-nocookie.com/embed/' + id + '" title="' + t + '" loading="lazy" ' +
+    'allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div><figcaption>' + t + '</figcaption></figure>'
+  ).join('');
+}
+</script>
+</body>
+</html>

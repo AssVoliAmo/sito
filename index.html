@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VoliAmo – Volo libero in Ticino</title>
+<meta name="description" content="Scopri anche tu la magia del volo libero. Voliamo in Ticino – Svizzera: webcam, vento, decolli, voli in biposto e cross country.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>
+  .eroe { position: relative; color: #fff; background: linear-gradient(160deg, #0b2340 0%, #1d4f7f 55%, #ff8a4c 120%); min-height: 72vh; display: flex; align-items: flex-end; overflow: hidden; }
+  .eroe img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1s; }
+  .eroe img.pronta { opacity: 1; }
+  .eroe::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(11,35,64,.92) 0%, rgba(11,35,64,.35) 55%, rgba(11,35,64,.1) 100%); }
+  .eroe .contenitore { position: relative; z-index: 1; padding-top: 80px; padding-bottom: 56px; width: 100%; }
+  .eroe p { font-size: 19px; color: #dbe8f5; margin: 0 0 24px; }
+  .eroe .azioni { display: flex; flex-wrap: wrap; gap: 12px; }
+  .eroe .didascalia { position: absolute; right: 16px; bottom: 12px; z-index: 1; font-size: 13px; color: #c9d9ea; }
+  .vie a { text-decoration: none; display: block; transition: transform .15s; }
+  .vie a:hover { transform: translateY(-3px); }
+  .vie h3 { color: var(--accento); }
+  .vie p { margin: 0; color: var(--tenue); }
+  .galleria { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; }
+  .galleria figure { flex: 0 0 min(85%, 520px); margin: 0; scroll-snap-align: start; }
+  .galleria img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: var(--raggio); display: block; }
+  .galleria figcaption { font-size: 14px; color: var(--tenue); padding-top: 6px; }
+  .frecce { display: flex; gap: 8px; margin-top: 12px; }
+</style>
+</head>
+<body>
+<header id="testata"></header>
+
+<section class="eroe">
+  <img id="sfondo" alt="Vista in diretta dalla Cimetta sopra Locarno">
+  <div class="contenitore">
+    <h1>Scopri anche tu la magia del volo libero</h1>
+    <p>Voliamo in Ticino, Svizzera: webcam, vento, decolli e voli in biposto, tutto in un posto solo.</p>
+    <div class="azioni">
+      <a class="btn" href="webcams.html">Guarda le webcam</a>
+      <a class="btn chiaro" href="biposto.html">Vola in biposto</a>
+    </div>
+  </div>
+  <span class="didascalia">In diretta dalla Cimetta, Locarno</span>
+</section>
+
+<section class="sezione">
+  <div class="contenitore">
+    <h2>Prima di partire</h2>
+    <div class="griglia vie">
+      <a class="scheda" href="vento.html"><h3>Vento</h3><p>Mappa del vento in Ticino e i link meteo che servono prima di un volo.</p></a>
+      <a class="scheda" href="webcams.html"><h3>Webcams</h3><p>Decolli, passi e aeroporti dal Ticino al Gottardo, aggiornati in automatico.</p></a>
+      <a class="scheda" href="dove-si-vola.html"><h3>Dove si vola</h3><p>I decolli e gli atterraggi del Ticino, con i link agli impianti.</p></a>
+      <a class="scheda" href="biposto.html"><h3>Biposto</h3><p>Come funziona un volo in tandem, cosa portare e quanto costa.</p></a>
+      <a class="scheda" href="cross-country.html"><h3>Cross Country</h3><p>Tracciamento in diretta e classifiche dei voli di distanza.</p></a>
+      <a class="scheda" href="video.html"><h3>Video</h3><p>Voli in Ticino visti dall'aria.</p></a>
+    </div>
+  </div>
+</section>
+
+<section class="sezione" id="sezione-galleria" hidden>
+  <div class="contenitore">
+    <h2>Dall'alto</h2>
+    <div class="galleria" id="galleria"></div>
+    <div class="frecce">
+      <button class="btn chiaro" id="prec" aria-label="Foto precedente">←</button>
+      <button class="btn chiaro" id="succ" aria-label="Foto successiva">→</button>
+    </div>
+  </div>
+</section>
+
+<footer id="piede"></footer>
+
+<script src="site.js"></script>
+<script>
+{
+  // FOTO DELLA GALLERIA: metti i file nella cartella "foto" e aggiungi una riga per ognuno.
+  // Esempio: ['foto/lago-maggiore.jpg', 'Lago Maggiore'],
+  const FOTO = [
+  ];
+
+  const sfondo = document.getElementById('sfondo');
+  sfondo.onload = () => sfondo.classList.add('pronta');
+  sfondo.src = 'https://webticino.ch/cardada/webcam/cimetta.jpg?t=' + Date.now();
+
+  if (FOTO.length) {
+    const g = document.getElementById('galleria');
+    g.innerHTML = FOTO.map(([src, testo]) =>
+      '<figure><img loading="lazy" src="' + src + '" alt="' + testo + '"><figcaption>' + testo + '</figcaption></figure>'
+    ).join('');
+    document.getElementById('sezione-galleria').hidden = false;
+    const passo = d => g.scrollBy({ left: d * g.clientWidth * 0.8, behavior: 'smooth' });
+    document.getElementById('prec').onclick = () => passo(-1);
+    document.getElementById('succ').onclick = () => passo(1);
+  }
+}
+</script>
+</body>
+</html>

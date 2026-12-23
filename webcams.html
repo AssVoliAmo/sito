@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Webcams – VoliAmo</title>
+<meta name="description" content="Webcam in diretta per il volo libero: Ticino, Gottardo, Svizzera centrale, Vallese, Lombardia e panorami 360°.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>
+  .filtri { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+  .filtri button { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.35); background: transparent; color: #fff; font: 600 14px "Inter", sans-serif; cursor: pointer; }
+  .filtri button[aria-pressed="true"] { background: var(--accento); border-color: var(--accento); }
+  .zona { margin-top: 44px; }
+  .zona h2 { font-size: 26px; }
+  .cams { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 18px; }
+  .cam { background: var(--carta); border: 1px solid var(--bordo); border-radius: var(--raggio); overflow: hidden; display: flex; flex-direction: column; }
+  .cam .capo { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; padding: 12px 14px 10px; }
+  .cam h3 { margin: 0; font-size: 16px; }
+  .cam .dir { color: var(--tenue); font-weight: 400; }
+  .cam .agg { font-size: 13px; color: var(--tenue); white-space: nowrap; }
+  .cam .agg.errore { color: #d0342c; }
+  .vista { position: relative; aspect-ratio: 16 / 9; background: #0a1626; cursor: zoom-in; border: 0; padding: 0; width: 100%; display: block; }
+  .vista img, .vista video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .vista .msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #9fb6cc; font-size: 14px; padding: 16px; text-align: center; }
+  .vista.pano { cursor: pointer; background: linear-gradient(135deg, #0b2340, #1d4f7f 60%, #ff8a4c 140%); }
+  .vista.pano .msg { color: #fff; font: 700 18px "Archivo", sans-serif; flex-direction: column; gap: 8px; }
+  .vista.pano .msg small { font: 400 14px "Inter", sans-serif; color: #c9d9ea; }
+
+  /* finestra ingrandita */
+  .lente { position: fixed; inset: 0; z-index: 100; background: rgba(4,12,24,.94); display: flex; flex-direction: column; }
+  .lente[hidden] { display: none; }
+  .lente .barra { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 16px; color: #fff; }
+  .lente .barra strong { font: 700 17px "Archivo", sans-serif; }
+  .lente .corpo { flex: 1; position: relative; }
+  .lente img, .lente video, .lente iframe { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; border: 0; }
+  .lente .chiudi { background: none; border: 1.5px solid #fff; color: #fff; border-radius: 999px; min-height: 40px; padding: 0 16px; cursor: pointer; font: 600 14px "Inter", sans-serif; }
+  .lente .barra a { color: #fff; font-size: 14px; }
+</style>
+</head>
+<body>
+<header id="testata"></header>
+
+<section class="intestazione">
+  <div class="contenitore">
+    <h1>Webcams</h1>
+    <p>Le immagini si aggiornano da sole. Clicca su una webcam per ingrandirla.</p>
+    <div class="filtri" id="filtri"></div>
+  </div>
+</section>
+
+<main class="contenitore" id="elenco"></main>
+
+<div class="lente" id="lente" hidden role="dialog" aria-modal="true" aria-labelledby="lente-titolo">
+  <div class="barra">
+    <strong id="lente-titolo"></strong>
+    <span><a id="lente-link" href="#" target="_blank" rel="noopener">Apri l'originale</a> &nbsp; <button class="chiudi" id="chiudi">Chiudi ✕</button></span>
+  </div>
+  <div class="corpo" id="lente-corpo"></div>
+</div>
+
+<footer id="piede"></footer>
+
+<script src="site.js"></script>
+<script src="webcams.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const ora = () => new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+  const fonti = c => Array.isArray(c.src) ? c.src : [c.src];
+  const conT = u => u + (u.includes('?') ? '&' : '?') + 't=' + Date.now();
+
+  // ── disegno l'elenco per zona ──
+  const ZONE = [...new Set(WEBCAM.map(c => c.zona))];
+  $('elenco').innerHTML = ZONE.map(z =>
+    '<section class="zona" data-zona="' + esc(z) + '"><h2>' + esc(z) + '</h2><div class="cams">' +
+    WEBCAM.map((c, i) => c.zona !== z ? '' :
+      '<article class="cam">' +
+        '<div class="capo"><h3>' + esc(c.nome) + (c.dir ? ' <span class="dir">· ' + esc(c.dir) + '</span>' : '') + '</h3>' +
+        '<span class="agg" id="agg' + i + '">' + (c.tipo === 'panorama' ? '360°' : c.tipo === 'video' ? 'Video in diretta' : '') + '</span></div>' +
+        (c.tipo === 'panorama'
+          ? '<button class="vista pano" data-i="' + i + '"><span class="msg">Apri il panorama<small>' + esc(c.nome) + '</small></span></button>'
+          : '<button class="vista" data-i="' + i + '" aria-label="Ingrandisci ' + esc(c.nome) + '"><span class="msg" id="msg' + i + '">Caricamento…</span></button>') +
+      '</article>'
+    ).join('') + '</div></section>'
+  ).join('');
+
+  // ── filtri per zona ──
+  $('filtri').innerHTML = ['Tutte', ...ZONE].map((z, k) =>
+    '<button aria-pressed="' + (k === 0) + '" data-z="' + esc(z) + '">' + esc(z) + '</button>').join('');
+  $('filtri').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    $('filtri').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    document.querySelectorAll('.zona').forEach(s => { s.hidden = b.dataset.z !== 'Tutte' && s.dataset.zona !== b.dataset.z; });
+  });
+
+  // ── foto: carico e aggiorno solo quelle visibili ──
+  const stato = {};
+  function carica(i) {
+    const c = WEBCAM[i], st = stato[i] || (stato[i] = { k: 0, ok: false });
+    const lista = fonti(c), url = conT(lista[st.k]);
+    const nuova = new Image();
+    nuova.onload = () => {
+      const box = document.querySelector('.vista[data-i="' + i + '"]');
+      let img = box.querySelector('img');
+      if (!img) { img = document.createElement('img'); img.alt = 'Webcam ' + c.nome; box.prepend(img); }
+      img.src = nuova.src; st.ok = true; st.url = nuova.src;
+      $('msg' + i).hidden = true;
+      $('agg' + i).classList.remove('errore');
+      $('agg' + i).textContent = 'Aggiornata alle ' + ora();
+    };
+    nuova.onerror = () => {
+      if (st.k < lista.length - 1) { st.k++; return carica(i); }   // prova l'indirizzo di riserva
+      if (!st.ok) $('msg' + i).textContent = 'Webcam momentaneamente non disponibile';
+      $('agg' + i).classList.add('errore');
+      $('agg' + i).textContent = st.ok ? 'Aggiornamento non riuscito' : 'Non disponibile';
+      st.k = 0;
+    };
+    nuova.src = url;
+  }
+
+  const visibili = new Set();
+  const osserva = new IntersectionObserver(voci => voci.forEach(v => {
+    const i = +v.target.dataset.i;
+    if (v.isIntersecting) { if (!visibili.has(i)) { visibili.add(i); const s = stato[i]; if (!s || Date.now() - (s.t || 0) > 30000) { carica(i); (stato[i] || {}).t = Date.now(); } } }
+    else visibili.delete(i);
+  }), { rootMargin: '200px' });
+  WEBCAM.forEach((c, i) => { if (c.tipo === 'foto') osserva.observe(document.querySelector('.vista[data-i="' + i + '"]')); });
+
+  setInterval(() => {
+    if (document.hidden) return;
+    const adesso = Date.now();
+    visibili.forEach(i => {
+      const s = stato[i] || (stato[i] = { k: 0, ok: false });
+      if (adesso - (s.t || 0) >= (WEBCAM[i].ogni || 60) * 1000) { s.t = adesso; carica(i); }
+    });
+  }, 15000);
+
+  // ── video HLS (Varese) ──
+  let hlsPronto = null;
+  const caricaHls = () => hlsPronto || (hlsPronto = new Promise((ok, ko) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js';
+    s.onload = ok; s.onerror = ko; document.head.append(s);
+  }));
+  function avviaVideo(video, src, msg) {
+    video.muted = true; video.autoplay = true; video.playsInline = true; video.loop = true;
+    if (video.canPlayType('application/vnd.apple.mpegurl')) { video.src = src; return; }
+    caricaHls().then(() => {
+      if (!window.Hls || !Hls.isSupported()) { if (msg) msg.textContent = 'Il browser non supporta questo video'; return; }
+      const h = new Hls({ liveSyncDurationCount: 3, capLevelToPlayerSize: false });
+      h.loadSource(src); h.attachMedia(video);
+      h.on(Hls.Events.MANIFEST_PARSED, () => { h.currentLevel = h.levels.length - 1; video.play().catch(() => {}); });
+      h.on(Hls.Events.ERROR, (e, d) => {
+        if (!d.fatal) return;
+        if (d.type === Hls.ErrorTypes.NETWORK_ERROR) h.startLoad();
+        else if (d.type === Hls.ErrorTypes.MEDIA_ERROR) h.recoverMediaError();
+        else if (msg) { msg.hidden = false; msg.textContent = 'Video momentaneamente non disponibile'; }
+      });
+      video._hls = h;
+    }).catch(() => { if (msg) msg.textContent = 'Video non disponibile'; });
+  }
+  WEBCAM.forEach((c, i) => {
+    if (c.tipo !== 'video') return;
+    const box = document.querySelector('.vista[data-i="' + i + '"]');
+    const v = document.createElement('video');
+    v.addEventListener('playing', () => { $('msg' + i).hidden = true; });
+    box.prepend(v);
+    new IntersectionObserver((voci, o) => { if (voci[0].isIntersecting) { o.disconnect(); avviaVideo(v, c.src, $('msg' + i)); } }).observe(box);
+  });
+
+  // ── finestra ingrandita ──
+  const lente = $('lente'), corpo = $('lente-corpo');
+  function apri(i) {
+    const c = WEBCAM[i];
+    $('lente-titolo').textContent = c.nome + (c.dir ? ' · ' + c.dir : '');
+    corpo.innerHTML = '';
+    if (c.tipo === 'panorama') {
+      corpo.innerHTML = '<iframe src="' + esc(c.src) + '" title="' + esc(c.nome) + ' 360°" allow="fullscreen" allowfullscreen></iframe>';
+      $('lente-link').href = c.src;
+    } else if (c.tipo === 'video') {
+      const v = document.createElement('video'); v.controls = true; corpo.append(v);
+      avviaVideo(v, c.src, null);
+      $('lente-link').href = c.src;
+    } else {
+      const url = (stato[i] && stato[i].url) || conT(fonti(c)[0]);
+      corpo.innerHTML = '<img src="' + esc(url) + '" alt="' + esc('Webcam ' + c.nome) + '">';
+      $('lente-link').href = url;
+    }
+    lente.hidden = false; document.body.style.overflow = 'hidden'; $('chiudi').focus();
+  }
+  function chiudi() {
+    const v = corpo.querySelector('video'); if (v && v._hls) v._hls.destroy();
+    corpo.innerHTML = ''; lente.hidden = true; document.body.style.overflow = '';
+  }
+  $('elenco').addEventListener('click', e => { const b = e.target.closest('.vista'); if (b) apri(+b.dataset.i); });
+  $('chiudi').addEventListener('click', chiudi);
+  lente.addEventListener('click', e => { if (e.target === lente || e.target === corpo) chiudi(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !lente.hidden) chiudi(); });
+}
+</script>
+</body>
+</html>

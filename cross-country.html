@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cross Country – VoliAmo</title>
+<meta name="description" content="Voli di distanza in parapendio: tracciamento in diretta e classifiche.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>
+  .xc a { text-decoration: none; display: flex; flex-direction: column; height: 100%; }
+  .xc h3 { color: var(--accento); }
+  .xc p { color: var(--tenue); margin: 0 0 16px; flex: 1; }
+  .xc .vai { font-weight: 600; }
+</style>
+</head>
+<body>
+<header id="testata"></header>
+
+<section class="intestazione">
+  <div class="contenitore">
+    <h1>Cross Country</h1>
+    <p>Dove seguirmi in volo e dove trovare i miei voli di distanza.</p>
+  </div>
+</section>
+
+<section class="sezione">
+  <div class="contenitore griglia xc" id="xc"></div>
+</section>
+
+<footer id="piede"></footer>
+<script src="site.js"></script>
+<script>
+{
+  // Metti qui gli indirizzi dei tuoi profili (quelli che avevi su Wix)
+  const LINK = [
+    ['Track live', 'La mia mappa TrackVoliAmo: traffico, alianti e termiche in diretta.', 'track.html'],
+    ['LiveTrack24', 'Durante il volo il tracker invia la mia posizione ogni 10 secondi tramite la rete mobile. Se in quota manca il segnale, la traccia può interrompersi.', 'https://www.livetrack24.com'],
+    ['XContest', 'I miei voli caricati su XContest, con le classifiche dei voli di distanza.', 'https://www.xcontest.org'],
+    ['Parapendisti a spasso', 'La pagina del decollo sul sito del Club Volo Libero Ticino.', 'https://www.cvlt.ch'],
+  ];
+  document.getElementById('xc').innerHTML = LINK.map(([t, d, u]) =>
+    '<a class="scheda" href="' + u + '"' + (u.startsWith('http') ? ' target="_blank" rel="noopener"' : '') + '>' +
+    '<h3>' + t + '</h3><p>' + d + '</p><span class="vai">Apri →</span></a>'
+  ).join('');
+}
+</script>
+</body>
+</html>

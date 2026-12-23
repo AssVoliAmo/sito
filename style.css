@@ -1,0 +1,64 @@
+/* VoliAmo – stile comune a tutte le pagine */
+:root {
+  color-scheme: light dark;
+  --cielo: light-dark(#eaf4fb, #0a1626);
+  --carta: light-dark(#ffffff, #12233a);
+  --inchiostro: light-dark(#0b2340, #e8f1fa);
+  --tenue: light-dark(#4d6580, #9fb6cc);
+  --notte: #0b2340;
+  --accento: #ff6b2c;
+  --bordo: light-dark(#d3e3f0, #22395a);
+  --raggio: 14px;
+}
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-padding-top: 80px; }
+body {
+  margin: 0; background: var(--cielo); color: var(--inchiostro);
+  font: 16px/1.6 "Inter", system-ui, sans-serif; overflow-x: clip;
+}
+h1, h2, h3 { font-family: "Archivo", "Inter", sans-serif; line-height: 1.1; margin: 0 0 .5em; }
+h1 { font-size: clamp(36px, 6vw, 60px); font-weight: 800; }
+h2 { font-size: clamp(28px, 4vw, 40px); font-weight: 800; }
+h3 { font-size: 19px; font-weight: 700; }
+a { color: inherit; }
+p { max-width: 68ch; }
+.contenitore { max-width: 1240px; margin: 0 auto; padding: 0 20px; }
+.sezione { padding: 56px 0; }
+.tenue { color: var(--tenue); }
+.btn {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 18px;
+  border-radius: 999px; border: 0; background: var(--accento); color: #fff;
+  font: 600 15px "Inter", sans-serif; text-decoration: none; cursor: pointer;
+}
+.btn.chiaro { background: transparent; color: inherit; border: 1.5px solid currentColor; }
+.btn:focus-visible, a:focus-visible, button:focus-visible { outline: 3px solid var(--accento); outline-offset: 2px; }
+
+/* Testata e menu */
+.testata-sito { position: sticky; top: 0; z-index: 50; background: var(--notte); color: #fff; }
+.testata-sito .contenitore { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; }
+.logo { display: flex; align-items: center; gap: 10px; text-decoration: none; font: 800 22px "Archivo", sans-serif; }
+.logo svg { width: 34px; height: 20px; }
+.menu { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; margin: 0; padding: 0; }
+.menu a { display: block; padding: 10px 12px; border-radius: 8px; text-decoration: none; font-size: 15px; opacity: .85; }
+.menu a:hover { opacity: 1; background: rgba(255,255,255,.08); }
+.menu a[aria-current="page"] { opacity: 1; color: var(--accento); font-weight: 600; }
+.apri-menu { display: none; background: none; border: 0; color: #fff; width: 44px; height: 44px; font-size: 26px; cursor: pointer; }
+@media (max-width: 900px) {
+  .apri-menu { display: block; }
+  .menu { display: none; position: absolute; left: 0; right: 0; top: 64px; background: var(--notte); flex-direction: column; padding: 8px 20px 16px; }
+  .menu.aperto { display: flex; }
+}
+
+/* Testa di pagina */
+.intestazione { background: var(--notte); color: #fff; padding: 48px 0 40px; }
+.intestazione p { color: #c9d9ea; margin: 0; }
+
+/* Piede */
+.piede { background: var(--notte); color: #c9d9ea; padding: 32px 0; font-size: 14px; margin-top: 40px; }
+.piede .contenitore { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+
+/* Schede */
+.griglia { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 20px; }
+.scheda { background: var(--carta); border: 1px solid var(--bordo); border-radius: var(--raggio); padding: 22px; }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

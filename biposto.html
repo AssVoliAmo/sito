@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Volo in biposto – VoliAmo</title>
+<meta name="description" content="Volo in parapendio biposto in Ticino: come funziona, quanto dura, cosa portare e prezzi.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>
+  .prezzi { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 18px; margin-top: 8px; }
+  .prezzo { background: var(--notte); color: #fff; border-radius: var(--raggio); padding: 24px; }
+  .prezzo strong { display: block; font: 800 44px/1 "Archivo", sans-serif; color: var(--accento); margin: 6px 0; }
+  .prezzo span { color: #c9d9ea; }
+  .dati { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 18px; margin: 28px 0 8px; }
+  .dato strong { display: block; font: 800 32px/1.1 "Archivo", sans-serif; }
+  .dato span { color: var(--tenue); }
+  ul.punti { padding-left: 20px; margin: 0; }
+  ul.punti li { margin: 6px 0; }
+</style>
+</head>
+<body>
+<header id="testata"></header>
+
+<section class="intestazione">
+  <div class="contenitore">
+    <h1>Volo in biposto</h1>
+    <p>Voli seduto davanti, il pilota dietro di te: lui si occupa di tutto, tu ti godi il Ticino dall'alto.</p>
+  </div>
+</section>
+
+<section class="sezione">
+  <div class="contenitore">
+    <div class="prezzi">
+      <div class="prezzo"><span>Volo in biposto</span><strong>230 CHF</strong><span>risalita compresa</span></div>
+      <div class="prezzo"><span>Foto e video del volo</span><strong>30 CHF</strong><span>su richiesta</span></div>
+    </div>
+
+    <div class="dati">
+      <div class="dato"><strong>~20 min</strong><span>in volo, secondo la meteo</span></div>
+      <div class="dato"><strong>~3 ore</strong><span>in tutto, con salita e preparazione</span></div>
+      <div class="dato"><strong>40–100 kg</strong><span>peso del passeggero</span></div>
+      <div class="dato"><strong>Tutto l'anno</strong><span>estate e inverno, se la meteo lo permette</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="sezione" style="padding-top:0">
+  <div class="contenitore griglia">
+    <div class="scheda">
+      <h3>Come funziona</h3>
+      <p>Il pilota ti accompagna in decollo, ti guida durante tutto il volo e si occupa dell'atterraggio. Tu sei seduto davanti, comodo in una selletta. Si dice "decollo" o "volare in parapendio": il "lancio" è quello del paracadutismo.</p>
+      <p>Se le condizioni non sono sicure, il volo viene spostato a un altro giorno.</p>
+    </div>
+    <div class="scheda">
+      <h3>Cosa porti tu</h3>
+      <ul class="punti">
+        <li>Pile e giacca antivento</li>
+        <li>Pantaloni lunghi</li>
+        <li>Scarponcini o scarpe da trekking</li>
+        <li>Occhiali da sole</li>
+      </ul>
+      <p class="tenue">Selletta, casco e guanti li forniamo noi.</p>
+    </div>
+    <div class="scheda">
+      <h3>Consigli</h3>
+      <ul class="punti">
+        <li>Colazione leggera e asciutta, meglio senza caffè</li>
+        <li>Se soffri di nausea, una gomma da masticare aiuta</li>
+        <li>Arriva riposato: niente volo dopo una notte fuori</li>
+        <li>Serve buona salute; i minorenni portano il permesso firmato da un genitore</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="sezione" style="padding-top:0">
+  <div class="contenitore">
+    <div class="scheda" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px">
+      <div><h3 style="margin:0">Con chi volare</h3><p style="margin:4px 0 0" class="tenue">Prenota il tuo volo con Mountaingliders.</p></div>
+      <a class="btn" href="https://www.mountaingliders.com/it" target="_blank" rel="noopener">Vai a Mountaingliders</a>
+    </div>
+  </div>
+</section>
+
+<footer id="piede"></footer>
+<script src="site.js"></script>
+</body>
+</html>
