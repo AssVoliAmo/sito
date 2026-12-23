@@ -402,7 +402,7 @@ body.flying #tcas{top:calc(max(6px,env(safe-area-inset-top)) + 236px)}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v16.6</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v16.7</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -418,7 +418,7 @@ body.flying #tcas{top:calc(max(6px,env(safe-area-inset-top)) + 236px)}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '16.6';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '16.7';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -2834,7 +2834,7 @@ function flyNearest(lat, lon){
   return best;
 }
 function flyOn(){
-  FLY.on = true; FLY.t0 = null; FLY.home = null; FLY.maxAlt = null; FLY.base = null; FLY.peak = null;
+  FLY.on = true; map.doubleClickZoom.disable(); FLY.t0 = null; FLY.home = null; FLY.maxAlt = null; FLY.base = null; FLY.peak = null;
   document.body.classList.add('flying'); $('fly').hidden = false; $('flybar').hidden = false;
   $('flybtn').classList.add('on'); $('flybtn').setAttribute('aria-pressed', 'true');
   flyAirports().then(() => flyDraw());
@@ -2842,7 +2842,7 @@ function flyOn(){
   flyDraw();
 }
 function flyOff(){
-  FLY.on = false; document.body.classList.remove('flying'); $('fly').hidden = true; $('flybar').hidden = true; $('flynear').hidden = true;
+  FLY.on = false; map.doubleClickZoom.enable(); document.body.classList.remove('flying'); $('fly').hidden = true; $('flybar').hidden = true; $('flynear').hidden = true;
   $('flybtn').classList.remove('on'); $('flybtn').setAttribute('aria-pressed', 'false');
   if (FLY.line) { map.removeLayer(FLY.line); FLY.line = null; } if (FLY.mk) { map.removeLayer(FLY.mk); FLY.mk = null; }
 }
@@ -2901,7 +2901,15 @@ function flyDraw(){
     if (!FLY.mk) FLY.mk = L.marker([d.la, d.lo], {icon:L.divIcon({className:'', html:'<div class="fdest"></div>', iconSize:[14, 14], iconAnchor:[7, 7]}), interactive:false}).addTo(map); else FLY.mk.setLatLng([d.la, d.lo]);
   } else { if (FLY.line) { map.removeLayer(FLY.line); FLY.line = null; } if (FLY.mk) { map.removeLayer(FLY.mk); FLY.mk = null; } }
 }
-setInterval(() => { if (FLY.on) flyDraw(); }, 5000);   // l'ora e il tempo di volo anche senza nuove posizioni
+setInterval(() => { if (FLY.on) flyDraw(); }, 5000);
+/* in volo: un tocco sulla carta (non sulle icone) → metà superiore ingrandisce, metà inferiore rimpicciolisce */
+map.on('click', e => {
+  if (!FLY.on) return;
+  for (const m of marks.values()) if (m.v && map.latLngToContainerPoint(m.mk.getLatLng()).distanceTo(e.containerPoint) < 32) return;   // tocco su un velivolo: lo seleziona, niente zoom
+  const h = map.getSize().y, z = map.getZoom();
+  const nz = e.containerPoint.y < h / 2 ? Math.min(map.getMaxZoom(), z + 1) : Math.max(map.getMinZoom(), z - 1);
+  if (follow && me) map.setView(me, nz, {animate:true}); else map.setZoom(nz, {animate:true});
+});   // l'ora e il tempo di volo anche senza nuove posizioni
 const apName = a => a.n.replace(/ (International Airport|Airport|Airfield|Air Base|Aerodrome|Airstrip)$/i, '');
 /* elenco veloce degli aeroporti più vicini, con frequenza e quota d'arrivo: tocca per sceglierlo come destinazione */
 function flyNear(){
