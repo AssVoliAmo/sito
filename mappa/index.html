@@ -245,6 +245,40 @@ table.w th:first-child,table.w td:first-child{text-align:left}
 .lw.a{background:#1e7a34}.lw.b{background:#6fae3c}.lw.c{background:#8f969c}
 .lw.af{width:18px;height:6px;background:#0a3a8c}
 .lwpop b{font-size:15px}.lwpop{font:500 13px Barlow,system-ui,sans-serif;line-height:1.35}
+/* ---------- MODALITÀ VOLO: strumenti sul telefono ---------- */
+#flybtn{position:fixed;z-index:1002;top:calc(max(10px,env(safe-area-inset-top)) + 108px);right:10px;width:44px;height:44px;border-radius:50%;border:0;background:var(--panel);color:var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.2);cursor:pointer;display:grid;place-items:center;padding:0;font:700 12px "Barlow Condensed",sans-serif;letter-spacing:.3px}
+#flybtn.on{background:#1f9d3a;color:#fff}
+body.flying .top,body.flying #dock,body.flying #findbtn,body.flying #find{display:none !important}
+body.flying #tcas{top:calc(max(6px,env(safe-area-inset-top)) + 236px)}
+#fly{position:fixed;z-index:1003;top:max(6px,env(safe-area-inset-top));left:6px;right:58px;display:grid;grid-template-columns:1fr 1fr;gap:4px;pointer-events:none}
+#fly .c{background:rgba(255,255,255,.62);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);border-radius:8px;padding:2px 6px 3px;text-align:center;color:#000;min-height:70px;display:flex;flex-direction:column;justify-content:center;pointer-events:auto}
+#fly .v{font:700 44px/1 "Barlow Condensed",sans-serif;letter-spacing:-.5px;white-space:nowrap;-webkit-text-stroke:.4px #fff;text-shadow:0 0 3px #fff,0 0 2px #fff}
+#fly .v small{font-size:17px;font-weight:600;margin-left:2px}
+#fly .l{font:600 14px/1.1 "Barlow Condensed",sans-serif;color:#111;text-shadow:0 0 3px #fff}
+#fly .c.ok{background:rgba(120,230,110,.72)} #fly .c.bad{background:rgba(245,150,40,.8)} #fly .c.up{background:rgba(120,230,110,.72)} #fly .c.down{background:rgba(120,180,255,.6)}
+#flybar{position:fixed;z-index:1003;left:0;right:0;bottom:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;background:rgba(120,230,110,.92);color:#000;box-shadow:0 -2px 10px rgba(0,0,0,.2)}
+#flybar.bad{background:rgba(245,150,40,.95)} #flybar.none{background:rgba(255,255,255,.95)}
+#flybar .dest{flex:1;min-width:0;border:0;background:none;text-align:left;padding:0;color:inherit;cursor:pointer;display:flex;align-items:center;gap:8px}
+#flybar .arr{width:46px;height:46px;flex:none;border:3px solid #000;border-radius:50%;display:grid;place-items:center;font:700 28px/1 sans-serif;transition:transform .4s}
+#flybar .big{font:700 40px/1 "Barlow Condensed",sans-serif;white-space:nowrap} #flybar .big small{font-size:17px;font-weight:600}
+#flybar .nm{display:block;font:600 14px/1.15 "Barlow Condensed",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#flybar .pg{flex:none;border:0;background:none;font:700 34px/1 "Barlow Condensed",sans-serif;color:#000;padding:0 4px;cursor:pointer}
+#flybar .pg small{display:block;font-size:13px;font-weight:600}
+#flydlg{position:fixed;z-index:1010;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center}
+#flydlg[hidden]{display:none}
+#flydlg .box{background:var(--bg);color:var(--ink);width:100%;max-width:520px;max-height:85vh;overflow:auto;border-radius:14px 14px 0 0;padding:12px 12px calc(12px + env(safe-area-inset-bottom))}
+#flydlg h2{margin:0 0 8px;font:700 20px "Barlow Condensed",sans-serif;display:flex;justify-content:space-between;align-items:center}
+#flydlg input[type=search]{width:100%;box-sizing:border-box;font:500 17px Barlow,sans-serif;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+#flydlg .opts{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0;font:500 15px Barlow,sans-serif}
+#flydlg .opts label{display:flex;align-items:center;gap:6px}
+#flydlg .opts input{width:70px;font:600 16px Barlow,sans-serif;padding:5px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+#flydlg ul{list-style:none;margin:0;padding:0}
+#flydlg li button{width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);padding:9px 4px;font:500 15px Barlow,sans-serif;cursor:pointer;display:flex;gap:8px;align-items:baseline}
+#flydlg li button b{font-family:"Barlow Condensed",sans-serif;font-size:17px;min-width:44px}
+#flydlg li button .d{margin-left:auto;white-space:nowrap;color:var(--mute);font-size:14px}
+#flydlg li button.sel{background:rgba(31,157,58,.12)}
+#flydlg .nota{font:400 12px/1.35 Barlow,sans-serif;color:var(--mute);margin:10px 0 0}
+.fdest{width:14px;height:14px;border-radius:50%;background:#d6008f;border:2px solid #fff;box-shadow:0 0 0 1px #d6008f}
 </style>
 </head>
 <body>
@@ -303,9 +337,32 @@ table.w th:first-child,table.w td:first-child{text-align:left}
   <div id="findres"></div>
 </div>
 <button id="locme" type="button" aria-label="Localizzami" aria-pressed="false" title="Localizzami: la carta ti segue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm8.94 3A8.99 8.99 0 0 0 13 3.06V1h-2v2.06A8.99 8.99 0 0 0 3.06 11H1v2h2.06A8.99 8.99 0 0 0 11 20.94V23h2v-2.06A8.99 8.99 0 0 0 20.94 13H23v-2h-2.06zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg></button>
+<button id="flybtn" type="button" aria-label="Modalità volo" aria-pressed="false" title="Modalità volo: strumenti e destinazione">VOLO</button>
+<div id="fly" hidden aria-live="off"></div>
+<div id="flybar" hidden>
+  <button class="dest" id="flydest" type="button" aria-label="Scegli la destinazione">
+    <span class="arr" id="flyarr">↑</span>
+    <span style="min-width:0"><span class="big" id="flydist">–</span><span class="nm" id="flyname">Tocca per scegliere l'aeroporto</span></span>
+    <span style="min-width:0;text-align:center"><span class="big" id="flyreq">–</span><span class="nm">quota necessaria</span></span>
+  </button>
+  <button class="pg" id="flypg" type="button" aria-label="Cambia pagina">1/2<small>Pagina</small></button>
+</div>
+<div id="flydlg" hidden role="dialog" aria-modal="true" aria-labelledby="flydlg-t">
+  <div class="box">
+    <h2 id="flydlg-t">Destinazione <button class="x" id="flydlgx" type="button" aria-label="Chiudi">×</button></h2>
+    <input id="flyq" type="search" placeholder="Cerca aeroporto: nome o sigla (es. LSZL, Locarno)" autocomplete="off" enterkeyhint="search">
+    <div class="opts">
+      <label>Efficienza <input id="flyld" type="number" min="3" max="70" step="0.5" inputmode="decimal"></label>
+      <label>Margine <input id="flymg" type="number" min="0" max="1000" step="50" inputmode="numeric"> m</label>
+      <label><input id="flyauto" type="checkbox" style="width:auto"> sempre il più vicino</label>
+    </div>
+    <ul id="flylist"></ul>
+    <p class="nota">Dati aeroporti: OurAirports (liberi, possono contenere errori: frequenze e quote vanno sempre verificate sul VFR Manual). La quota viene dal GPS del telefono, non da un altimetro barometrico. Calcolo dell'arrivo senza vento. Solo come aiuto: non sostituisce gli strumenti di bordo.</p>
+  </div>
+</div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v15.8</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v16.0</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -321,7 +378,7 @@ table.w th:first-child,table.w td:first-child{text-align:left}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '15.7';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '16.0';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -2036,6 +2093,7 @@ function locOn(){
     const ms = myState(), el = meMarker.getElement()?.querySelector('.mealt');
     if (el) el.textContent = ms && ms.alt != null ? fmtAlt(ms.alt) + (Math.abs(ms.vz) >= 0.5 ? (ms.vz > 0 ? ' ▲' : ' ▼') + Math.abs(ms.vz).toFixed(1) : '') : '';
     checkTraffic();
+    flyFix(p);
     const acc = Math.min(2000, p.coords.accuracy || 0);
     if (!meAcc) meAcc = L.circle(me, {radius:acc, color:'#0a6ed1', weight:1, fillColor:'#0a6ed1', fillOpacity:.1, interactive:false}).addTo(map);
     else meAcc.setLatLng(me).setRadius(acc);
@@ -2050,6 +2108,7 @@ function locOff(){
   follow = false;
   if (watchId != null) navigator.geolocation.clearWatch(watchId); watchId = null;
   if (meMarker) { map.removeLayer(meMarker); meMarker = null; } if (meAcc) { map.removeLayer(meAcc); meAcc = null; }
+  if (FLY.on) flyOff();
   me = null; myHist = []; keepAwake(false); alerts.clear(); $('tcas').hidden = true; render();
   $('locme').classList.remove('on', 'wait'); $('locme').setAttribute('aria-pressed', 'false');
 }
@@ -2696,6 +2755,129 @@ restart();
 streamOpen();
 loadDDB().then(checkHistory).then(() => { const q0 = new URLSearchParams(location.search).get('q'); if (q0) setTimeout(() => openQuery(q0), 1500); });
 setInterval(checkHistory, 5 * 60 * 1000);
+/* ---------- MODALITÀ VOLO (v16.0): strumenti grandi sul telefono, aeroporto di destinazione, quota d'arrivo ----------
+   Usa il GPS del telefono (Localizzami). Pagina 1 come lo strumento di volo: quota ft, velocità al suolo, quota GPS,
+   arrivo sulla destinazione, quota sul terreno (AGL), guadagno in termica. Pagina 2: vario, rotta, tempo di volo, ecc. */
+const FLY = {on:false, page:0, aps:null, dest:null, ld:8, mg:0, auto:false, line:null, mk:null,
+  t0:null, home:null, maxAlt:null, base:null, peak:null, agl:null, aglAt:0, last:null};
+try { const s = JSON.parse(localStorage.getItem('voliamo-volo') || '{}'); if (s.ld) FLY.ld = s.ld; if (s.mg != null) FLY.mg = s.mg; FLY.auto = !!s.auto; FLY.destId = s.dest || null; } catch (e) {}
+const flySave = () => { try { localStorage.setItem('voliamo-volo', JSON.stringify({ld:FLY.ld, mg:FLY.mg, auto:FLY.auto, dest:FLY.dest && FLY.dest.id})); } catch (e) {} };
+const distM = (a, b, c, d) => { const R = 6371000, r = Math.PI / 180, x = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
+const brgDeg = (a, b, c, d) => { const r = Math.PI / 180, y = Math.sin((d - b) * r) * Math.cos(c * r), x = Math.cos(a * r) * Math.sin(c * r) - Math.sin(a * r) * Math.cos(c * r) * Math.cos((d - b) * r); return (Math.atan2(y, x) / r + 360) % 360; };
+async function flyAirports(){
+  if (FLY.aps) return FLY.aps;
+  try { FLY.aps = await (await fetch('aeroporti.json')).json(); } catch (e) { FLY.aps = []; }
+  if (FLY.destId && !FLY.dest) FLY.dest = FLY.aps.find(a => a.id === FLY.destId) || null;
+  return FLY.aps;
+}
+function flyNearest(lat, lon){
+  let best = null, bd = 1e12;
+  for (const a of FLY.aps || []) { const d = distM(lat, lon, a.la, a.lo); if (d < bd) { bd = d; best = a; } }
+  return best;
+}
+function flyOn(){
+  FLY.on = true; FLY.t0 = null; FLY.home = null; FLY.maxAlt = null; FLY.base = null; FLY.peak = null;
+  document.body.classList.add('flying'); $('fly').hidden = false; $('flybar').hidden = false;
+  $('flybtn').classList.add('on'); $('flybtn').setAttribute('aria-pressed', 'true');
+  flyAirports().then(() => flyDraw());
+  if (!follow) locOn();
+  flyDraw();
+}
+function flyOff(){
+  FLY.on = false; document.body.classList.remove('flying'); $('fly').hidden = true; $('flybar').hidden = true;
+  $('flybtn').classList.remove('on'); $('flybtn').setAttribute('aria-pressed', 'false');
+  if (FLY.line) { map.removeLayer(FLY.line); FLY.line = null; } if (FLY.mk) { map.removeLayer(FLY.mk); FLY.mk = null; }
+}
+$('flybtn').addEventListener('click', () => FLY.on ? flyOff() : flyOn());
+/* ogni posizione GPS (chiamata da Localizzami) */
+function flyFix(p){
+  if (!FLY.on) return;
+  const ms = myState(); if (!ms) return;
+  const c = p.coords, alt = ms.alt, spd = c.speed != null && c.speed >= 0 ? c.speed : Math.hypot(ms.vx, ms.vy);
+  if (!FLY.home) FLY.home = {la:ms.lat, lo:ms.lon};
+  if (FLY.t0 == null && spd > 4.5) FLY.t0 = Date.now();          // decollo: oltre ~16 km/h
+  if (alt != null) {
+    if (FLY.maxAlt == null || alt > FLY.maxAlt) FLY.maxAlt = alt;
+    // guadagno in termica: dalla quota più bassa dopo l'ultima discesa (≥ 50 m dal punto più alto)
+    if (FLY.base == null) { FLY.base = alt; FLY.peak = alt; }
+    if (alt > FLY.peak) FLY.peak = alt;
+    if (alt < FLY.peak - 50) { FLY.base = alt; FLY.peak = alt; }
+    if (alt < FLY.base) FLY.base = alt;
+    if (Date.now() - FLY.aglAt > 3000) { FLY.aglAt = Date.now(); elevAt(ms.lat, ms.lon, 12).then(h => { if (h != null && isFinite(h)) { FLY.agl = alt - h; flyDraw(); } }).catch(() => {}); }
+  }
+  FLY.last = {lat:ms.lat, lon:ms.lon, alt, spd, vz:ms.vz, trk:c.heading != null && isFinite(c.heading) && spd > 1 ? c.heading : (Math.hypot(ms.vx, ms.vy) > 1 ? (Math.atan2(ms.vx, ms.vy) * 180 / Math.PI + 360) % 360 : null)};
+  if (FLY.auto && FLY.aps) FLY.dest = flyNearest(ms.lat, ms.lon);
+  flyDraw();
+}
+const cell = (v, u, l, cls = '') => `<div class="c ${cls}"><div class="v">${v}${u ? `<small>${u}</small>` : ''}</div><div class="l">${l}</div></div>`;
+const r0 = x => x == null || !isFinite(x) ? '–' : String(Math.round(x));
+function flyDraw(){
+  if (!FLY.on) return;
+  const s = FLY.last || {}, d = FLY.dest;
+  let dist = null, req = null, arr = null, brg = null;
+  if (d && s.lat != null) {
+    dist = distM(s.lat, s.lon, d.la, d.lo); brg = brgDeg(s.lat, s.lon, d.la, d.lo);
+    req = (d.e || 0) + FLY.mg + dist / FLY.ld;
+    if (s.alt != null) arr = s.alt - req;
+  }
+  const gain = s.alt != null && FLY.base != null ? s.alt - FLY.base : null;
+  const ft = (s.alt != null ? Math.round(s.alt * 3.28084 / 10) * 10 : null);
+  const tv = FLY.t0 ? Math.floor((Date.now() - FLY.t0) / 1000) : null;
+  const pages = [
+    [cell(ft == null ? '–' : ft, 'ft', 'Altitudine in ft'), cell(s.spd != null ? Math.round(s.spd * 3.6) : '–', 'km/h', 'Vel. suolo'),
+     cell(r0(s.alt), 'm', 'Alt. GPS'), cell(arr == null ? '–' : (arr > 0 ? '+' : '') + Math.round(arr), 'm', d ? 'Arrivo ' + d.id : 'Arrivo', arr == null ? '' : arr >= 0 ? 'ok' : 'bad'),
+     cell(r0(FLY.agl), 'm', 'AGL'), cell(gain == null ? '–' : Math.round(gain), 'm', 'Guadagno altimetrico')],
+    [cell(s.vz != null ? (s.vz > 0 ? '+' : '') + s.vz.toFixed(1) : '–', 'm/s', 'Vario', s.vz > 0.3 ? 'up' : s.vz < -1.5 ? 'down' : ''), cell(s.trk != null ? String(Math.round(s.trk)).padStart(3, '0') : '–', '°', 'Rotta'),
+     cell(tv == null ? '–' : `${Math.floor(tv / 3600)}:${String(Math.floor(tv / 60) % 60).padStart(2, '0')}`, '', 'Tempo di volo'), cell(FLY.home && s.lat != null ? (distM(FLY.home.la, FLY.home.lo, s.lat, s.lon) / 1000).toFixed(1) : '–', 'km', 'Dal decollo'),
+     cell(r0(FLY.maxAlt), 'm', 'Quota max'), cell(new Date().toLocaleTimeString('it-CH', {hour:'2-digit', minute:'2-digit'}), '', 'Ora')]
+  ];
+  $('fly').innerHTML = pages[FLY.page].join('');
+  const bar = $('flybar');
+  bar.classList.toggle('none', !d); bar.classList.toggle('bad', arr != null && arr < 0);
+  $('flydist').innerHTML = dist == null ? '–' : (dist < 10000 ? (dist / 1000).toFixed(1) : Math.round(dist / 1000)) + '<small>km</small>';
+  $('flyreq').innerHTML = req == null ? '–' : Math.round(req) + '<small>m</small>';
+  $('flyname').textContent = d ? `${d.id} ${d.n.replace(/ (Airport|Airfield|Air Base|Aerodrome)$/i, '')}${d.f ? ' · ' + d.f : ''}` : 'Tocca per scegliere l\'aeroporto';
+  // freccia verso la destinazione (rispetto alla rotta, se la conosciamo; altrimenti rispetto al nord)
+  const rel = brg == null ? 0 : (s.trk != null ? brg - s.trk : brg);
+  $('flyarr').style.transform = `rotate(${rel}deg)`;
+  $('flypg').innerHTML = `${FLY.page + 1}/2<small>Pagina</small>`;
+  // linea sulla carta
+  if (d && s.lat != null) {
+    const ll = [[s.lat, s.lon], [d.la, d.lo]];
+    if (!FLY.line) FLY.line = L.polyline(ll, {color:'#d6008f', weight:3, dashArray:'8 7', interactive:false}).addTo(map); else FLY.line.setLatLngs(ll);
+    if (!FLY.mk) FLY.mk = L.marker([d.la, d.lo], {icon:L.divIcon({className:'', html:'<div class="fdest"></div>', iconSize:[14, 14], iconAnchor:[7, 7]}), interactive:false}).addTo(map); else FLY.mk.setLatLng([d.la, d.lo]);
+  } else { if (FLY.line) { map.removeLayer(FLY.line); FLY.line = null; } if (FLY.mk) { map.removeLayer(FLY.mk); FLY.mk = null; } }
+}
+setInterval(() => { if (FLY.on) flyDraw(); }, 5000);   // l'ora e il tempo di volo anche senza nuove posizioni
+$('flypg').addEventListener('click', () => { FLY.page = (FLY.page + 1) % 2; flyDraw(); });
+$('fly').addEventListener('click', () => { FLY.page = (FLY.page + 1) % 2; flyDraw(); });
+/* scelta della destinazione */
+function flyList(){
+  const q = $('flyq').value.trim().toLowerCase(), s = FLY.last || (me ? {lat:me.lat, lon:me.lng} : null), c = map.getCenter();
+  const la = s ? s.lat : c.lat, lo = s ? s.lon : c.lng;
+  let arr = (FLY.aps || []).map(a => [distM(la, lo, a.la, a.lo), a]);
+  if (q) arr = arr.filter(([, a]) => (a.id + ' ' + a.n).toLowerCase().includes(q));
+  arr.sort((x, y) => x[0] - y[0]);
+  $('flylist').innerHTML = arr.slice(0, 40).map(([dd, a]) => `<li><button type="button" data-id="${a.id}" class="${FLY.dest && FLY.dest.id === a.id ? 'sel' : ''}"><b>${a.id}</b><span>${a.n}${a.e != null ? ` · ${a.e} m` : ''}${a.f ? ` · ${a.f}` : ''}${a.r && a.r.length ? ` · pista ${a.r.join(', ')}` : ''}</span><span class="d">${(dd / 1000).toFixed(dd < 10000 ? 1 : 0)} km</span></button></li>`).join('') || '<li style="padding:10px 4px">Nessun aeroporto trovato</li>';
+}
+async function flyDlg(){
+  await flyAirports();
+  $('flyld').value = FLY.ld; $('flymg').value = FLY.mg; $('flyauto').checked = FLY.auto; $('flyq').value = '';
+  $('flydlg').hidden = false; flyList();
+}
+$('flydest').addEventListener('click', flyDlg);
+$('flydlgx').addEventListener('click', () => { $('flydlg').hidden = true; });
+$('flydlg').addEventListener('click', e => { if (e.target.id === 'flydlg') $('flydlg').hidden = true; });
+$('flyq').addEventListener('input', flyList);
+$('flylist').addEventListener('click', e => {
+  const b = e.target.closest('button[data-id]'); if (!b) return;
+  FLY.dest = FLY.aps.find(a => a.id === b.dataset.id) || null; FLY.auto = false; $('flyauto').checked = false;
+  flySave(); $('flydlg').hidden = true; flyDraw();
+});
+$('flyld').addEventListener('change', () => { const v = parseFloat($('flyld').value); if (v >= 3 && v <= 70) FLY.ld = v; flySave(); flyDraw(); });
+$('flymg').addEventListener('change', () => { const v = parseFloat($('flymg').value); if (v >= 0 && v <= 1000) FLY.mg = v; flySave(); flyDraw(); });
+$('flyauto').addEventListener('change', () => { FLY.auto = $('flyauto').checked; if (FLY.auto && FLY.last) FLY.dest = flyNearest(FLY.last.lat, FLY.last.lon); flySave(); flyList(); flyDraw(); });
+
 }
 /* ---------- aggiornamento automatico (iPhone: l'app sulla schermata Home tiene in memoria la versione vecchia) ----------
    Quando si riapre l'app, e poi ogni 10 minuti, si controlla sul sito se c'è una versione nuova (senza usare la cache).
