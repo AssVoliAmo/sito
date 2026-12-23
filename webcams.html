@@ -22,7 +22,9 @@
   .vista { position: relative; aspect-ratio: 16 / 9; background: #f2f0f4; cursor: zoom-in; border: 0; padding: 0; width: 100%; display: block; }
   .vista img, .vista video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
   .vista .msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #888; font-size: 14px; padding: 16px; text-align: center; }
-  .vista.pano { cursor: pointer; background: linear-gradient(135deg, #8c7a92, #b9adbf 60%, #e6e0ea); }
+  .vista.pano { cursor: default; background: #f2f0f4; }
+  .vista.pano iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .cam .apri { color: var(--malva-chiaro); text-decoration: underline; text-underline-offset: 3px; }
   .vista.pano .msg { color: #fff; font: 300 24px var(--font); flex-direction: column; gap: 6px; }
   .vista.pano .msg small { font-size: 14px; color: #fff; }
 
@@ -77,9 +79,11 @@
     WEBCAM.map((c, i) =>
       '<article class="cam" data-zona="' + esc(c.zona) + '">' +
         '<div class="capo"><h3>' + esc(c.nome) + (c.dir ? ' <span class="dir">· ' + esc(c.dir) + '</span>' : '') + '</h3>' +
-        '<span class="agg" id="agg' + i + '">' + (c.tipo === 'panorama' ? '360°' : c.tipo === 'video' ? 'Video in diretta' : '') + '</span></div>' +
         (c.tipo === 'panorama'
-          ? '<button class="vista pano" data-i="' + i + '"><span class="msg">Apri il panorama<small>' + esc(c.nome) + '</small></span></button>'
+          ? '<a class="agg apri" href="' + esc(c.src) + '" target="_blank" rel="noopener">Apri a schermo intero ↗</a></div>'
+          : '<span class="agg" id="agg' + i + '">' + (c.tipo === 'video' ? 'Video in diretta' : '') + '</span></div>') +
+        (c.tipo === 'panorama'
+          ? '<div class="vista pano"><iframe src="' + esc(c.src) + '" title="Panorama 360° ' + esc(c.nome) + '" loading="lazy" allow="fullscreen" allowfullscreen></iframe></div>'
           : '<button class="vista" data-i="' + i + '" aria-label="Ingrandisci ' + esc(c.nome) + '"><span class="msg" id="msg' + i + '">Caricamento…</span></button>') +
       '</article>'
     ).join('') + '</div>';
@@ -192,7 +196,7 @@
     const v = corpo.querySelector('video'); if (v && v._hls) v._hls.destroy();
     corpo.innerHTML = ''; lente.hidden = true; document.body.style.overflow = '';
   }
-  $('elenco').addEventListener('click', e => { const b = e.target.closest('.vista'); if (b) apri(+b.dataset.i); });
+  $('elenco').addEventListener('click', e => { const b = e.target.closest('button.vista'); if (b) apri(+b.dataset.i); });
   $('chiudi').addEventListener('click', chiudi);
   lente.addEventListener('click', e => { if (e.target === lente || e.target === corpo) chiudi(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !lente.hidden) chiudi(); });
