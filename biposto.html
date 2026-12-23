@@ -7,15 +7,17 @@
 <meta name="description" content="Volo in parapendio biposto in Ticino: come funziona, durata, condizioni, cosa portare, costi e consigli.">
 <link rel="stylesheet" href="style.css">
 <style>
-  .blocco { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 20px 56px; align-items: start; margin-bottom: 56px; }
+  .blocco { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 20px 56px; align-items: start; margin-bottom: 64px; }
   .blocco > img { width: 100%; aspect-ratio: 229 / 307; object-fit: cover; display: block; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
-  .testo { font-size: 15px; line-height: 1.45; }
-  .testo p { margin: 0 0 1em; max-width: none; }
-  .testo h2 { font-size: 20px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; margin: 0 0 14px; }
-  .testo h2 + p, .testo ul { margin-top: 0; }
-  .testo section + section { margin-top: 40px; }
-  .testo ul { list-style: none; padding: 0; margin: 0 0 1em; }
+  /* spaziature come sul vecchio sito: interlinea stretta, una riga vuota dopo i titoli, due tra le sezioni */
+  .testo { font-size: 15px; line-height: 1.2; max-width: 780px; }
+  .testo p { margin: 0 0 1.2em; max-width: none; }
+  .testo h2 { font-size: 20px; font-weight: 700; line-height: 1.2; text-decoration: underline; text-underline-offset: 3px; margin: 0 0 0.9em; }
+  .testo section + section { margin-top: 2.4em; }
+  .testo ul { list-style: none; padding: 0; margin: 0 0 1.2em; }
+  .testo li { margin: 0; }
   .testo ul li::before { content: "- "; }
+  .testo section > :last-child { margin-bottom: 0; }
   .testo u { text-underline-offset: 3px; }
   .chi { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 20px 56px; align-items: start; }
   .chi > img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
