@@ -157,6 +157,9 @@
   const $ = id => document.getElementById(id);
   $('citazione').textContent = CITAZIONE;
 
+  // ordine casuale, diverso a ogni visita
+  for (let k = FOTO.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [FOTO[k], FOTO[j]] = [FOTO[j], FOTO[k]]; }
+
   let i = 0, attiva = $('f1'), altra = $('f2');
   const pre = new Set();
   const precarica = k => { const f = FOTO[(k + FOTO.length) % FOTO.length][0]; if (!pre.has(f)) { pre.add(f); new Image().src = f; } };
