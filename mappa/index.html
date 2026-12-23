@@ -275,7 +275,9 @@ body.flying #dock{bottom:var(--flybar,0px);border-radius:0 !important;padding-bo
 #flynear button:last-child{border-bottom:0}
 #flynear button.sel{background:rgba(31,157,58,.14)}
 #flynear .id{font:700 20px/1 "Barlow Condensed",sans-serif}
-#flynear .nm{font:500 14px/1.15 Barlow,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#flynear .nm{font:600 15px/1.15 Barlow,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#flynear .nm small{display:block;font:600 14px/1.2 'Barlow Condensed',sans-serif;color:#333;margin-top:2px;white-space:normal}
+#flynear .id{font-size:18px !important}
 #flynear .fq{font:700 22px/1 "Barlow Condensed",sans-serif;white-space:nowrap}
 #flynear .fq small{display:block;font-size:12px;font-weight:600;color:#444}
 #flynear .ds{font:600 16px/1.1 "Barlow Condensed",sans-serif;text-align:right;white-space:nowrap}
@@ -430,7 +432,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v19.8</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v19.9</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -446,7 +448,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '19.8';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '19.9';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -3167,7 +3169,9 @@ function flyNear(){
   const arr = FLY.aps.map(a => [distM(s.lat, s.lon, a.la, a.lo), a]).sort((x, y) => x[0] - y[0]).slice(0, 8);
   $('flynear').innerHTML = arr.map(([dd, a]) => {
     const g = glideTo(s.lat, s.lon, a.la, a.lo), fq = (a.f || '').split(' '), arrv = s.alt != null && g ? s.alt - ((a.e || 0) + FLY.mg + dd * g.lpm) : null;
-    return `<button type="button" data-id="${a.id}" class="${FLY.dest && FLY.dest.id === a.id ? 'sel' : ''}"><span class="id">${a.id}</span><span class="nm">${apName(a)}</span>`
+    const pista = (a.rr && a.rr.length ? a.rr.map(([id, , , h]) => h != null ? `${id} (${String(Math.round(h) % 360).padStart(3, '0')}°)` : id) : (a.r || []).map(r => r.split(' ')[0])).slice(0, 2).join(' · ');
+    const sub = [a.e != null ? a.e + ' m s.l.m.' : '', pista ? 'pista ' + pista : ''].filter(Boolean).join(' · ');
+    return `<button type="button" data-id="${a.id}" class="${FLY.dest && FLY.dest.id === a.id ? 'sel' : ''}"><span class="id">${/^[A-Z]{4}$/.test(a.id) ? a.id : '<small style="font-size:11px;color:#666">avio</small>'}</span><span class="nm">${esc(apName(a))}${sub ? `<small>${esc(sub)}</small>` : ''}</span>`
       + `<span class="fq">${fq[0] || '–'}<small>${fq.slice(1).join(' ') || 'nessuna freq.'}</small></span>`
       + `<span class="ds">${(dd / 1000).toFixed(dd < 10000 ? 1 : 0)} km${arrv == null ? '' : `<br><span class="${arrv >= 0 ? 'ok' : 'bad'}">${arrv > 0 ? '+' : ''}${Math.round(arrv)} m</span>`}</span></button>`;
   }).join('') + '<button type="button" class="act" data-act="cerca">🔍 Cerca un altro aeroporto…</button><button type="button" class="act exit" data-act="esci">Esci dalla modalità volo</button>';
