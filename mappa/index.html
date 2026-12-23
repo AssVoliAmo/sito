@@ -430,7 +430,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v19.6</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v19.7</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -446,7 +446,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '19.6';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '19.7';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -3122,11 +3122,22 @@ function flyApLayer(){
       const mil = /Air Base|Militär|militare/i.test(a.n), avio = isAvio(a), lbl = avio ? apName(a).replace(/^(Aviosuperficie|Campo di [Vv]olo|Flugplatz|Altiport|Aérodrome)\s+(d[ie]l?l?[a']?\s*)?/i, '').slice(0, 18) : a.id;
       const m = L.marker([a.la, a.lo], {icon:L.divIcon({className:'', html:`<div class="apmk${mil ? ' mil' : ''}${avio ? ' avio' : ''}"><i></i><b>${esc(lbl)}</b></div>`, iconSize:[90, 18], iconAnchor:[8, 9]}), keyboard:false, zIndexOffset:-500,
         title:`${avio ? '' : a.id + ' '}${apName(a)}${a.e != null ? ' · ' + a.e + ' m' : ''}${a.f ? ' · ' + a.f : ''}${mil ? ' · militare: solo emergenza' : ''}${avio ? ' · aviosuperficie: chiedi prima al gestore' : ''}`});
-      m.on('click', ev => { L.DomEvent.stopPropagation(ev); FLY.dest = a; FLY.auto = false; flySave(); flyApStyle(); flyDraw(); });
+      m.on('click', ev => { L.DomEvent.stopPropagation(ev); FLY.dest = a; FLY.auto = false; flySave(); flyApStyle(); flyDraw(); flyApPop(a, mil, avio); });
       m.addTo(FLY.apL); FLY.apM.set(a.id, m);
     }
   }
   flyApStyle();
+}
+// scheda dell'aeroporto toccato: piste, quota, frequenza
+const SURF = {ASP:'asfalto', ASPH:'asfalto', ASPHALT:'asfalto', CON:'cemento', CONC:'cemento', GRS:'erba', GRASS:'erba', TURF:'erba', GRE:'ghiaia', GRAVEL:'ghiaia', GVL:'ghiaia', 'ASP-GRS':'asfalto/erba', WATER:'acqua'};
+function flyApPop(a, mil, avio){
+  const piste = (a.r || []).map(r => { const [id, ...sf] = r.split(' '); const t = sf.join(' ').toUpperCase(); return `<b>${esc(id)}</b>${t ? ' ' + (SURF[t] || esc(sf.join(' ').toLowerCase())) : ''}`; });
+  const html = `<div style="font:500 14px/1.35 Barlow,sans-serif;min-width:170px"><div style="font:700 16px 'Barlow Condensed',sans-serif">${avio ? '' : esc(a.id) + ' · '}${esc(apName(a))}</div>`
+    + `Piste: ${piste.length ? piste.join(' · ') : 'non indicate'}<br>`
+    + `${a.e != null ? 'Quota ' + a.e + ' m' : ''}${a.f ? ' · <b>' + esc(a.f) + '</b>' : ''}`
+    + `${mil ? '<br><span style="color:#c92a2a">Militare: solo in emergenza</span>' : ''}${avio ? '<br><span style="color:#666">Aviosuperficie: avvisa prima il gestore</span>' : ''}`
+    + `<br><span style="color:#d6008f;font-weight:600">✓ Destinazione scelta</span></div>`;
+  L.popup({closeButton:true, autoClose:true, offset:[0, -6], maxWidth:260}).setLatLng([a.la, a.lo]).setContent(html).openOn(map);
 }
 function flyApStyle(){
   if (!FLY.apM) return; const z = map.getZoom();
