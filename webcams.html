@@ -7,9 +7,6 @@
 <meta name="description" content="Webcam in diretta per il volo libero: Ticino, Gottardo, Svizzera centrale, Vallese, Lombardia e panorami 360°.">
 <link rel="stylesheet" href="style.css">
 <style>
-  .filtri { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 20px; justify-content: center; }
-  .filtri button { min-height: 40px; padding: 0 14px; border: 0; background: transparent; color: #000; font: 400 15px var(--font); cursor: pointer; }
-  .filtri button:hover, .filtri button[aria-pressed="true"] { background: var(--lavanda); }
   .cams { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; margin-top: 40px; }
   @media (max-width: 760px) { .cams { grid-template-columns: minmax(0, 1fr); } }
   .cam[hidden] { display: none; }
@@ -45,9 +42,6 @@
 <section class="intestazione">
   <div class="contenitore">
     <h1>Webcams</h1>
-    <a class="info" href="http://cvlt.ch/siti-di-volo/#46.4904764/8.8367578/13/hotspot/30" target="_blank" rel="noopener">Paragliding info here</a>
-    <p>Da nord a sud delle Alpi. Le immagini si aggiornano da sole; clicca su una webcam per ingrandirla.</p>
-    <div class="filtri" id="filtri"></div>
   </div>
 </section>
 
@@ -74,7 +68,6 @@
   const conT = u => u + (u.includes('?') ? '&' : '?') + 't=' + Date.now();
 
   // ── disegno l'elenco nell'ordine di webcams.js ──
-  const ZONE = [...new Set(WEBCAM.map(c => c.zona))];
   $('elenco').innerHTML = '<div class="cams">' +
     WEBCAM.map((c, i) =>
       '<article class="cam" data-zona="' + esc(c.zona) + '">' +
@@ -87,15 +80,6 @@
           : '<button class="vista" data-i="' + i + '" aria-label="Ingrandisci ' + esc(c.nome) + '"><span class="msg" id="msg' + i + '">Caricamento…</span></button>') +
       '</article>'
     ).join('') + '</div>';
-
-  // ── filtri per zona ──
-  $('filtri').innerHTML = ['Tutte', ...ZONE].map((z, k) =>
-    '<button aria-pressed="' + (k === 0) + '" data-z="' + esc(z) + '">' + esc(z) + '</button>').join('');
-  $('filtri').addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    $('filtri').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
-    document.querySelectorAll('.cam').forEach(s => { s.hidden = b.dataset.z !== 'Tutte' && s.dataset.zona !== b.dataset.z; });
-  });
 
   // ── foto: carico e aggiorno solo quelle visibili ──
   const stato = {};
