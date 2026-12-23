@@ -1,0 +1,1447 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Favonio · venti di valle</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;height:100%;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:#f8fafc;-webkit-font-smoothing:antialiased}
+  #stage{position:absolute;left:0;right:0;top:0;bottom:118px;overflow:hidden}
+  #map{position:absolute;inset:0;background:#fff}
+  .note{position:absolute;left:0;right:0;bottom:0;height:118px;box-sizing:border-box;padding:48px 18px 12px;background:#f8fafc;
+    font-size:12px;line-height:1.5;color:#475569;text-align:center}
+  .note b{color:#0f172a}
+  .leaflet-container{font-family:inherit}
+  .card{position:absolute;z-index:1000;background:rgba(255,255,255,.86);backdrop-filter:blur(12px) saturate(1.4);-webkit-backdrop-filter:blur(12px) saturate(1.4);
+    border:1px solid rgba(255,255,255,.8);border-radius:18px;box-shadow:0 12px 32px rgba(15,23,42,.14),0 1px 3px rgba(15,23,42,.08);color:#0f172a}
+  .leaflet-tile-pane{filter:saturate(.95) brightness(1.02)}
+  .vig{position:absolute;inset:0;pointer-events:none;z-index:600;background:radial-gradient(ellipse at 55% 50%,rgba(248,250,252,0) 62%,rgba(248,250,252,.75) 100%)}
+  .ttl{display:flex;align-items:center;gap:8px}
+  .ttl .dot{width:10px;height:10px;border-radius:50%;background:linear-gradient(135deg,#fb923c,#e11d48);box-shadow:0 0 0 4px rgba(251,146,60,.18)}
+  .leaflet-tooltip{border:0;border-radius:10px;box-shadow:0 8px 24px rgba(15,23,42,.18);font-family:inherit;font-size:12px;padding:7px 10px}
+  .leaflet-control-zoom{border:0!important;border-radius:12px!important;overflow:hidden;box-shadow:0 6px 18px rgba(15,23,42,.14)!important}
+  .leaflet-control-zoom a{width:34px!important;height:34px!important;line-height:34px!important;color:#334155!important}
+  /* Titolo in alto a sinistra */
+  .panel{top:14px;left:14px;padding:10px 14px;font-size:13px}
+  .panel h1{margin:0;white-space:nowrap;font-size:15px;font-weight:800;letter-spacing:-.2px}
+  /* Pannello profilo verticale */
+  .prof{top:12px;left:12px;width:400px;max-width:calc(100% - 24px);padding:12px 14px 10px;box-sizing:border-box;display:none}
+  .prof.open{display:block}
+  .prof-h{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  .prof h2{font-size:16px;margin:0;font-weight:800}
+  .prof .sub{font-size:11px;color:#7b8794;margin-top:2px}
+  .x{border:0;background:#eef0f3;border-radius:999px;width:28px;height:28px;font-size:14px;cursor:pointer;color:#3e4c59;flex:none}
+  .scale{display:flex;gap:3px;margin:8px 0 6px;flex-wrap:wrap}
+  .scale span{font-size:10px;font-weight:700;color:#fff;padding:2px 6px;border-radius:5px}
+  #pcan{width:100%;height:240px;display:block}
+  .pfoot{font-size:10px;color:#9aa5b1;margin-top:4px}
+  .warr{position:relative;width:0;height:0}
+  .warr svg{position:absolute;left:0;top:0;overflow:visible}
+  .zhint{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:1200;background:rgba(31,41,51,.82);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;pointer-events:none;opacity:0;transition:opacity .25s}
+  .warr .mv{animation:nudge 1.8s ease-in-out infinite}
+  @keyframes nudge{0%,100%{transform:translateX(-2px)}50%{transform:translateX(3px)}}
+  .obs{position:relative;width:0;height:0}.obs svg{position:absolute;left:0;top:0;overflow:visible;filter:drop-shadow(0 1px 2px rgba(15,23,42,.55));transition:transform .15s}
+  .obsHit:hover .obs svg{transform:scale(1.3)}
+  .dark .vig{opacity:.25}
+  .bm-shade{mix-blend-mode:multiply}
+  .bm-photo{filter:saturate(1.12) contrast(1.06) brightness(1.03)}
+  .bm-terrain{filter:saturate(1.15) contrast(1.04)}
+  .hleg{display:flex;align-items:center;gap:6px;justify-content:center;margin-top:6px;font-size:11px;color:#475569}
+  .hleg i{display:block;width:260px;height:9px;border-radius:5px;background:linear-gradient(90deg,#a5d8ff 0%,#4dabf7 12%,#38d9a9 24%,#94d82d 36%,#ffd43b 48%,#ff922b 60%,#f03e3e 72%,#c2255c 84%,#7048e8 100%)}
+  .high .hleg{display:flex}
+  /* legenda raffiche (scala a 5 gradini, come le app di volo libero) */
+  .gleg{display:flex;align-items:center;gap:4px;justify-content:center;margin-top:5px;font-size:11px;color:#64748b;flex-wrap:wrap}
+  .gleg span{display:inline-flex;align-items:center;gap:3px;margin-right:5px}
+  .gleg i{display:inline-block;width:14px;height:8px;border-radius:3px;border:1px solid rgba(15,23,42,.25)}
+  .gleg.off{display:none}
+  .hover{position:absolute;z-index:1150;pointer-events:none;background:rgba(15,23,42,.85);color:#fff;font-size:12px;padding:4px 8px;border-radius:8px;white-space:nowrap;display:none;transform:translate(12px,-28px)}
+  .obsHit{background:transparent;border:0}
+  .obs b{position:absolute;left:9px;top:-7px;font:800 10px Inter,sans-serif;color:#0f172a;background:rgba(255,255,255,.85);border-radius:4px;padding:0 3px;white-space:nowrap}
+  .pop{font:12px Inter,sans-serif;line-height:1.45}.pop table{margin:4px 0;border-collapse:collapse}.pop td{padding:1px 8px 1px 0}.pop small{color:#64748b}
+  .leaflet-popup-content-wrapper{border-radius:12px}
+  .pin{width:14px;height:14px;border-radius:50%;background:#1f2933;border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.35);transform:translate(-50%,-50%)}
+  /* Barra temporale */
+  .bar{left:50%;bottom:30px;transform:translateX(-50%);width:min(940px,calc(100% - 28px));padding:10px 16px 6px;box-sizing:border-box;border-radius:20px}
+  .chips{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap}
+  .chip{border:0;border-radius:999px;padding:7px 12px;font:600 13px Inter,sans-serif;background:#f1f5f9;color:#475569;cursor:pointer;transition:background .15s,color .15s,transform .1s}
+  .chip:hover{background:#e2e8f0}.chip:active{transform:scale(.96)}
+  .chip.on{background:#ffedd5;color:#c2410c}
+  .chip.live.on{background:linear-gradient(135deg,#fb7185,#e11d48);color:#fff;box-shadow:0 3px 10px rgba(225,29,72,.35)}
+  .chip.icon{width:32px;padding:6px 0}
+  .qlab{font-size:11px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.4px;margin-left:6px}
+  .chip.q{padding:6px 10px;font-size:12px}
+  .tlabel{font-size:12px;font-weight:600;color:#3e4c59;font-variant-numeric:tabular-nums;margin-left:4px}
+  .ruler{position:relative;height:40px;margin-top:6px;cursor:pointer;touch-action:none;user-select:none}
+  .ruler .past{position:absolute;left:0;top:6px;height:16px;background:rgba(148,160,175,.12);border-radius:4px}
+  .tick{position:absolute;top:10px;width:1px;background:#b8c0ca}
+  .tick.h6{top:8px;height:11px;background:#9aa5b1}
+  .tick.h1{height:6px;top:12px}
+  .tick.d{top:4px;height:18px;width:2px;background:#52606d}
+  .tlab{position:absolute;top:24px;transform:translateX(-50%);font-size:11px;color:#7b8794;white-space:nowrap}
+  .tlab.d{font-weight:700;color:#1f2933}
+  .cursor{position:absolute;top:0;width:4px;height:24px;margin-left:-2px;background:#e11d48;border-radius:2px;box-shadow:0 0 0 2px rgba(244,63,94,.18)}
+  .livemark{position:absolute;top:4px;width:2px;height:18px;margin-left:-1px;background:#3b82f6;border-radius:1px}
+  .msg{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:1100;background:#fff;padding:12px 16px;border-radius:12px;
+    box-shadow:0 4px 18px rgba(0,0,0,.14);font-size:14px;color:#3e4c59}
+  @media (max-width:560px){
+    .panel h1{font-size:13px;white-space:normal}
+    .prof{top:8px;left:8px;max-width:calc(100% - 16px)} #pcan{height:200px}
+    .tlab:not(.d){display:none}
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+<div id="map"></div>
+<div class="vig"></div>
+
+<div class="card prof" id="prof">
+  <div class="prof-h">
+    <div><h2>Profilo verticale</h2><div class="sub" id="psub">–</div></div>
+    <button class="x" id="pclose" title="Chiudi">✕</button>
+  </div>
+  <div class="scale">
+    <span style="background:#7dd3fc">&lt;10</span><span style="background:#38bdf8">10</span><span style="background:#22c55e">20</span>
+    <span style="background:#eab308">30</span><span style="background:#f97316">45</span><span style="background:#dc2626">60+ km/h</span>
+    <span style="background:#94a3b8">nubi</span><span style="background:#60a5fa">0 °C</span>
+  </div>
+  <canvas id="pcan"></canvas>
+  <div class="pfoot" id="pfoot">Modello: Open-Meteo best match (ICON) · livelli 950–500 hPa</div>
+</div>
+
+<div class="card bar">
+  <div class="chips">
+    <button class="chip icon" id="play" title="Riproduci">▶</button>
+    <button class="chip live on" id="live">Live</button>
+    <button class="chip on" id="vchip" title="Zone tratteggiate: dove è probabile il favonio (clic sulla carta per la spiegazione)">Favonio</button>
+    <button class="chip" id="bchip" title="Cambia la carta di base">Carta</button>
+    <button class="chip on" id="ochip" title="Misure delle stazioni su tutte le Alpi (solo ora Live)">Misure</button>
+    <span class="qlab">Quota</span>
+    <span id="lvls" style="display:contents"></span>
+    <span class="tlabel" id="tlabel">–</span>
+  </div>
+  <div class="ruler" id="ruler">
+    <div class="past" id="past"></div>
+    <div id="ticks"></div>
+    <div class="livemark" id="livemark"></div>
+    <div class="cursor" id="cursor"></div>
+  </div>
+  <div class="gleg" id="gleg"></div>
+</div>
+
+<div class="hover" id="hover"></div>
+<div class="zhint" id="zhint">Tieni premuto Alt e usa la rotellina per zoomare</div>
+<div class="msg" id="msg">Caricamento dati meteo…</div>
+</div>
+
+<div class="note"><b>Attenzione:</b> questo strumento è un aiuto e non sostituisce le previsioni ufficiali. Le probabilità di favonio sono stime.
+Prima di ogni volo consulta il bollettino di MeteoSvizzera e le stazioni in tempo reale, e valuta la situazione sul posto. La decisione di volare resta sempre del pilota.</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function(){
+  /* ===== COPPIE DI PRESSIONE (non disegnate: servono solo a calcolare la spinta del favonio nelle valli) ===== */
+  // Sud–Nord: s = stazione a sud, n = stazione a nord · Ovest–Est (we): s = ovest, n = est
+  var PAIRS = [
+    {s:{n:'Lugano',lat:46.004,lon:8.951,id:'LUG'},     n:{n:'Zürich',lat:47.377,lon:8.540,id:'SMA'},     o:30},
+    {s:{n:'Locarno',lat:46.170,lon:8.795,id:'OTL'},    n:{n:'Altdorf',lat:46.881,lon:8.640,id:'ALT'},    o:62},
+    {s:{n:'Domodossola',lat:46.115,lon:8.292},n:{n:'Interlaken',lat:46.686,lon:7.863,id:'INT'}, o:34},
+    {s:{n:'Aosta',lat:45.737,lon:7.320},      n:{n:'Sion',lat:46.233,lon:7.360,id:'SIO'},       o:30},
+    {s:{n:'Chiavenna',lat:46.321,lon:9.398},  n:{n:'Chur',lat:46.850,lon:9.532,id:'CHU'},       o:30},
+    {s:{n:'Bolzano',lat:46.498,lon:11.354},   n:{n:'Innsbruck',lat:47.269,lon:11.404}, o:30},
+    {we:true, s:{n:'Genève',lat:46.204,lon:6.143,id:'GVE'}, n:{n:'Güttingen',lat:47.602,lon:9.279,id:'GUT'}, o:60},
+    {we:true, s:{n:'Sion',lat:46.233,lon:7.360,id:'SIO'},   n:{n:'Chur',lat:46.850,lon:9.532,id:'CHU'},      o:70},
+    {we:true, s:{n:'Aosta',lat:45.737,lon:7.320},  n:{n:'Bolzano',lat:46.498,lon:11.354},  o:80},
+    // Alpi occidentali (cresta nord–sud: il lato "nord" è quello francese) e Alpi orientali
+    {s:{n:'Torino',lat:45.070,lon:7.690},     n:{n:'Grenoble',lat:45.190,lon:5.720},   o:30},
+    {s:{n:'Udine',lat:46.040,lon:13.230},     n:{n:'Salzburg',lat:47.800,lon:13.000},  o:30}
+  ];
+  // Stazioni per le frecce del vento. side: n = nord delle Alpi, s = sud, i = interno/valico
+  // 11 stazioni scelte lungo i 4 assi principali del favonio (sud -> valico -> nord) + Altopiano
+  //  Sempione: Domodossola -> Meiringen | Gottardo: Lugano -> Gottardo -> Altdorf
+  //  Spluga/S. Bernardino: Chiavenna -> Chur | Brennero: Bolzano -> Brennero -> Innsbruck
+  var ST = [
+    ['Meiringen',46.727,8.187,'n'],['Altdorf',46.887,8.622,'n'],['Chur',46.850,9.532,'n'],['Innsbruck',47.269,11.404,'n'],
+    ['Zürich',47.377,8.540,'n'],
+    ['Gottardo',46.561,8.567,'i'],['Brennero',47.002,11.507,'i'],
+    ['Domodossola',46.115,8.292,'s'],['Lugano',46.004,8.951,'s'],['Chiavenna',46.321,9.398,'s'],['Bolzano',46.498,11.354,'s']
+  ];
+  var G = {lat0:43.5, lon0:4.0, dlat:0.5, dlon:0.8, nlat:12, nlon:17};   // griglia dei modelli: Alpi + Francia sud-orientale + Germania del sud (43.5–49 N, 4–16.8 E)
+  // griglia FITTA sulle Alpi (~28 × 27 km) per il vento in QUOTA (campi lisci): la griglia larga (~55 × 60 km) da sola è troppo grossolana
+  var DG = {lat0:45.5, lon0:6.0, dlat:0.25, dlon:0.35, nlat:10, nlon:22};
+  var CH = 'meteoswiss_icon_seamless';           // MeteoSvizzera ICON-CH1/CH2 (superficie)
+  var PLEV = [950,900,850,800,750,700,650,600,550,500]; // livelli del profilo verticale
+  var API = 'https://api.open-meteo.com/v1/forecast';
+  // Worker Cloudflare "favonio-dati": magazzino comune di previsioni e stazioni (lascia '' per non usarlo)
+  var DATI = 'https://favonio-dati.matthews-pellegrini.workers.dev';
+  // Quote disponibili per vento e frecce
+  var LEVELS=[['10m','Suolo'],['925hPa','~750 m'],['850hPa','~1500 m'],['800hPa','~2000 m'],['700hPa','~3000 m'],['600hPa','~4200 m']];
+
+  /* ===== MAPPA ===== */
+  var ALPS=[[43.7,4.6],[48.9,16.2]];   // Alpi intere + Francia sud-orientale + Germania del sud
+  var map = L.map('map', {minZoom:6, maxZoom:12, zoomSnap:0.25, zoomDelta:0.5, scrollWheelZoom:false,
+    maxBounds:[[42.8,2.8],[49.9,17.8]], maxBoundsViscosity:1});
+  map.fitBounds(ALPS,{paddingTopLeft:[20,20],paddingBottomRight:[20,110]});
+  map.zoomControl.setPosition('topright');
+  (function(){var last=0,acc=0,ht=null,zh=document.getElementById('zhint'),el=map.getContainer();
+    el.addEventListener('wheel',function(e){
+      if(!e.altKey){zh.style.opacity=1;clearTimeout(ht);ht=setTimeout(function(){zh.style.opacity=0;},1200);return;}
+      e.preventDefault();zh.style.opacity=0;acc+=e.deltaY;var now=Date.now();
+      if(now-last<90)return;last=now;
+      var dz=acc<0?0.5:-0.5;acc=0;
+      map.setZoomAround(map.mouseEventToContainerPoint(e),Math.max(map.getMinZoom(),Math.min(map.getMaxZoom(),map.getZoom()+dz)));
+    },{passive:false});
+    document.addEventListener('keyup',function(e){if(e.key==='Alt')e.preventDefault();});
+  })();
+  // Carta nazionale swisstopo (dati liberi OGD, fonte obbligatoria)
+  function stLayer(id,ext,o){o=o||{};o.attribution='Carta © <a href="https://www.swisstopo.admin.ch" target="_blank">swisstopo</a>'+(id.indexOf('bazl')>0?' / UFAC':'');if(o.maxZoom==null)o.maxZoom=18;
+    return L.tileLayer('https://wmts.geo.admin.ch/1.0.0/'+id+'/default/current/3857/{z}/{x}/{y}.'+(ext||'jpeg'),o);}
+  // Carte di base (pulsante "Carta"): un'unica fonte per tutta l'area, così non si vedono "cuciture" tra carte diverse.
+  // Sopra c'è un'ombreggiatura del rilievo fusa con la carta (moltiplica) per dare profondità alle montagne.
+  function esri(path,o){o=o||{};o.maxZoom=18;return L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/'+path+'/MapServer/tile/{z}/{y}/{x}',o);}
+  var BASES=[
+    {n:'foto aerea',dark:true,l:[esri('World_Imagery',{zIndex:1,className:'bm-photo',attribution:'Immagini © Esri, Maxar, Earthstar Geographics'}),
+                                 esri('Elevation/World_Hillshade',{zIndex:2,maxNativeZoom:16,opacity:0.35,className:'bm-shade',attribution:'Rilievo © Esri'})]},
+    {n:'rilievo',l:[esri('World_Terrain_Base',{zIndex:1,maxNativeZoom:13,className:'bm-terrain',attribution:'Rilievo © Esri, USGS, NOAA'}),
+                    esri('Elevation/World_Hillshade',{zIndex:2,maxNativeZoom:16,opacity:0.6,className:'bm-shade'})]}
+  ];
+  var baseIdx=0, dark=false; try{baseIdx=+(localStorage.getItem('fav2_base3')||0)%BASES.length;}catch(e){}
+  function setBase(i){BASES[baseIdx].l.forEach(function(l){map.removeLayer(l);});baseIdx=i;BASES[i].l.forEach(function(l){l.addTo(map);});
+    dark=!!BASES[i].dark; document.body.classList.toggle('dark',dark);
+    var b=document.getElementById('bchip');if(b)b.textContent='Carta: '+BASES[i].n;if(W)updateObs();try{localStorage.setItem('fav2_base3',i);}catch(e){}}
+  setBase(baseIdx);
+  document.getElementById('bchip').onclick=function(){setBase((baseIdx+1)%BASES.length);if(times.length)updateObs();};
+  map.createPane('windPane'); map.getPane('windPane').style.zIndex=450; map.getPane('windPane').style.pointerEvents='none';
+  map.attributionControl.addAttribution('Dati meteo: <a href="https://open-meteo.com" target="_blank">Open-Meteo.com</a> · MeteoSvizzera ICON-CH1/CH2 · DWD ICON-D2 · Misure: MeteoSvizzera, <a href="https://www.slf.ch" target="_blank">WSL Istituto per lo studio della neve e delle valanghe SLF</a>, <a href="https://www.geosphere.at" target="_blank">GeoSphere Austria</a>, <a href="https://winds.mobi" target="_blank">winds.mobi</a> (FFVL, Holfuy, METAR) · Terreno: Terrarium/AWS (SRTM)');
+
+  /* ===== STATO ===== */
+  var times=[], stH=[], stW=[], grid=[], tIdx=0, liveIdx=0, level='10m', playing=null, U=null, V=null, usedCH=false;
+
+  /* ===== UTILI DATI ===== */
+  // legge un valore: MeteoSvizzera ICON-CH1/CH2, poi ICON-D2, poi best match
+  function pick(h,v,t){
+    var M=[CH,'icon_d2','best_match'];
+    for(var i=0;i<M.length;i++){var a=h[v+'_'+M[i]]; if(a&&a[t]!=null){if(i===0)usedCH=true;return a[t];}}
+    var b=h[v]; return b?b[t]:null;
+  }
+  // pulisce le copie salvate dalle versioni precedenti del widget (liberano spazio)
+  try{for(var q=localStorage.length-1;q>=0;q--){var kk=localStorage.key(q);if(kk&&kk.indexOf('fav_')===0)localStorage.removeItem(kk);}}catch(e){}
+  function hkey(u){var h=5381;for(var i=0;i<u.length;i++)h=((h<<5)+h+u.charCodeAt(i))|0;return 'fav2_'+(h>>>0).toString(36);}
+  // scarica con memoria locale; se il server non risponde (es. limite di richieste) usa l'ultima copia salvata
+  // alias: nome fisso sotto cui tengo anche l'ultima copia buona (serve se l'indirizzo cambia con una nuova versione del widget)
+  // Open-Meteo conta ogni punto come una richiesta e ne accetta ~600 al minuto: le richieste grandi aspettano il loro turno
+  var omLog=[];
+  function omWait(url){
+    if(url.indexOf('api.open-meteo.com')<0)return Promise.resolve();
+    var m=url.match(/latitude=([^&]*)/), n=m?m[1].split(',').length:1;
+    return new Promise(function(res){(function tryGo(){
+      var now=Date.now(); omLog=omLog.filter(function(x){return now-x[0]<61000;});
+      var used=omLog.reduce(function(a,x){return a+x[1];},0);
+      if(used+n<=560||!omLog.length){omLog.push([now,n]);res();return;}
+      setTimeout(tryGo,Math.max(1000,61000-(now-omLog[0][0])));})();});
+  }
+  // Open-Meteo passa dal Worker: dati già pronti e una sola richiesta per tutti i visitatori.
+  // Se il Worker non risponde, chiamo Open-Meteo direttamente come prima.
+  var workerOK=!!DATI;
+  function omGet(url){
+    function direct(){return omWait(url).then(function(){return fetch(url);}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();});}
+    if(!workerOK||url.indexOf('api.open-meteo.com')<0)return direct();
+    return fetch(DATI+'/om?u='+encodeURIComponent(url)).then(function(r){
+        if(r.status===404||r.status===500)workerOK=false;            // Worker non ancora installato o senza KV
+        if(!r.ok)throw new Error('worker '+r.status); return r.json();})
+      .then(function(d){if(d&&d.error)throw new Error(d.error); return d;})
+      .catch(function(e){if(e instanceof TypeError)workerOK=false; return direct();});
+  }
+  function cached(url,ttl,alias){
+    var c=null; try{c=JSON.parse(localStorage.getItem(hkey(url))||'null');}catch(e){}
+    if(c&&c.url===url&&Date.now()-c.ts<ttl)return Promise.resolve(c.data);
+    return omGet(url).then(function(d){
+      if(d&&d.error)throw new Error(d.reason||'errore');
+      var s=JSON.stringify({url:url,ts:Date.now(),data:d});
+      try{localStorage.setItem(hkey(url),s);}catch(e){}
+      if(alias)try{localStorage.setItem('fav2_last_'+alias,s);}catch(e){}
+      return d;})
+      .catch(function(e){if(c&&c.url===url)return c.data;
+        if(alias){var a=null;try{a=JSON.parse(localStorage.getItem('fav2_last_'+alias)||'null');}catch(x){} if(a&&Date.now()-a.ts<48*3600e3)return a.data;}
+        throw e;});
+  }
+
+  /* ===== CARICAMENTO =====
+     Per restare entro i limiti gratuiti di Open-Meteo: una richiesta leggera al suolo per tutti i punti,
+     le quote in altezza solo quando le scegli. */
+  var pts=[];
+  PAIRS.forEach(function(p){pts.push(p.s,p.n);});
+  ST.forEach(function(x){pts.push({lat:x[1],lon:x[2]});});
+  for(var i=0;i<G.nlat;i++)for(var j=0;j<G.nlon;j++)pts.push({lat:+(G.lat0+i*G.dlat).toFixed(3),lon:+(G.lon0+j*G.dlon).toFixed(3)});
+  var NP=PAIRS.length*2, NS=ST.length, NG=G.nlat*G.nlon, ALL=[], HD=[], levLoaded={'10m':1}, levLoading={};
+  function omUrl(P,vars,models){
+    return API+'?latitude='+P.map(function(p){return p.lat}).join(',')+'&longitude='+P.map(function(p){return p.lon}).join(',')+
+      '&hourly='+vars+(models?'&models='+models:'')+'&forecast_days=4&timeformat=unixtime&timezone=Europe%2FZurich&wind_speed_unit=kmh';
+  }
+  function merge(d,off){if(!Array.isArray(d))d=[d];
+    d.forEach(function(x,i){var h=HD[off+i]||(HD[off+i]={});if(x.elevation!=null&&h.__elev==null)h.__elev=x.elevation;for(var k in x.hourly)h[k]=x.hourly[k];});}
+  function startLoad(){
+    ALL=pts.concat(vPts.map(function(q){return {lat:q[0],lon:q[1]};}));
+    cached(omUrl(ALL,'pressure_msl,wind_gusts_10m,wind_speed_10m,wind_direction_10m,cloud_cover','meteoswiss_icon_seamless,icon_d2'),3*3600e3,'main3')
+      .then(function(d){merge(d,0);
+        // quota della superficie 850 hPa sulle coppie: serve per la Δ di pressione in quota
+        return cached(omUrl(pts.slice(0,NP),'geopotential_height_850hPa,geopotential_height_700hPa,temperature_2m,temperature_850hPa,temperature_700hPa,wind_speed_850hPa,wind_direction_850hPa,wind_speed_700hPa,wind_direction_700hPa'),3*3600e3).then(function(z){merge(z,0);}).catch(function(){});})
+      .then(init)
+      .catch(function(e){startMeasured(e);});
+  }
+  /* ===== MODALITÀ "SOLO MISURE" =====
+     Se Open-Meteo non risponde (per esempio limite di richieste superato) la pagina non si blocca:
+     il vento al suolo viene ricostruito dalle stazioni misurate (MeteoSvizzera, SLF, GeoSphere, FFVL, Holfuy…),
+     Ogni 5 minuti riprovo Open-Meteo e, appena risponde, ricarico con le previsioni. */
+  var measured=false;
+  function startMeasured(e){
+    if(times.length)return; measured=true;
+    HD=[]; for(var k=0;k<NP+NS+NG+vPts.length;k++)HD.push({});
+    HD[0].time=[Math.floor(Date.now()/3600e3)*3600];
+    init(); obsGrid(); if(times.length)setTime(0);
+    var m=document.getElementById('msg');
+    m.textContent=(/429|limit/i.test(e&&e.message||'')?'Open-Meteo ha raggiunto il limite di richieste per questa connessione':'Previsioni non disponibili al momento')+': mostro il vento misurato dalle stazioni. Le previsioni tornano da sole.';
+    m.style.cssText='display:block;top:14px;transform:translateX(-50%);font-size:12px;max-width:min(560px,80%);padding:8px 12px;pointer-events:none';
+    setTimeout(function(){m.style.display='none';},15000);
+    (function retry(){setTimeout(function(){
+      fetch(omUrl([{lat:46,lon:9}],'wind_speed_10m','meteoswiss_icon_seamless')).then(function(r){if(r.ok)location.reload();else retry();}).catch(retry);},5*60e3);})();
+  }
+  // vento al suolo sulla griglia ricostruito dalle misure (media pesata con la distanza)
+  function obsGrid(){
+    if(!measured||!obs||!grid.length)return;
+    var O=obs.filter(function(o){return o.d!=null&&!isNaN(o.d)&&o.v!=null&&(o.h==null||o.h<1800);});
+    for(var i=0;i<NG;i++){var la=G.lat0+Math.floor(i/G.nlon)*G.dlat, lo=G.lon0+(i%G.nlon)*G.dlon, u=0, v=0, w=0;
+      O.forEach(function(o){var d=km(o.ll,[la,lo]), dk=d[0]*d[0]+d[1]*d[1]; if(dk>80*80)return; var ww=1/(dk+25)*(rankOf(o)>=2?0.5:1), r=o.d*Math.PI/180;
+        u+=-o.v*Math.sin(r)*ww; v+=-o.v*Math.cos(r)*ww; w+=ww;});
+      var h=grid[i]; if(w>0){u/=w;v/=w; h.wind_speed_10m=[Math.sqrt(u*u+v*v)]; h.wind_direction_10m=[(Math.atan2(-u,-v)*180/Math.PI+360)%360];}
+      else{h.wind_speed_10m=[0];h.wind_direction_10m=[0];}}
+  }
+  // vento sulla griglia fitta: caricato a parte (e con calma) per restare sotto il limite di 600 richieste al minuto di Open-Meteo
+  var dpts=[], DH=[], dLoaded={}, dLoading={};
+  for(var di0=0;di0<DG.nlat;di0++)for(var dj0=0;dj0<DG.nlon;dj0++){dpts.push({lat:+(DG.lat0+di0*DG.dlat).toFixed(2),lon:+(DG.lon0+dj0*DG.dlon).toFixed(2)});DH.push({});}
+  function loadDense(L,cb){
+    if(dLoaded[L]){if(cb)cb();return;} if(measured||dLoading[L])return; dLoading[L]=1;
+    cached(omUrl(dpts,'wind_speed_'+L+',wind_direction_'+L,L==='10m'?'meteoswiss_icon_seamless,icon_d2':'icon_d2,best_match'),3*3600e3)
+      .then(function(d){if(!Array.isArray(d))d=[d]; d.forEach(function(x,i){for(var k in x.hourly)DH[i][k]=x.hourly[k];}); dLoaded[L]=1; dLoading[L]=0; if(cb)cb();})
+      .catch(function(){dLoading[L]=0;});
+  }
+  var levCbs={};
+  function loadLevel(L,cb,silent){
+    if(levLoaded[L]){cb();return;}
+    if(measured){document.getElementById('tlabel').textContent='Quote in altezza non disponibili finché Open-Meteo è bloccato';return;}
+    (levCbs[L]=levCbs[L]||[]).push(cb);
+    if(!silent)document.getElementById('tlabel').textContent='Carico la quota '+lvlName()+'…';
+    if(levLoading[L])return; levLoading[L]=1;
+    function done(){levLoading[L]=0;var c=levCbs[L];levCbs[L]=[];c.forEach(function(f){f();});}
+    // griglia larga e griglia fitta partono insieme (la fitta ridisegna la carta appena arriva)
+    if(L!=='10m')loadDense(L,function(){if(level===L&&times.length&&levLoaded[L])setTime(tIdx);});
+    cached(omUrl(ALL.slice(NP),'wind_speed_'+L+',wind_direction_'+L,'icon_d2,best_match'),3*3600e3)
+      .then(function(d){merge(d,NP);levLoaded[L]=1;done();}).catch(done);
+  }
+
+  function init(){
+    if(times.length)return;
+    times=HD[0].time;
+    stH=HD.slice(0,NP); stW=HD.slice(NP,NP+NS); grid=HD.slice(NP+NS,NP+NS+NG); vH=HD.slice(NP+NS+NG);
+    var now=Date.now()/1000; liveIdx=0;
+    for(var t=0;t<times.length;t++)if(times[t]<=now)liveIdx=t;
+    tIdx=liveIdx;
+    document.getElementById('msg').style.display='none';
+    buildTimeline(); setTime(tIdx); startWind();
+    // con il Worker le quote sono già pronte nel magazzino: le carico subito; senza, aspetto il turno del limite al minuto di Open-Meteo
+    var fast=workerOK;
+    if(!measured)setTimeout(function(){loadLevel('850hPa',function(){if(W&&level==='10m'){buildWind();drawHeat();}},true);},fast?800:62000);
+    // precarico in sottofondo le altre quote più usate dai piloti: quando le apri sono già pronte
+    if(!measured)['800hPa','700hPa','925hPa','600hPa'].forEach(function(L,k){if(!fast&&L==='600hPa')return;setTimeout(function(){loadLevel(L,function(){},true);},fast?2000+k*1200:130000+k*65000);});
+  }
+
+  /* ===== DIFFERENZE DI PRESSIONE (solo calcolo, non disegnate) ===== */
+  // Servono a stimare la spinta del favonio nelle valli: Δ al suolo (pressione ridotta al mare) e Δ in quota (850 hPa)
+  function fmt(d){return(d>0?'+':d<0?'−':'')+Math.abs(d).toFixed(1)+' hPa';}
+  var pairState=[];
+  /* Per ogni coppia di stazioni:
+     · Δ pressione al suolo (QFF): misurata da MeteoSvizzera all'ora Live (dove ci sono le stazioni), altrimenti dal modello
+     · Δ geopotenziale a 850 e 700 hPa (la spinta in quota)
+     · avvezione di temperatura a 850 hPa (aria fredda o calda in arrivo)
+     · stabilità dal suolo a 700 hPa (dθ/dz): aria stabile = il favonio resta in quota, aria instabile/fredda = scende fino al fondovalle */
+  var mchP={};   // misure MeteoSvizzera per stazione: QFF e temperatura
+  function theta(Tc,z){return Tc+273.15+0.0098*z;}
+  function stab(h,t){
+    var t2=pick(h,'temperature_2m',t), t7=pick(h,'temperature_700hPa',t), z7=pick(h,'geopotential_height_700hPa',t), z0=h.__elev||0;
+    if(t2==null||t7==null||z7==null||z7-z0<500)return null;
+    var r=(theta(t7,z7)-theta(t2,z0))/((z7-z0)/1000);       // K/km: ~0 neutro, ~3 normale, >6 inversione
+    return (r>-5&&r<25)?r:null;
+  }
+  function updatePairs(){
+    pairState=[]; var nw=(tIdx<liveIdx)?0:Math.max(0,1-(tIdx-liveIdx)/4);
+    PAIRS.forEach(function(o,k){
+      var hs=stH[k*2], hn=stH[k*2+1];
+      var ps=pick(hs,'pressure_msl',tIdx), pn=pick(hn,'pressure_msl',tIdx);
+      if(ps==null||pn==null)return;
+      var dm=ps-pn, meas=null, ms=o.s.id&&mchP[o.s.id], mn=o.n.id&&mchP[o.n.id];
+      if(nw>0&&ms&&mn&&ms.qff!=null&&mn.qff!=null){meas=ms.qff-mn.qff; dm=nw*meas+(1-nw)*dm;}
+      var zS=pick(hs,'geopotential_height_850hPa',tIdx), zN=pick(hn,'geopotential_height_850hPa',tIdx);
+      var d8=(zS!=null&&zN!=null)?(zS-zN)*0.106:null;   // differenza di quota della 850 hPa convertita in hPa (~0.106 hPa per metro)
+      var yS=pick(hs,'geopotential_height_700hPa',tIdx), yN=pick(hn,'geopotential_height_700hPa',tIdx);
+      var d7=(yS!=null&&yN!=null)?(yS-yN)*0.09:null;    // a 700 hPa ~0.09 hPa per metro
+      // avvezione a 850 hPa lungo l'asse della coppia, in K ogni 3 ore (negativa = arriva aria più fredda)
+      var adv=null, tS=pick(hs,'temperature_850hPa',tIdx), tN=pick(hn,'temperature_850hPa',tIdx);
+      if(tS!=null&&tN!=null){
+        var ax=km([o.s.lat,o.s.lon],[o.n.lat,o.n.lon]), Ld=Math.sqrt(ax[0]*ax[0]+ax[1]*ax[1])||1, uu=0, c=0;
+        [hs,hn].forEach(function(h){var sp=pick(h,'wind_speed_850hPa',tIdx), dd=pick(h,'wind_direction_850hPa',tIdx); if(sp==null||dd==null)return;
+          var r=dd*Math.PI/180; uu+=(-sp*Math.sin(r)*ax[0]-sp*Math.cos(r)*ax[1])/Ld; c++;});
+        if(c){uu/=c; adv=-(uu/3.6)*((tN-tS)/(Ld*1000))*3600*3;}
+      }
+      // vento in cresta (700 hPa, ~3000 m): componente perpendicolare alla catena nel punto della coppia
+      var w7=null, mid=[(o.s.lat+o.n.lat)/2,(o.s.lon+o.n.lon)/2], cn=crestAt(mid), su=0, sv=0, c7=0;
+      [hs,hn].forEach(function(h){var sp=pick(h,'wind_speed_700hPa',tIdx), dd=pick(h,'wind_direction_700hPa',tIdx); if(sp==null||dd==null)return;
+        var r=dd*Math.PI/180; su+=-sp*Math.sin(r); sv+=-sp*Math.cos(r); c7++;});
+      if(c7){su/=c7; sv/=c7; w7={s:Math.sqrt(su*su+sv*sv), d:(Math.atan2(-su,-sv)*180/Math.PI+360)%360, comp:su*cn.nx+sv*cn.ny};}   // comp > 0: soffia verso il lato "nord"
+
+      pairState[k]={dm:dm, meas:meas, d8:d8, d7:d7, adv:adv,
+        de:d8==null?dm:0.6*dm+0.4*d8,                          // spinta per suolo … 850 hPa
+        deUp:d8==null?dm:(d7==null?d8:0.5*d8+0.5*d7),          // spinta per ~2000 m
+        stS:stab(hs,tIdx), stN:stab(hn,tIdx), w7:w7};
+    });
+  }
+  // quanto il favonio scende fino al fondovalle (0 = resta in quota, 1 = arriva al suolo)
+  function penetration(ps,dir){
+    var st=dir>0?ps.stN:ps.stS, P=st==null?0.6:Math.max(0.2,Math.min(1,1-(st-2)/6));
+    if(ps.adv!=null)P*=Math.max(0.5,Math.min(1.4,1-ps.adv*0.25));     // aria fredda in arrivo: scende di più · aria calda: resta in quota
+    return Math.max(0.1,Math.min(1,P));
+  }
+
+  /* ===== CAMPO DI VENTO ===== */
+  function wv(h){
+    var s=pick(h,'wind_speed_'+level,tIdx), d=pick(h,'wind_direction_'+level,tIdx);
+    return(s==null||d==null)?null:{s:s,d:d};
+  }
+  var DU=null, DV=null;
+  function buildDense(){
+    DU=null; DV=null; if(!dLoaded[level])return; var A=[],B=[];
+    for(var i=0;i<DG.nlat;i++){A.push([]);B.push([]);
+      for(var j=0;j<DG.nlon;j++){var h=DH[i*DG.nlon+j],sp=pick(h,'wind_speed_'+level,tIdx),d=pick(h,'wind_direction_'+level,tIdx);
+        if(sp==null||d==null){DU=null;return;} var r=d*Math.PI/180; A[i].push(-sp*Math.sin(r)); B[i].push(-sp*Math.cos(r));}}
+    DU=A; DV=B;
+  }
+  var CCg=null;   // nuvolosità totale sulla griglia (serve per la forza delle brezze di valle)
+  function buildField(){
+    buildDense();
+    CCg=[]; for(var ci2=0;ci2<G.nlat;ci2++){CCg.push([]); for(var cj=0;cj<G.nlon;cj++){var cc0=grid[ci2*G.nlon+cj]?pick(grid[ci2*G.nlon+cj],'cloud_cover',tIdx):null; CCg[ci2].push(cc0==null?50:cc0);}}
+    U=[];V=[];
+    for(var i=0;i<G.nlat;i++){U.push([]);V.push([]);
+      for(var j=0;j<G.nlon;j++){var w=wv(grid[i*G.nlon+j])||{s:0,d:0},r=w.d*Math.PI/180;
+        U[i].push(-w.s*Math.sin(r)); V[i].push(-w.s*Math.cos(r));}}
+  }
+  map.createPane('stPane'); map.getPane('stPane').style.zIndex=455;
+  var arrowLayer=L.layerGroup().addTo(map);
+  var CARD=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSO','SO','OSO','O','ONO','NO','NNO'];
+  function card(d){return CARD[Math.round(d/22.5)%16];}
+  function lvlName(){for(var i=0;i<LEVELS.length;i++)if(LEVELS[i][0]===level)return LEVELS[i][1];return level;}
+  function isFohn(side,dir,s){
+    if(s<20)return 0;
+    if(side==='n'&&dir>=120&&dir<=240)return 1;          // favonio da sud a nord delle Alpi
+    if(side==='s'&&(dir>=300||dir<=60))return -1;         // favonio da nord a sud delle Alpi
+    return 0;
+  }
+  function updateArrows(){
+    arrowLayer.clearLayers();
+    return;   // ora il campo animato (colori + particelle) sostituisce le frecce dei modelli
+    // all'ora Live, con le misure accese, le frecce dei modelli lasciano il posto alle stazioni vere
+    if(showO&&obs&&obs.length&&tIdx===liveIdx)return;
+    if(isHigh())return;   // in alta quota parla il campo colorato
+    ST.forEach(function(x,k){
+      var h=stW[k],sp,dir,g=pick(h,'wind_gusts_10m',tIdx);
+      sp=pick(h,'wind_speed_'+level,tIdx);dir=pick(h,'wind_direction_'+level,tIdx);
+      if(sp==null||dir==null)return;
+      var f=level==='10m'?isFohn(x[3],dir,sp):0;
+      // stile BreezeDude: freccia corallo semitrasparente, lunghezza = velocità
+      var len=Math.min(64,14+sp*0.85), w=4.5, hw=7, op=Math.min(0.9,0.5+sp/100), dur=Math.max(0.8,2.6-sp/30);
+      var svg='<svg width="1" height="1"><g transform="rotate('+(dir+90)+')" opacity="'+op+'"><g class="mv" style="animation-duration:'+dur+'s">'+
+        '<line x1="'+(-len/2)+'" y1="0" x2="'+(len/2-hw)+'" y2="0" stroke="#f0604d" stroke-width="'+w+'"/>'+
+        '<path d="M'+(len/2)+' 0 L'+(len/2-hw-3)+' '+(-hw)+' L'+(len/2-hw-3)+' '+hw+' Z" fill="#f0604d"/></g></g></svg>';
+      var m=L.marker([x[1],x[2]],{pane:'stPane',icon:L.divIcon({className:'',iconSize:[0,0],html:'<div class="warr">'+svg+'</div>'})});
+      m.bindTooltip('<b>'+x[0]+'</b><br>Vento '+card(dir)+' '+Math.round(sp)+' km/h <small>('+lvlName()+')</small>'+(g!=null&&level==='10m'?'<br>Raffiche '+Math.round(g)+' km/h':'')+
+        (f>0?'<br><b style="color:#0d9488">Favonio da sud</b>':f<0?'<br><b style="color:#dc2626">Favonio da nord</b>':''),{direction:'top',offset:[0,-12]});
+      m.addTo(arrowLayer);
+    });
+  }
+  function interpF(A,B,lat,lon){
+    var fi=(lat-G.lat0)/G.dlat, fj=(lon-G.lon0)/G.dlon;
+    if(fi<0||fj<0||fi>G.nlat-1||fj>G.nlon-1)return null;
+    var i=Math.min(Math.floor(fi),G.nlat-2), j=Math.min(Math.floor(fj),G.nlon-2), a=fi-i, b=fj-j;
+    function bl(M){return M[i][j]*(1-a)*(1-b)+M[i+1][j]*a*(1-b)+M[i][j+1]*(1-a)*b+M[i+1][j+1]*a*b;}
+    return{u:bl(A),v:bl(B)};
+  }
+  function interpG(g,A,B,lat,lon){
+    var fi=(lat-g.lat0)/g.dlat, fj=(lon-g.lon0)/g.dlon;
+    if(fi<0||fj<0||fi>g.nlat-1||fj>g.nlon-1)return null;
+    var i=Math.min(Math.floor(fi),g.nlat-2), j=Math.min(Math.floor(fj),g.nlon-2), a=fi-i, b=fj-j;
+    function bl(M){return M[i][j]*(1-a)*(1-b)+M[i+1][j]*a*(1-b)+M[i][j+1]*(1-a)*b+M[i+1][j+1]*a*b;}
+    // vicino al bordo della griglia fitta sfumo verso quella larga
+    var e=Math.min(fi,fj,g.nlat-1-fi,g.nlon-1-fj); return {u:bl(A),v:bl(B),e:Math.max(0,Math.min(1,e))};
+  }
+  function interp(lat,lon){
+    var w=U?interpF(U,V,lat,lon):null;
+    if(DU){var d=interpG(DG,DU,DV,lat,lon); if(d){if(!w)return {u:d.u,v:d.v}; return {u:w.u*(1-d.e)+d.u*d.e, v:w.v*(1-d.e)+d.v*d.e};}}
+    return w;
+  }
+  // campo grezzo dei modelli per una quota qualsiasi
+  function fieldFor(lev){
+    var A=[],B=[];
+    for(var i=0;i<G.nlat;i++){A.push([]);B.push([]);
+      for(var j=0;j<G.nlon;j++){var h=grid[i*G.nlon+j],sp=pick(h,'wind_speed_'+lev,tIdx),d=pick(h,'wind_direction_'+lev,tIdx);
+        if(sp==null||d==null)return null; var r=d*Math.PI/180; A[i].push(-sp*Math.sin(r)); B[i].push(-sp*Math.cos(r));}}
+    return {U:A,V:B};
+  }
+  /* ===== ANIMAZIONE DEL VENTO CHE SEGUE IL TERRENO (tutte le quote) =====
+     Colori della velocità + particelle bianche, come l'animazione di MeteoSvizzera.
+     Modello del terreno (Terrarium/AWS, dati SRTM + swissALTI): al suolo il vento scorre lungo le valli e si rinforza sulle creste;
+     alle quote ~750–4200 m le montagne più alte della quota restano scoperte e il vento le aggira invece di attraversarle. */
+  var hcan=L.DomUtil.create('canvas','',map.getPane('windPane')), hctx=hcan.getContext('2d');
+  var canvas=L.DomUtil.create('canvas','',map.getPane('windPane')), ctx=canvas.getContext('2d');
+  function isHigh(){return level==='700hPa'||level==='600hPa';}
+  var ZL={'925hPa':750,'850hPa':1500,'800hPa':2000,'700hPa':3000,'600hPa':4200};
+  var HCS=[[0,[165,216,255]],[7,[77,171,247]],[14,[56,217,169]],[22,[148,216,45]],[29,[255,212,59]],[36,[255,146,43]],[43,[240,62,62]],[51,[194,37,92]],[60,[112,72,232]]];   // viola da 60 km/h
+  function hrgb(s){var i=0;while(i<HCS.length-2&&s>HCS[i+1][0])i++;var f=Math.max(0,Math.min(1,(s-HCS[i][0])/(HCS[i+1][0]-HCS[i][0])));
+    return HCS[i][1].map(function(v,k){return Math.round(v+(HCS[i+1][1][k]-v)*f);});}
+
+  /* --- modello del terreno: tasselli Terrarium (altezza = R·256 + G + B/256 − 32768) --- */
+  var DEM={}, demWait={}, demT=null;
+  function demZ(){return Math.max(6,Math.min(11,Math.round(map.getZoom())-1));}
+  function demTile(k){
+    if(DEM[k]!==undefined||demWait[k])return; demWait[k]=1;
+    var im=new Image(); im.crossOrigin='anonymous';
+    im.onload=function(){try{var c=document.createElement('canvas');c.width=c.height=256;var g=c.getContext('2d');g.drawImage(im,0,0);
+        var px=g.getImageData(0,0,256,256).data,a=new Float32Array(65536);
+        for(var i=0;i<65536;i++)a[i]=px[i*4]*256+px[i*4+1]+px[i*4+2]/256-32768; DEM[k]=a;}catch(e){DEM[k]=null;}
+      delete demWait[k]; demDone();};
+    im.onerror=function(){DEM[k]=null;delete demWait[k];demDone();};
+    im.src='https://s3.amazonaws.com/elevation-tiles-prod/terrarium/'+k+'.png';
+  }
+  function demDone(){clearTimeout(demT);demT=setTimeout(function(){if(W&&!moving&&!Object.keys(demWait).length){buildGeo();buildWind();drawHeat();updateObs();}},120);}
+  function needDem(){
+    var z=demZ(), b=map.getPixelBounds(), f=Math.pow(2,z-map.getZoom()), n=Math.pow(2,z);
+    for(var x=Math.floor(b.min.x*f/256);x<=Math.floor(b.max.x*f/256);x++)
+      for(var y=Math.floor(b.min.y*f/256);y<=Math.floor(b.max.y*f/256);y++)
+        if(x>=0&&y>=0&&x<n&&y<n)demTile(z+'/'+x+'/'+y);
+  }
+  // altezza in un punto (pixel globali alla zoom corrente); se manca il tassello giusto usa uno meno dettagliato già caricato
+  function demAt(gx,gy,zf){
+    for(var z=demZ();z>=6;z--){var f=Math.pow(2,z-zf), X=gx*f, Y=gy*f, tx=Math.floor(X/256), ty=Math.floor(Y/256), a=DEM[z+'/'+tx+'/'+ty];
+      if(a){var px=Math.min(255,Math.floor(X-tx*256)), py=Math.min(255,Math.floor(Y-ty*256)); return a[py*256+px];}}
+    return null;
+  }
+  // media mobile (box) separabile su una griglia C×R
+  function boxBlur(src,C,R,rad){
+    if(rad<1)return src; var tmp=new Float32Array(C*R), out=new Float32Array(C*R), r,c,k,acc;
+    for(r=0;r<R;r++){acc=0;for(k=-rad;k<=rad;k++)acc+=src[r*C+Math.max(0,Math.min(C-1,k))];
+      for(c=0;c<C;c++){tmp[r*C+c]=acc/(2*rad+1);acc+=src[r*C+Math.min(C-1,c+rad+1)]-src[r*C+Math.max(0,c-rad)];}}
+    for(c=0;c<C;c++){acc=0;for(k=-rad;k<=rad;k++)acc+=tmp[Math.max(0,Math.min(R-1,k))*C+c];
+      for(r=0;r<R;r++){out[r*C+c]=acc/(2*rad+1);acc+=tmp[Math.min(R-1,r+rad+1)*C+c]-tmp[Math.max(0,r-rad)*C+c];}}
+    return out;
+  }
+  /* --- geometria della vista (rifatta solo quando sposti o zoomi la carta) --- */
+  var S=6, GC=0, GR=0, GLat, GLon, GH, GOk, GHm, GGx, GGy, GSh, GVv, GVk, GVw, GAx, GAy, GCx, GCy, GCs, GUx, GUy, GSd, GDc, GAr, GNx, GNy, mpp=1, demOK=false;
+  function buildGeo(){
+    GC=Math.ceil(W/S)+1; GR=Math.ceil(H/S)+1; var n=GC*GR, i, r, c;
+    GLat=new Float32Array(n);GLon=new Float32Array(n);GH=new Float32Array(n);GOk=new Uint8Array(n);
+    var z=map.getZoom(), org=map.getPixelOrigin(), lp=map.containerPointToLayerPoint([0,0]), cnt=0;
+    mpp=40075016*Math.cos(map.getCenter().lat*Math.PI/180)/(256*Math.pow(2,z));
+    for(r=0;r<GR;r++)for(c=0;c<GC;c++){i=r*GC+c;var x=c*S,y=r*S,ll=map.containerPointToLatLng([x,y]);GLat[i]=ll.lat;GLon[i]=ll.lng;
+      var h=demAt(x+lp.x+org.x,y+lp.y+org.y,z); if(h!=null&&h>-500){GH[i]=Math.max(0,h);GOk[i]=1;cnt++;}}
+    demOK=cnt>n*0.3;
+    var sm=boxBlur(GH,GC,GR,Math.max(1,Math.round(500/mpp/S)));                       // terreno lisciato (~1 km)
+    GHm=boxBlur(GH,GC,GR,Math.max(2,Math.min(40,Math.round(4000/mpp/S))));             // quota media dei dintorni (~8 km)
+    GGx=new Float32Array(n);GGy=new Float32Array(n);GSh=new Float32Array(n);
+    for(r=0;r<GR;r++)for(c=0;c<GC;c++){i=r*GC+c;
+      var cl=Math.max(0,c-1),cr=Math.min(GC-1,c+1),ru=Math.max(0,r-1),rd=Math.min(GR-1,r+1);
+      var gx=(sm[r*GC+cr]-sm[r*GC+cl])/((cr-cl)*S*mpp||1), gy=-(sm[rd*GC+c]-sm[ru*GC+c])/((rd-ru)*S*mpp||1);
+      GGx[i]=gx;GGy[i]=gy;
+      // ombreggiatura del rilievo (luce da nord-ovest) per dare profondità ai colori
+      var ex=2.5, nx=-gx*ex, ny=-gy*ex, ln=Math.sqrt(nx*nx+ny*ny+1), d=(-0.5*nx+0.5*ny+0.707)/ln;
+      GSh[i]=demOK?0.5+0.62*Math.max(0,d):1;}
+    // INCANALAMENTO GENERALE NELLE VALLI (tutte, non solo quelle disegnate a mano):
+    // dalla curvatura del terreno lisciato (~1.5 km) trovo in ogni punto se è il fondo di una valle e in che direzione corre la valle
+    GCx=new Float32Array(n);GCy=new Float32Array(n);GCs=new Float32Array(n);
+    if(demOK){var sv2=boxBlur(boxBlur(GH,GC,GR,Math.max(1,Math.round(1200/mpp/S))),GC,GR,Math.max(1,Math.round(1200/mpp/S))), D2=Math.pow(S*mpp,2);
+      for(r=1;r<GR-1;r++)for(c=1;c<GC-1;c++){i=r*GC+c;
+        var hxx=(sv2[i+1]-2*sv2[i]+sv2[i-1])/D2, hyy=(sv2[i+GC]-2*sv2[i]+sv2[i-GC])/D2,
+            hxy=-(sv2[i+GC+1]-sv2[i+GC-1]-sv2[i-GC+1]+sv2[i-GC-1])/(4*D2),
+            dd2=Math.sqrt((hxx-hyy)*(hxx-hyy)/4+hxy*hxy), lmax=(hxx+hyy)/2+dd2;          // curvatura trasversale (positiva = conca)
+        var deep=(GHm[i]-GH[i])/200;                                                          // quanto il punto è più basso dei dintorni
+        var st2=Math.max(0,Math.min(1,lmax/6e-5))*Math.max(0,Math.min(1,deep+0.3));
+        if(st2<0.05)continue;
+        var th=0.5*Math.atan2(2*hxy,hxx-hyy)+Math.PI/2;                                       // direzione della valle (perpendicolare alla curvatura massima)
+        GCx[i]=Math.cos(th); GCy[i]=Math.sin(th); GCs[i]=st2*st2*(3-2*st2);}}
+    // verso della valle: dalla pendenza del terreno a grande scala (~12 km) capisco da che parte la valle SALE (verso il valico)
+    // GUx/GUy = asse della valle orientato in salita (lungo ~0 se la valle è piatta, es. Piano di Magadino)
+    GUx=new Float32Array(n);GUy=new Float32Array(n);
+    if(demOK){var big=boxBlur(GH,GC,GR,Math.max(2,Math.min(60,Math.round(6000/mpp/S))));
+      for(r=1;r<GR-1;r++)for(c=1;c<GC-1;c++){i=r*GC+c; if(GCs[i]<0.05)continue;
+        var bx=(big[i+1]-big[i-1])/(2*S*mpp), by=-(big[i+GC]-big[i-GC])/(2*S*mpp), dt=bx*GCx[i]+by*GCy[i], m2=Math.min(1,Math.abs(dt)/0.004)*(dt>=0?1:-1);
+        GUx[i]=GCx[i]*m2; GUy[i]=GCy[i]*m2;}}
+    // posizione rispetto alla cresta principale: lato (nord/sud), distanza (km), punto lungo la catena e direzione perpendicolare
+    GSd=new Uint8Array(n);GDc=new Float32Array(n);GAr=new Float32Array(n);GNx=new Float32Array(n);GNy=new Float32Array(n);
+    for(i=0;i<n;i++){var cg=crestAt([GLat[i],GLon[i]]); GSd[i]=cg.side==='n'?1:0; GDc[i]=cg.dist; GAr[i]=cg.arc; GNx[i]=cg.nx; GNy[i]=cg.ny;}
+    // vicinanza alle 18 valli modellate (asse della valle in ogni punto)
+    GVv=new Int16Array(n).fill(-1);GVk=new Int16Array(n);GVw=new Float32Array(n);GAx=new Float32Array(n);GAy=new Float32Array(n);
+    var Rv=Math.max(2*S,2500/mpp);
+    VALLEYS.forEach(function(Vl,j){
+      var P=Vl.pts.map(function(q){return map.latLngToContainerPoint(q);});
+      for(var k=0;k<P.length-1;k++){var p1=P[k],p2=P[k+1],dx=p2.x-p1.x,dy=p2.y-p1.y,L2=dx*dx+dy*dy||1,Ln=Math.sqrt(L2);
+        var c0=Math.max(0,Math.floor((Math.min(p1.x,p2.x)-Rv)/S)),c1=Math.min(GC-1,Math.ceil((Math.max(p1.x,p2.x)+Rv)/S)),
+            r0=Math.max(0,Math.floor((Math.min(p1.y,p2.y)-Rv)/S)),r1=Math.min(GR-1,Math.ceil((Math.max(p1.y,p2.y)+Rv)/S));
+        for(var rr=r0;rr<=r1;rr++)for(var cc=c0;cc<=c1;cc++){var x=cc*S-p1.x,y=rr*S-p1.y,t=Math.max(0,Math.min(1,(x*dx+y*dy)/L2)),
+          ex2=x-dx*t,ey2=y-dy*t,dd=Math.sqrt(ex2*ex2+ey2*ey2); if(dd>=Rv)continue;
+          var w=0.85*(1-dd/Rv), ii=rr*GC+cc; if(w>GVw[ii]){GVw[ii]=w;GVv[ii]=j;GVk[ii]=k;GAx[ii]=dx/Ln;GAy[ii]=-dy/Ln;}}}
+    });
+  }
+  /* --- vento in ogni punto della vista (rifatto a ogni cambio di ora, quota o misure) --- */
+  var FU=null, FV=null, FM=null, FT=null, bias=null;   // FT: brezza di valle termica (km/h, + risale / − scende)   // bias: scarto medio modello–misure nella vista
+  function buildWind(){
+    if(!GC||!U)return; var n=GC*GR, i, ground=level==='10m', zl=ZL[level]||0;
+    buildFohn();
+    FU=new Float32Array(n);FV=new Float32Array(n);FM=new Uint8Array(n);FT=new Float32Array(n);
+    var F8=ground&&levLoaded['850hPa']?fieldFor('850hPa'):null, vs={}, w8L=null;
+    // sole per le brezze: di giorno conta il sole di ~1 h 30 prima (la valle impiega tempo a scaldarsi)
+    var cLL=map.getCenter(), tsN=times[tIdx], elL=sunEl(tsN-5400,cLL.lat,cLL.lng), el0=sunEl(tsN,cLL.lat,cLL.lng);
+    var thDay=Math.max(0,Math.sin(elL*Math.PI/180)), thNight=el0<4?Math.min(1,(4-el0)/8):0, thOn=!measured&&tsN!=null;
+    vStates.forEach(function(st){vs[VALLEYS.indexOf(st.V)]=st;});
+    for(i=0;i<n;i++){
+      var w=interp(GLat[i],GLon[i]); if(!w)continue;
+      var u=w.u, v=w.v, h=GH[i], ok=GOk[i]; w8L=null;
+      if(ok&&!ground&&h>zl)continue;                       // dentro la montagna: niente vento a questa quota
+      FM[i]=1;
+      if(ground&&ok){
+        var e=Math.max(-1,Math.min(1,(h-GHm[i])/350));      // + cresta esposta · − fondovalle
+        if(F8){var w8=interpF(F8.U,F8.V,GLat[i],GLon[i]); w8L=w8; var f=Math.max(0,e)*0.6+Math.max(0,Math.min(0.35,(h-1500)/3000));
+          if(w8){u=u*(1-f)+w8.u*f;v=v*(1-f)+w8.v*f;}}
+        var kf=1+0.3*e; u*=kf; v*=kf;
+      }
+      // il vento nel fondovalle gira lungo l'asse della valle: la parte di traverso si perde in parte e in parte viene spinta lungo la valle
+      var cs2=GCs?GCs[i]*(ground?0.9:(ok&&zl-h<600?0.6*(1-Math.max(0,zl-h)/600):0)):0;
+      if(cs2>0.02){var ax2=GCx[i], ay2=GCy[i], al2=u*ax2+v*ay2, pu=u-al2*ax2, pv=v-al2*ay2, pe=Math.sqrt(pu*pu+pv*pv),
+          na=(al2>=0?1:-1)*Math.sqrt(al2*al2+0.35*pe*pe);
+        u=u*(1-cs2)+na*ax2*cs2; v=v*(1-cs2)+na*ay2*cs2;}
+      if(GVv[i]>=0){var st=vs[GVv[i]]; if(st&&(ground||!ok||h<zl-200)){var sv=st.seg[GVk[i]],a=GVw[i];
+        u=u*(1-a)+sv*GAx[i]*a; v=v*(1-a)+sv*GAy[i]*a;}}
+      var hasAx=GUx&&(GUx[i]||GUy[i]);
+      // FAVONIO nelle valli sottovento: l'aria che scavalca la cresta scende lungo la valle verso lo sbocco (in discesa, lontano dal valico).
+      // Fuori dalle valli soffia perpendicolare alla catena verso il lato sottovento. La velocità non scende mai sotto quella del modello.
+      if(FP&&FP[i]>0.15&&FW&&(ground||level==='925hPa'||level==='850hPa')){
+        var fa=Math.min(0.75,(FP[i]-0.15)*1.2)*(ground?1:level==='925hPa'?0.6:0.35), fdx, fdy;
+        if(hasAx&&GCs[i]>0.1){var m3=Math.sqrt(GUx[i]*GUx[i]+GUy[i]*GUy[i]); fdx=-GUx[i]/m3; fdy=-GUy[i]/m3; fa*=0.5+0.5*GCs[i];}
+        else{var sg=GSd[i]?1:-1; fdx=GNx[i]*sg; fdy=GNy[i]*sg; fa*=0.6;}
+        var vf=Math.max(FW[i],Math.sqrt(u*u+v*v)); u=u*(1-fa)+fdx*vf*fa; v=v*(1-fa)+fdy*vf*fa;}
+      // BREZZE DI VALLE (termiche): di giorno col sole la valle si scalda più della pianura → l'aria RISALE la valle verso i valichi
+      // (massimo nel primo pomeriggio); di notte l'aria fredda SCENDE verso lo sbocco. Più deboli con cielo coperto, in inverno,
+      // con vento sinottico forte o col favonio (che le spazza via).
+      if(ground&&ok&&hasAx&&GCs[i]>0.05&&thOn){
+        var ccI=CCg?interpF(CCg,CCg,GLat[i],GLon[i]):null, cl=ccI?Math.max(0,Math.min(1,ccI.u/100)):0.5;
+        var syn=w8L?Math.sqrt(w8L.u*w8L.u+w8L.v*w8L.v):Math.sqrt(w.u*w.u+w.v*w.v)*1.5;
+        var sup=Math.max(0,1-(FP?FP[i]:0)*1.6)*Math.max(0,1-syn/45);
+        var vt=(22*Math.pow(thDay,0.8)*(1-0.75*cl)-8*thNight*(1-0.6*cl))*sup*GCs[i];
+        u+=GUx[i]*vt; v+=GUy[i]*vt; FT[i]=vt;}
+      FU[i]=u; FV[i]=v;
+    }
+    // misure delle stazioni (ora Live): il campo vicino a ogni stazione (~5 km) prende il vento misurato, pesato per distanza e differenza di quota.
+    // Prima annoto per ogni stazione quanto dava il modello lì (si vede nel popup e nella legenda), senza deformare la carta lontano dalle stazioni.
+    // In QUOTA le stazioni non modificano la carta: anche a 2000–3000 m misurano a pochi metri dal suolo,
+    // dove l'attrito del terreno rallenta il vento (o lo accelera su una cresta). La carta in quota mostra il vento libero.
+    bias=null;
+    if(showO&&obs&&tIdx===liveIdx){
+      var SU=new Float32Array(n),SV=new Float32Array(n),SW=new Float32Array(n),Rp=12000/mpp, eS=0, eN=0;
+      obs.forEach(function(o){
+        o._m=null;
+        if(o.d==null||isNaN(o.d)||o.v==null)return; if(!ground&&!obsVisible(o))return;
+        var p=map.latLngToContainerPoint(o.ll); if(p.x<-Rp||p.y<-Rp||p.x>W+Rp||p.y>H+Rp)return;
+        var r=o.d*Math.PI/180, ux=-o.v*Math.sin(r), uy=-o.v*Math.cos(r);
+        if(p.x>=0&&p.y>=0&&p.x<=W&&p.y<=H){var ni=Math.min(GR-1,Math.round(p.y/S))*GC+Math.min(GC-1,Math.round(p.x/S));
+          if(FM[ni]){var ru=ux-FU[ni], rv=uy-FV[ni]; o._m={s:Math.sqrt(FU[ni]*FU[ni]+FV[ni]*FV[ni]), d:(Math.atan2(-FU[ni],-FV[ni])*180/Math.PI+360)%360, e:Math.sqrt(ru*ru+rv*rv), lev:level}; eS+=o._m.e; eN++;}}
+        var c0=Math.max(0,Math.floor((p.x-Rp)/S)),c1=Math.min(GC-1,Math.ceil((p.x+Rp)/S)),r0=Math.max(0,Math.floor((p.y-Rp)/S)),r1=Math.min(GR-1,Math.ceil((p.y+Rp)/S));
+        for(var rr=r0;rr<=r1;rr++)for(var cc=c0;cc<=c1;cc++){var ii=rr*GC+cc; if(!FM[ii])continue;
+          var dk=Math.sqrt((cc*S-p.x)*(cc*S-p.x)+(rr*S-p.y)*(rr*S-p.y))*mpp/1000, w=Math.exp(-dk*dk/25);
+          if(ground&&GOk[ii]&&o.h!=null){var dh=(GH[ii]-o.h)/500;w*=Math.exp(-dh*dh);}
+          if(rankOf(o)>=2)w*=0.5;
+          if(w<0.01)continue; SU[ii]+=ux*w;SV[ii]+=uy*w;SW[ii]+=w;}
+      });
+      if(ground)for(i=0;i<n;i++)if(SW[i]>0.02){var a2=Math.min(0.6,SW[i]*0.7);FU[i]=FU[i]*(1-a2)+SU[i]/SW[i]*a2;FV[i]=FV[i]*(1-a2)+SV[i]/SW[i]*a2;}   // al suolo: fusione morbida (max 60 %)
+      if(eN)bias={e:eS/eN,n:eN};
+    }
+    // il terreno devia il vento: la parte che andrebbe contro il pendio viene girata lungo le curve di livello
+    if(demOK)for(i=0;i<n;i++){if(!FM[i])continue;
+      var gx=GGx[i],gy=GGy[i],g=Math.sqrt(gx*gx+gy*gy); if(g<0.02)continue;
+      var exx=gx/g, eyy=gy/g, cu=FU[i]*exx+FV[i]*eyy; if(cu<=0)continue;      // solo il vento che sale contro il pendio
+      var k2=ground?Math.min(1,g/0.35)*0.85:Math.min(1,Math.max(0,(GH[i]-(zl-700))/700))*Math.min(1,g/0.12)*0.95;
+      if(k2<=0)continue;
+      var s0=Math.sqrt(FU[i]*FU[i]+FV[i]*FV[i]); FU[i]-=exx*cu*k2; FV[i]-=eyy*cu*k2;
+      var s1=Math.sqrt(FU[i]*FU[i]+FV[i]*FV[i]); if(s1>0.5){var m=Math.sqrt(s0/s1);FU[i]*=m;FV[i]*=m;}   // l'aria aggira l'ostacolo e accelera un po'
+    }
+  }
+  /* ===== PROBABILITÀ DI FAVONIO in ogni punto =====
+     Dalle coppie sud–nord (Lugano–Zurigo, Locarno–Altdorf, Domodossola–Interlaken, Aosta–Sion, Chiavenna–Coira, Bolzano–Innsbruck):
+     · probabilità che ci sia favonio = quanto è forte la differenza di pressione prevista (da ~2 hPa debole, oltre 8 hPa forte)
+     · solo sul lato sottovento (a nord delle Alpi col favonio da sud, a sud col favonio da nord), vicino alla coppia e nelle sue valli
+     · al suolo moltiplicata per la probabilità che scenda fino al fondovalle (stabilità + avvezione) */
+  var FP=null, FW=null, SN=[0,1,2,3,4,5,9,10];   // FW: velocità stimata del favonio in ogni punto (km/h)
+  function fprob(x){var t=Math.max(0,Math.min(1,(x-1.5)/6.5));return t*t*(3-2*t);}
+  function levF(P){return level==='10m'?P:level==='925hPa'?0.35+0.65*P:(level==='850hPa'||level==='800hPa')?1:0.25;}
+  // il vento in cresta deve attraversare la catena nello stesso verso della spinta di pressione:
+  // senza flusso perpendicolare (o con flusso contrario) il favonio resta debole anche con una buona Δ di pressione
+  function crossF(ps,south){if(!ps.w7)return 1; var c=ps.w7.comp*(south?1:-1), t=Math.max(0,Math.min(1,(c-5)/25)); return 0.35+0.65*t*t*(3-2*t);}
+  function fohnAt(k){var ps=pairState[k]; if(!ps)return null; var D=level==='800hPa'?ps.deUp:ps.de, south=D>0, P=penetration(ps,south?1:-1), p0=fprob(Math.abs(D)), cf=crossF(ps,south);
+    return {ps:ps,D:D,south:south,pf0:p0,cf:cf,pf:p0*cf,P:P,lee:south?PAIRS[k].n:PAIRS[k].s,leeSide:south?'n':'s'};}
+  /* Modello spaziale del favonio (rivisto):
+     1. LUNGO LA CATENA la spinta cambia con continuità: in ogni punto interpolo Δp, vento in cresta e discesa al suolo
+        tra le coppie vicine lungo la cresta (Grenoble–Torino … Gottardo … Brennero … Tauri), invece di prendere la stazione più vicina.
+     2. LONTANO DALLA CRESTA il favonio si esaurisce: arriva tanto più lontano quanto più è forte
+        (portata ~25 km + 7 km per ogni hPa: con 4 hPa ~55 km, con 8 hPa ~80 km, con 12 hPa oltre 100 km).
+     3. AL SUOLO segue le valli che scendono di traverso alla catena (Reuss, Linth, Reno, Haslital, Wipptal, Leventina col favonio da nord…);
+        nelle pianure e sui laghi lontani dai monti (Altopiano, pianura padana) arriva solo col favonio forte.
+     4. Le valli modellate a mano restano: lì il favonio percorre tutta la valle fino allo sbocco. */
+  function buildFohn(){
+    if(!GC)return; var n=GC*GR, F=SN.map(fohnAt), i, A=[], cache={};
+    FP=new Float32Array(n); FW=new Float32Array(n);
+    SN.forEach(function(k,q){var f=F[q]; if(!f)return; var ps=f.ps;
+      A.push({a:parc(k),D:f.D,cn:crossF(ps,true),cs:crossF(ps,false),pn:penetration(ps,1),ps:penetration(ps,-1)});});
+    if(!A.length)return;
+    function at(arc){var key=Math.round(arc/5); if(cache[key])return cache[key];
+      var sw=0,D=0,cn=0,cs=0,pn=0,pz=0,nb=null,bd=1e9;
+      A.forEach(function(p){var da=Math.abs(arc-p.a); if(da<bd){bd=da;nb=p;} var w=Math.exp(-da*da/(80*80)); sw+=w; D+=w*p.D; cn+=w*p.cn; cs+=w*p.cs; pn+=w*p.pn; pz+=w*p.ps;});
+      return cache[key]=sw>1e-3?{D:D/sw,cn:cn/sw,cs:cs/sw,pn:pn/sw,ps:pz/sw}:{D:nb.D,cn:nb.cn,cs:nb.cs,pn:nb.pn,ps:nb.ps};}
+    for(i=0;i<n;i++){
+      var vb=0;
+      if(GVv[i]>=0){var Vl=VALLEYS[GVv[i]], qv=SN.indexOf(Vl.p); if(qv>=0&&F[qv]&&F[qv].D*Vl.dir>0)vb=F[qv].pf*levF(F[qv].P)*GVw[i]/0.85;}   // valle modellata sottovento
+      var I=at(GAr[i]), south=I.D>0, aD=Math.abs(I.D);
+      if(GSd[i]!==(south?1:0)){FP[i]=vb; FW[i]=vb?gapWind(aD):0; continue;}   // lato sopravento: niente favonio
+      var pf=fprob(aD)*(south?I.cn:I.cs), P=south?I.pn:I.ps, R=25+7*aD, dc=GDc[i]/R, wd=Math.exp(-dc*dc), terr=1;
+      if(level==='10m'&&GOk[i]){
+        var al=GCs[i]*Math.abs(GCx[i]*GNx[i]+GCy[i]*GNy[i]);          // fondovalle orientato di traverso alla catena: è la strada del favonio
+        terr=0.6+0.5*al;
+        if(GHm[i]<650)terr*=0.45+0.55*Math.min(1,aD/10);               // pianura / grandi laghi: solo col favonio forte
+      }
+      FP[i]=Math.min(1,Math.max(vb,pf*levF(P)*wd*terr));
+      FW[i]=gapWind(aD)*(level==='10m'?Math.max(0.3,P):1)*Math.min(1,wd*1.3);
+    }
+  }
+  // tratteggio: righe rosa con filo bianco, così si distinguono dai colori del vento
+  var hatchC=document.createElement('canvas'), hatchX=hatchC.getContext('2d'), hatchP=null;
+  (function(){var c=document.createElement('canvas');c.width=c.height=10;var x=c.getContext('2d');function ln(){x.beginPath();x.moveTo(-2,12);x.lineTo(12,-2);x.moveTo(-2,2);x.lineTo(2,-2);x.moveTo(8,12);x.lineTo(12,8);x.stroke();}
+    x.strokeStyle='rgba(219,39,119,0.95)';x.lineWidth=3.4;ln();x.strokeStyle='rgba(255,255,255,0.95)';x.lineWidth=1.4;ln();hatchP=hatchX.createPattern(c,'repeat');})();
+  function fieldAt(x,y){
+    if(!FU)return null; var fc=x/S, fr=y/S, c=Math.floor(fc), r=Math.floor(fr);
+    if(c<0||r<0||c>=GC-1||r>=GR-1)return null;
+    var i=r*GC+c, a=fc-c, b=fr-r, nn=(b<0.5?r:r+1)*GC+(a<0.5?c:c+1);
+    if(!FM[nn])return null;
+    return {u:FU[i]*(1-a)*(1-b)+FU[i+1]*a*(1-b)+FU[i+GC]*(1-a)*b+FU[i+GC+1]*a*b,
+            v:FV[i]*(1-a)*(1-b)+FV[i+1]*a*(1-b)+FV[i+GC]*(1-a)*b+FV[i+GC+1]*a*b};
+  }
+  function drawHeat(){
+    if(!W)return; hctx.clearRect(0,0,W,H);
+    var hl=document.getElementById('hlegt'); if(hl)hl.textContent=level==='10m'?'vento al suolo · segue valli e creste'+(tIdx===liveIdx&&showO?' · con le misure':''):'vento a '+lvlName()+' · le cime più alte restano scoperte';
+    if(!FU)return;
+    var img=hctx.createImageData(GC,GR), d=img.data;
+    for(var i=0;i<GC*GR;i++){if(!FM[i])continue;var c=hrgb(Math.sqrt(FU[i]*FU[i]+FV[i]*FV[i])),sh=GSh[i],o=i*4;
+      d[o]=Math.min(255,c[0]*sh);d[o+1]=Math.min(255,c[1]*sh);d[o+2]=Math.min(255,c[2]*sh);d[o+3]=Math.min(235,(level==='10m'?115:125)+(showF&&FP?FP[i]*90:0));}
+    var tmp=document.createElement('canvas');tmp.width=GC;tmp.height=GR;tmp.getContext('2d').putImageData(img,0,0);
+    hctx.imageSmoothingEnabled=true; hctx.drawImage(tmp,-S/2,-S/2,GC*S,GR*S);
+    // tratteggio rosa/bianco sopra le zone con favonio probabile (più è probabile, più è marcato)
+    if(showF&&FP){var mk=hctx.createImageData(GC,GR), md=mk.data, any=false;
+      for(var j=0;j<GC*GR;j++){var a=FP[j]<0.12?0:Math.min(1,(FP[j]-0.12)/0.6); if(a>0)any=true; md[j*4+3]=Math.round(a*235);}
+      if(any){var t2=document.createElement('canvas');t2.width=GC;t2.height=GR;t2.getContext('2d').putImageData(mk,0,0);
+        hatchC.width=W;hatchC.height=H;hatchX.imageSmoothingEnabled=true;hatchX.globalCompositeOperation='source-over';hatchX.drawImage(t2,-S/2,-S/2,GC*S,GR*S);
+        hatchX.globalCompositeOperation='source-in';hatchX.fillStyle=hatchP;hatchX.fillRect(0,0,W,H);hctx.drawImage(hatchC,0,0,W,H);}}
+  }
+  // lettura del vento sotto il mouse
+  var hov=document.getElementById('hover');
+  map.on('mousemove',function(e){
+    if(!FU||!GC){hov.style.display='none';return;}
+    var x=e.containerPoint.x,y=e.containerPoint.y,i=Math.min(GR-1,Math.round(y/S))*GC+Math.min(GC-1,Math.round(x/S)), t;
+    if(!FM[i]){t=GOk[i]?lvlName()+': montagna più alta ('+Math.round(GH[i])+' m)':'';}
+    else{var u=FU[i],v=FV[i],sp=Math.sqrt(u*u+v*v),from=(Math.atan2(-u,-v)*180/Math.PI+360)%360;
+      t=(level==='10m'?'Al suolo'+(GOk[i]?' ('+Math.round(GH[i])+' m)':''):lvlName())+': '+Math.round(sp)+' km/h da '+card(from)+(FP&&FP[i]>=0.1?' · favonio '+Math.round(FP[i]*100)+' %':'')+(FT&&Math.abs(FT[i])>=3?(FT[i]>0?' · brezza di valle (risale)':' · brezza di monte (scende)'):'');}
+    if(!t){hov.style.display='none';return;}
+    hov.textContent=t; hov.style.left=x+'px'; hov.style.top=y+'px'; hov.style.display='block';});
+  map.on('mouseout',function(){hov.style.display='none';});
+  map.createPane('flowPane'); map.getPane('flowPane').style.zIndex=458; map.getPane('flowPane').style.pointerEvents='none';
+  var fcan=L.DomUtil.create('canvas','',map.getPane('flowPane')), fctx=fcan.getContext('2d');
+
+  /* ===== VENTI DI VALLE ===== */
+  // Ogni valle: linea dal valico verso lo sbocco. p = coppia di pressione che la "spinge" (indice in PAIRS),
+  // dir = +1 se una pressione più alta nella prima stazione della coppia (sud / ovest) spinge il vento dal valico verso lo sbocco, -1 al contrario.
+  var VALLEYS=[
+    {n:'Valle della Reuss (Uri)',p:1,dir:1,a:'Gottardo',b:'Lago dei Quattro Cantoni',pts:[[46.559,8.561],[46.635,8.594],[46.667,8.587],[46.707,8.599],[46.771,8.670],[46.819,8.650],[46.881,8.640],[46.905,8.624],[46.994,8.606]]},
+    {n:'Leventina / Riviera',p:1,dir:-1,a:'Gottardo',b:'Piano di Magadino',pts:[[46.559,8.561],[46.528,8.610],[46.477,8.797],[46.359,8.970],[46.195,9.024],[46.150,8.855],[46.170,8.795]]},
+    {n:'Haslital',p:2,dir:1,a:'Grimsel',b:'Interlaken',pts:[[46.561,8.337],[46.655,8.290],[46.706,8.228],[46.727,8.187],[46.755,8.035],[46.686,7.863]]},
+    {n:'Valle del Sempione / Ossola',p:2,dir:-1,a:'Sempione',b:'Lago Maggiore',pts:[[46.250,8.033],[46.197,8.140],[46.207,8.253],[46.115,8.292],[46.071,8.262],[45.930,8.550]]},
+    {n:'Valle del Reno (Hinterrhein → Bodensee)',p:4,dir:1,a:'San Bernardino',b:'Lago di Costanza',pts:[[46.500,9.180],[46.533,9.198],[46.551,9.322],[46.698,9.440],[46.823,9.410],[46.850,9.532],[46.967,9.560],[47.048,9.445],[47.168,9.478],[47.377,9.548],[47.480,9.560]]},
+    {n:'Mesolcina',p:4,dir:-1,a:'San Bernardino',b:'Bellinzona',pts:[[46.463,9.185],[46.394,9.233],[46.312,9.196],[46.236,9.126],[46.195,9.024]]},
+    {n:'Valle San Giacomo',p:4,dir:-1,a:'Spluga',b:'Lago di Como',pts:[[46.506,9.330],[46.402,9.352],[46.321,9.398],[46.170,9.400]]},
+    {n:'Bregaglia',p:4,dir:-1,a:'Maloja',b:'Chiavenna',pts:[[46.402,9.695],[46.354,9.627],[46.334,9.517],[46.321,9.398]]},
+    {n:'Engadina',p:4,dir:1,a:'Maloja',b:'Landeck',pts:[[46.402,9.695],[46.498,9.839],[46.698,10.093],[46.797,10.298],[46.886,10.463],[47.140,10.567]]},
+    {n:'Glarnerland (Linth)',p:0,dir:1,a:'Linthal',b:'Walensee',pts:[[46.920,9.000],[46.995,9.070],[47.040,9.068],[47.098,9.065],[47.135,9.060]]},
+    {n:'Wipptal',p:5,dir:1,a:'Brennero',b:'Innsbruck',pts:[[47.002,11.507],[47.083,11.467],[47.130,11.453],[47.269,11.394]]},
+    {n:'Val d\'Isarco',p:5,dir:-1,a:'Brennero',b:'Bolzano',pts:[[47.002,11.507],[46.893,11.430],[46.790,11.613],[46.715,11.657],[46.640,11.566],[46.498,11.354]]},
+    {n:'Valle d\'Aosta',p:3,dir:-1,a:'Gran San Bernardo',b:'Ivrea',pts:[[45.869,7.171],[45.820,7.230],[45.737,7.320],[45.750,7.617],[45.597,7.795],[45.467,7.876]]},
+    {n:'Entremont / Chablais',p:3,dir:1,a:'Gran San Bernardo',b:'Lago Lemano',pts:[[45.869,7.171],[45.950,7.207],[46.030,7.145],[46.100,7.073],[46.217,7.003],[46.397,6.928]]},
+    {n:'Vallese (Goms → Martigny)',p:7,dir:-1,a:'Goms',b:'Martigny',pts:[[46.533,8.350],[46.400,8.135],[46.317,7.988],[46.293,7.882],[46.317,7.633],[46.233,7.360],[46.100,7.073]]},
+    {n:'Seeztal / Walensee → Zurigo',p:6,dir:-1,a:'Sargans',b:'Zürich',pts:[[47.048,9.445],[47.123,9.312],[47.134,9.096],[47.192,8.854],[47.366,8.545]]},
+    {n:'Valtellina',p:8,dir:-1,a:'Tirano',b:'Lago di Como',pts:[[46.216,10.169],[46.170,9.870],[46.136,9.567],[46.137,9.372]]},
+    {n:'Inntal (Landeck → Wörgl)',p:8,dir:1,a:'Landeck',b:'Wörgl',pts:[[47.140,10.567],[47.240,10.739],[47.307,11.072],[47.269,11.394],[47.350,11.708],[47.489,12.064]]}
+  ];
+  // Modelli: MeteoSvizzera ICON-CH1/CH2 (1–2 km) + DWD ICON-D2 (2 km, usato anche da XCTherm) -> media vettoriale
+  var VM=['meteoswiss_icon_seamless','icon_d2'], VLEV=['10m','925hPa','850hPa','800hPa'];
+  var vPts=[], vKey={}, vH=null, vStates=[], showV=false, showF=true;   // le linee delle valli non si disegnano più: il favonio è nel campo del vento
+  VALLEYS.forEach(function(V){V.ix=V.pts.map(function(q){var k=q[0]+','+q[1];if(!(k in vKey)){vKey[k]=vPts.length;vPts.push(q);}return vKey[k];});});
+  startLoad();
+  var vRenderer=L.svg({pane:'stPane'}), vGroup=L.layerGroup().addTo(map), vLines=[];
+  VALLEYS.forEach(function(V){var pl=L.polyline(V.pts,{renderer:vRenderer,weight:18,opacity:0.001,color:'#000'});
+    pl.bindTooltip('',{sticky:true,direction:'top'});vLines.push(pl);});
+  // vento medio dei modelli (vettoriale) in un punto
+  function vwind(h,lev,t){
+    var u=0,v=0,n=0,used=[];
+    function add(m){var s=h['wind_speed_'+lev+'_'+m], d=h['wind_direction_'+lev+'_'+m];
+      if(!s||!d||s[t]==null||d[t]==null)return; var r=d[t]*Math.PI/180;
+      u+=-s[t]*Math.sin(r); v+=-s[t]*Math.cos(r); n++; used.push(m);}
+    add(CH); add('icon_d2'); if(!n)add('best_match');
+    return n?{u:u/n,v:v/n,used:used}:null;
+  }
+  // vento di caduta stimato dalla differenza di pressione (Bernoulli con rendimento 50 %), km/h
+  function gapWind(D){return Math.min(90,0.5*Math.sqrt(2*Math.abs(D)*100/1.15)*3.6);}
+  // Quota di riferimento di ogni livello (m) e fascia di quota delle stazioni da usare
+  var LALT={'10m':[0,1600],'925hPa':[0,1200],'850hPa':[1000,2100],'800hPa':[1600,2700],'700hPa':[2500,3600],'600hPa':[3300,5000]};
+  function km(a,b){var x=(b[1]-a[1])*Math.cos((a[0]+b[0])*Math.PI/360)*111.32, y=(b[0]-a[0])*110.57; return [x,y];}
+  // distanza (km) di un punto da un tratto di valle
+  function segDist(p,a,b){var ab=km(a,b),ap=km(a,p),L2=ab[0]*ab[0]+ab[1]*ab[1]||1,t=Math.max(0,Math.min(1,(ap[0]*ab[0]+ap[1]*ab[1])/L2));
+    var dx=ap[0]-ab[0]*t, dy=ap[1]-ab[1]*t; return Math.sqrt(dx*dx+dy*dy);}
+  function inBand(o){var r=LALT[level]||[0,9999];return o.h==null||(o.h>=r[0]&&o.h<=r[1]);}
+  function isMount(o){return !!o.mount||(o.h!=null&&o.h>=1500);}
+  /* ===== COLORI DI PERICOLO (stessa regola della pagina Vento di voliamo.ch) =====
+     A sud delle Alpi il vento da nord (e da est) è quello pericoloso; a nord delle Alpi lo è il vento da sud.
+     rosso: vento "sbagliato" > 10 km/h o raffica > 20 · arancio: vento "sbagliato" da 10 km/h o raffica da 15 (sotto resta verde)
+     da qualsiasi direzione: rosso se vento > 35 o raffica > 45, arancio se vento > 27.5 o raffica > 32.5 · altrimenti verde */
+  /* Spartiacque principale delle Alpi, in ordine: Liguria → Alpi Marittime → Cozie → Graie (cresta nord–sud) → M. Bianco → Vallese → Ticino/Grigioni → Tirolo → Tauri.
+     Il lato "nord" è quello esterno all'arco (Francia, Svizzera, Germania, Austria), il lato "sud" quello verso la pianura padana. */
+  var CREST=[[8.37,44.33],[7.57,44.15],[6.89,44.42],[7.09,44.67],[6.72,44.93],[6.90,45.23],[7.03,45.42],[6.88,45.68],[6.86,45.83],[7.17,45.87],[7.87,45.93],[8.03,46.25],[8.39,46.47],[8.57,46.56],[8.80,46.56],[9.17,46.50],[9.33,46.51],[9.69,46.40],[10.0,46.42],[10.45,46.55],[10.9,46.77],[11.5,47.0],[12.2,47.08],[13.0,47.1],[13.8,47.15]];
+  // segmento di cresta più vicino: lato del punto e direzione perpendicolare alla catena (verso il lato "nord")
+  // lunghezza progressiva lungo la cresta (km dalla Liguria): serve a sapere "in che punto della catena" si trova un luogo
+  var CARC=[0]; for(var ci=1;ci<CREST.length;ci++){var cd=km([CREST[ci-1][1],CREST[ci-1][0]],[CREST[ci][1],CREST[ci][0]]);CARC.push(CARC[ci-1]+Math.sqrt(cd[0]*cd[0]+cd[1]*cd[1]));}
+  function crestAt(ll){
+    var best=1e18, side='s', nx=0, ny=1, arc=0;
+    for(var i=0;i<CREST.length-1;i++){
+      var a=[CREST[i][1],CREST[i][0]], b=[CREST[i+1][1],CREST[i+1][0]], ab=km(a,b), ap=km(a,ll), L2=ab[0]*ab[0]+ab[1]*ab[1]||1;
+      var t=Math.max(0,Math.min(1,(ap[0]*ab[0]+ap[1]*ab[1])/L2)), dx=ap[0]-t*ab[0], dy=ap[1]-t*ab[1], d2=dx*dx+dy*dy;
+      if(d2<best){best=d2; var Ls=Math.sqrt(L2), cr=ab[0]*ap[1]-ab[1]*ap[0]; side=cr>0?'n':'s'; nx=-ab[1]/Ls; ny=ab[0]/Ls; arc=CARC[i]+t*Ls;}
+    }
+    if(ll[0]<44.05||(ll[0]<44.6&&ll[1]>7.9))side='s';      // costa mediterranea e Liguria: a sud dell'arco
+    return {side:side,nx:nx,ny:ny,dist:Math.sqrt(best),arc:arc};
+  }
+  // posizione lungo la catena di ogni coppia di pressione (punto medio tra le due stazioni)
+  var PARC=null; function parc(k){if(!PARC)PARC=PAIRS.map(function(o){return crestAt([(o.s.lat+o.n.lat)/2,(o.s.lon+o.n.lon)/2]).arc;}); return PARC[k];}
+  // altezza del sole (gradi) in un luogo e a un'ora: serve per le brezze di valle
+  function sunEl(ts,lat,lon){var d=new Date(ts*1000), y0=Date.UTC(d.getUTCFullYear(),0,0), doy=(d.getTime()-y0)/864e5,
+      dec=23.44*Math.sin(2*Math.PI*(284+doy)/365)*Math.PI/180, hr=d.getUTCHours()+d.getUTCMinutes()/60+lon/15, ha=(hr-12)*15*Math.PI/180, la=lat*Math.PI/180;
+    return Math.asin(Math.sin(la)*Math.sin(dec)+Math.cos(la)*Math.cos(dec)*Math.cos(ha))*180/Math.PI;}
+  function sideOf(ll){return crestAt(ll).side;}
+  function danger(dir,v,g,side,name){
+    v=v||0; g=g||0; var hasDir=dir!=null&&!isNaN(dir)&&(g>=1||v>=1);
+    if(hasDir){
+      var d=side==='n'?(dir+180)%360:dir;                       // a nord delle Alpi si guarda il vento da sud
+      var north=/piotta/i.test(name||'')?d>225:/locarno|cadenazzo|magadino/i.test(name||'')?d>315:d>270;   // Leventina: ovest = nord · Locarno/Cadenazzo: ovest = sud
+      if((north||d<90)&&(v>10||g>20))return 2;           // rosso
+      if((north||d<90)&&(v>=10||g>=15))return 1;         // arancio (sotto 10 km/h e raffiche sotto 15 resta verde)
+    }
+    if(v>35||g>45)return 2;
+    if(v>27.5||g>32.5)return 1;
+    return 0;
+  }
+  var DCOL=[[45,181,45],[240,128,0],[224,0,0]];
+  function dcol(k,a){return 'rgba('+DCOL[k].join(',')+','+(a==null?1:a)+')';}
+
+  function updateValleys(){
+    vStates=[];
+    var lev=level, hide=!vH||!times.length||VLEV.indexOf(lev)<0||!levLoaded[lev];
+    // peso delle misure: pieno all'ora Live, poi cala nelle 4 ore successive
+    var nw=(tIdx<liveIdx)?0:Math.max(0,1-(tIdx-liveIdx)/4);
+    var OB=(nw>0&&obs&&lev==='10m')?obs.filter(function(o){return o.d!=null&&!isNaN(o.d)&&inBand(o);}):[];   // in quota niente misure al suolo
+    VALLEYS.forEach(function(V,j){
+      var pl=vLines[j];
+      if(hide||!pairState[V.p]){if(map.hasLayer(pl))vGroup.removeLayer(pl);return;}
+      var ps=pairState[V.p], DE=(lev==='800hPa'?ps.deUp:ps.de), de=DE*V.dir, g=gapWind(de), P=penetration(ps,V.dir);
+      // intensità per quota: in quota (850/800 hPa) conta tutta la spinta; verso il fondovalle solo la parte che riesce a scendere
+      var lf=lev==='10m'?P:lev==='925hPa'?0.35+0.65*P:lev==='800hPa'?0.95:1;
+      var vp=(de>=0?g:-0.3*g)*lf;
+      var est=[], axs=[], gs=[], mv=[], am=0, nm=0, used={}, mSum=0, mCnt=0, names={};
+      for(var i=0;i<V.pts.length-1;i++){
+        var p1=V.pts[i],p2=V.pts[i+1], w1=vwind(vH[V.ix[i]],lev,tIdx), w2=vwind(vH[V.ix[i+1]],lev,tIdx);
+        var ax=(p2[1]-p1[1])*Math.cos(p1[0]*Math.PI/180), ay=p2[0]-p1[0], L0=Math.sqrt(ax*ax+ay*ay)||1; ax/=L0; ay/=L0;
+        var a=0, c=0;
+        [w1,w2].forEach(function(w){if(w){a+=w.u*ax+w.v*ay;c++;w.used.forEach(function(m){used[m]=1;});}});
+        a=c?a/c:0; am+=a; nm++;
+        est.push(c?0.55*a+0.45*vp:vp); axs.push([ax,ay]);
+        var g1=pick(vH[V.ix[i]],'wind_gusts_10m',tIdx), g2=pick(vH[V.ix[i+1]],'wind_gusts_10m',tIdx); gs.push(lev==='10m'&&g1!=null&&g2!=null?(g1+g2)/2:null);
+        // stazioni vicine (entro 7 km dal tratto): componente del vento misurato lungo la valle
+        var ms=0, mw=0;
+        OB.forEach(function(o){var dk=segDist(o.ll,p1,p2); if(dk>7)return;
+          var r=o.d*Math.PI/180, ux=-o.v*Math.sin(r), uy=-o.v*Math.cos(r), w=1/(1+dk);
+          ms+=(ux*ax+uy*ay)*w; mw+=w; names[o.n]=1;});
+        if(mw>0){mv.push(ms/mw); mSum+=ms/mw; mCnt++;} else mv.push(null);
+      }
+      // le misure comandano: all'ora Live i tratti con stazioni seguono la stazione, gli altri la media misurata della valle;
+      // nelle ore successive il peso passa gradualmente ai modelli
+      var vm=mCnt?mSum/mCnt:null;
+      var seg=est.map(function(e,i){
+        if(mv[i]!=null)return nw*mv[i]+(1-nw)*e;
+        if(vm!=null)return nw*vm+(1-nw)*e;
+        return e;});
+      var nObs=Object.keys(names).length;
+      var mean=seg.reduce(function(x,y){return x+y;},0)/seg.length;
+      // colore di pericolo di ogni tratto: direzione del vento lungo la valle, velocità e raffica (modello al suolo, altrimenti 1.4 × vento)
+      var cls=seg.map(function(sv,i){var to=Math.atan2(axs[i][0],axs[i][1])*180/Math.PI, from=((sv>=0?to+180:to)+360)%360, v=Math.abs(sv);
+        var mid=[(V.pts[i][0]+V.pts[i+1][0])/2,(V.pts[i][1]+V.pts[i+1][1])/2];
+        return danger(from,v,gs[i]!=null?Math.max(gs[i],v):1.4*v,sideOf(mid),'');});
+      vStates.push({V:V,seg:seg,mean:mean,cls:cls});
+      if(showV&&!map.hasLayer(pl))vGroup.addLayer(pl); else if(!showV&&map.hasLayer(pl))vGroup.removeLayer(pl);
+      var to=mean>=0?V.b:V.a, lee=de>=0;
+      var mods=Object.keys(used).map(function(m){return m==='icon_d2'?'ICON-D2':m===CH?'ICON-CH1/CH2':'ICON (best match)';}).join(' + ')||'solo pressione';
+      pl.setTooltipContent('<b>'+V.n+'</b><br>Vento incanalato ~'+Math.round(Math.abs(mean))+' km/h verso <b>'+to+'</b> <small>('+lvlName()+')</small>'+
+        (nObs?'<br>Misurato: '+Math.round(Math.abs(vm))+' km/h verso '+(vm>=0?V.b:V.a)+' <small>('+nObs+' stazioni: '+Object.keys(names).slice(0,4).join(', ')+(nObs>4?'…':'')+(nw<1?' · peso '+Math.round(nw*100)+' %':'')+')</small>':'')+
+        '<br>Modelli lungo la valle: '+Math.round(am/nm)+' km/h <small>('+mods+')</small>'+
+        '<br>Spinta della pressione: ~'+Math.round(Math.abs(vp))+' km/h · Δ suolo '+fmt(ps.dm)+(ps.meas!=null?' <small>(QFF misurata '+fmt(ps.meas)+')</small>':'')+(ps.d8!=null?' · Δ 850 hPa '+fmt(ps.d8):'')+(ps.d7!=null?' · Δ 700 hPa '+fmt(ps.d7):'')+
+        (ps.adv!=null?'<br>Avvezione a 850 hPa: '+(ps.adv<-0.3?'<b style="color:#2563eb">aria fredda</b>':ps.adv>0.3?'<b style="color:#dc2626">aria calda</b>':'neutra')+' <small>('+(ps.adv>0?'+':'')+ps.adv.toFixed(1)+' K/3h)</small>':'')+
+        ((V.dir>0?ps.stN:ps.stS)!=null?' · stabilità '+(V.dir>0?ps.stN:ps.stS).toFixed(1)+' K/km':'')+
+        (de>=1?'<br>Discesa al fondovalle: '+(P>0.7?'<b>probabile</b>':P>0.4?'<b>parziale</b>':'<b>resta in quota</b>')+' <small>('+Math.round(P*100)+' %)</small>':'')+
+        '<br>'+(Math.abs(de)<1?'<span style="color:#16a34a">Differenza debole: prevale il vento locale/termico</span>':lee?'<span style="color:#dc2626">Lato sottovento: possibile favonio nella valle</span>':'<span style="color:#16a34a">Lato sopravento: vento debole verso il valico</span>'));
+    });
+  }
+  // Colore del vento: da chiaro e trasparente (calmo) a denso e scuro (forte)
+  var VCS=[[0,[134,239,172]],[10,[74,222,128]],[20,[20,184,166]],[35,[13,148,136]],[50,[29,78,216]],[70,[30,58,138]],[90,[49,16,110]]];
+  function vrgb(s){s=Math.abs(s);var i=0;while(i<VCS.length-2&&s>VCS[i+1][0])i++;
+    var f=Math.max(0,Math.min(1,(s-VCS[i][0])/(VCS[i+1][0]-VCS[i][0])));return VCS[i][1].map(function(v,k){return Math.round(v+(VCS[i+1][1][k]-v)*f);});}
+  function vcol(s,a){return 'rgba('+vrgb(s).join(',')+','+a+')';}
+  // Stazioni di montagna: arancio -> rosso -> viola
+  var MCS=[[0,[254,215,170]],[15,[251,146,60]],[30,[234,88,12]],[50,[190,24,93]],[70,[112,26,117]]];
+  function mcol(s,a){s=Math.abs(s);var i=0;while(i<MCS.length-2&&s>MCS[i+1][0])i++;
+    var f=Math.max(0,Math.min(1,(s-MCS[i][0])/(MCS[i+1][0]-MCS[i][0]))),c=MCS[i][1].map(function(v,k){return Math.round(v+(MCS[i+1][1][k]-v)*f);});return 'rgba('+c.join(',')+','+a+')';}
+  function dens(s){return Math.min(1,0.35+Math.abs(s)/70);}   // più vento = colore più denso
+  // colore secondo l'intensità: azzurro (calmo) → verde → giallo → rosso → viola (molto forte, 100+ km/h)
+  function hcol(s,a){return 'rgba('+hrgb(Math.abs(s)).join(',')+','+a+')';}
+  function drawValleys(t){
+    if(!showV)return;
+    var zf=Math.pow(1.35,map.getZoom()-7);   // le frecce crescono con lo zoom
+    vStates.forEach(function(st){
+      var P=st.V.pts.map(function(q){return map.latLngToContainerPoint(q);}), cum=[0];
+      for(var i=1;i<P.length;i++)cum.push(cum[i-1]+P[i].distanceTo(P[i-1]));
+      var Lt=cum[cum.length-1]; if(Lt<20)return;
+      var m=Math.abs(st.mean), fw=st.mean>=0;
+      // letto della valle: tratto per tratto, più largo e più denso dove il vento è più forte
+      fctx.lineJoin='round';fctx.lineCap='round';
+      for(var i2=0;i2<P.length-1;i2++){var sv=Math.abs(st.seg[i2]);
+        fctx.lineWidth=(4+Math.min(sv,70)/8)*zf;fctx.strokeStyle=hcol(sv,0.15+0.25*dens(sv));
+        fctx.beginPath();fctx.moveTo(P[i2].x,P[i2].y);fctx.lineTo(P[i2+1].x,P[i2+1].y);fctx.stroke();}
+      if(m<1)return;
+      var SP=46*zf, ph=(t/1000*(6+m*0.9)*zf)%SP;
+      for(var d=ph; d<Lt; d+=SP){
+        var pos=fw?d:Lt-d, k=0; while(k<P.length-2&&cum[k+1]<pos)k++;
+        var sl=(cum[k+1]-cum[k])||1, f=(pos-cum[k])/sl, ux=(P[k+1].x-P[k].x)/sl, uy=(P[k+1].y-P[k].y)/sl;
+        if(!fw){ux=-ux;uy=-uy;}
+        var loc=st.seg[k]*(fw?1:-1); if(loc<1)continue;   // tratto calmo o controcorrente
+        var x=P[k].x+(P[k+1].x-P[k].x)*f, y=P[k].y+(P[k+1].y-P[k].y)*f;
+        if(x<-20||y<-20||x>W+20||y>H+20)continue;
+        var nx=-uy, ny=ux, sz=(3.5+Math.min(loc,80)/10)*zf, fade=Math.min(1,d/(25*zf),(Lt-d)/(25*zf)); if(fade<=0)continue;
+        fctx.beginPath();
+        fctx.moveTo(x+ux*sz,y+uy*sz);
+        fctx.lineTo(x-ux*sz+nx*sz*0.8,y-uy*sz+ny*sz*0.8);
+        fctx.lineTo(x-ux*sz*0.3,y-uy*sz*0.3);
+        fctx.lineTo(x-ux*sz-nx*sz*0.8,y-uy*sz-ny*sz*0.8);
+        fctx.closePath();
+        fctx.fillStyle=hcol(loc,0.85*dens(loc)*fade);fctx.fill();
+        fctx.strokeStyle='rgba(255,255,255,'+(0.4*fade)+')';fctx.lineWidth=1;fctx.stroke();
+      }
+    });
+  }
+  document.getElementById('vchip').onclick=function(){showF=!showF;this.classList.toggle('on',showF);drawHeat();};
+
+  /* ===== MISURE DELLE STAZIONI (solo ora Live) =====
+     MeteoSvizzera SwissMetNet: letto direttamente (dati aperti, aggiornati ogni 10 min).
+     SLF IMIS: il server SLF non permette la lettura diretta da un sito web (CORS),
+     quindi passa da un piccolo "ponte" gratuito (Cloudflare Worker). Incolla qui il suo indirizzo: */
+  var SLF_PROXY = 'https://slf-ponte.matthews-pellegrini.workers.dev';
+  var obs=null, src={}, showO=true, oGroup=L.layerGroup().addTo(map);
+  function lv2wgs(E,N){
+    if(E<2e6){E+=2e6;N+=1e6;}             // LV03 -> LV95
+    var y=(E-2600000)/1e6, x=(N-1200000)/1e6;
+    var lon=2.6779094+4.728982*y+0.791484*y*x+0.1306*y*x*x-0.0436*y*y*y;
+    var lat=16.9023892+3.238272*x-0.270978*y*y-0.002528*x*x-0.0447*y*y*x-0.0140*x*x*x;
+    return [lat*100/36, lon*100/36];
+  }
+  function wgsToLV95(lat,lon){   // WGS84 -> LV95 (E,N), formula approssimata swisstopo
+    var p=(lat*3600-169028.66)/10000, l=(lon*3600-26782.5)/10000;
+    var y=600072.37+211455.93*l-10938.51*l*p-0.36*l*p*p-44.54*l*l*l;
+    var x=200147.07+308807.95*p+3745.25*l*l+76.63*p*p-194.56*l*l*p+119.79*p*p*p;
+    return [Math.round(y+2000000),Math.round(x+1000000)];
+  }
+  function num(v){if(v===null||v===undefined||v===''||v==='-')return null;var x=Number(v);return isFinite(x)?x:null;}
+  function getText(url,ms){
+    var ctrl=window.AbortController?new AbortController():null, tm=ctrl?setTimeout(function(){ctrl.abort();},ms||8000):null;
+    return fetch(url,ctrl?{signal:ctrl.signal,cache:'no-store'}:{cache:'no-store'}).then(function(r){if(tm)clearTimeout(tm);if(!r.ok)throw new Error('HTTP '+r.status);return r.text();});
+  }
+  function getJson(url,ms){return getText(url,ms).then(function(t){return JSON.parse(t);});}
+  /* Controllo di plausibilità dei valori: molte reti usano 9999, -9999, 999.9, 32767… per dire "sensore guasto / nessun dato".
+     Vento oltre 180 km/h o raffica oltre 260 km/h (record svizzero ~270 km/h in cresta) = errore → la stazione o la raffica vengono scartate. */
+  function okN(x,lo,hi){return x!=null&&isFinite(x)&&x>=lo&&x<=hi;}
+  function clean(o){
+    if(!o||!o.ll||!isFinite(o.ll[0])||!isFinite(o.ll[1]))return null;
+    if(!okN(o.v,0,180))return null;
+    if(o.g!=null&&(!okN(o.g,0,260)||o.g>o.v*5+70))o.g=null;        // raffica assurda rispetto al vento medio
+    if(o.g!=null&&o.g<o.v)o.g=o.v;                                   // la raffica non può essere minore del vento medio
+    if(o.d!=null&&!okN(o.d,0,360))o.d=null;
+    if(o.t!=null&&!okN(o.t,-50,50))o.t=null;
+    if(o.h!=null&&!okN(o.h,-50,4900))o.h=null;
+    return o;
+  }
+  function fresh(list){var lim=Date.now()-2*3600e3;return list.map(clean).filter(function(o){return o&&(!o.ts||o.ts>lim);});}
+
+  /* ---- MeteoSvizzera SwissMetNet: posizione, vento e direzione + raffica e temperatura (VQHA80) ---- */
+  function loadMch(){
+    return Promise.all([
+      cached('https://data.geo.admin.ch/ch.meteoschweiz.messwerte-windgeschwindigkeit-kmh-10min/ch.meteoschweiz.messwerte-windgeschwindigkeit-kmh-10min_it.json',9*60e3),
+      getText('https://data.geo.admin.ch/ch.meteoschweiz.messwerte-aktuell/VQHA80.csv').catch(function(){return '';})
+    ]).then(function(r){
+      var g=r[0], extra={};
+      var lines=r[1].split(/\r?\n/), hd=(lines.shift()||'').split(';'), iG=hd.indexOf('fu3010z1'), iT=hd.indexOf('tre200s0'), iQ=hd.indexOf('pp0qffs0'), iS=hd.indexOf('sre000z0'), iR=hd.indexOf('gre000z0');
+      lines.forEach(function(l){var c=l.split(';');if(c.length<3)return;extra[c[0]]={gust:iG>=0?num(c[iG]):null,t:iT>=0?num(c[iT]):null,sun:iS>=0?num(c[iS]):null,rad:iR>=0?num(c[iR]):null};
+        mchP[c[0]]={qff:iQ>=0?num(c[iQ]):null,t:iT>=0?num(c[iT]):null};});
+      return (g.features||[]).map(function(f){
+        var c=f.geometry&&f.geometry.coordinates, pr=f.properties||{}; if(!c)return null;
+        var ll=Math.abs(c[0])>1000?lv2wgs(c[0],c[1]):[c[1],c[0]], x=extra[f.id]||{};
+        var dir=pr.wind_direction!=null?+pr.wind_direction:(pr.wind_direction_radian!=null?pr.wind_direction_radian*180/Math.PI:null);
+        return {ll:ll,v:num(pr.value),d:dir,g:x.gust,t:x.t,sun:x.sun,rad:x.rad,n:pr.station_name||f.id||'',h:pr.altitude!=null?parseFloat(pr.altitude):null,
+          src:'MeteoSvizzera SwissMetNet',avg:'media 10 min',ts:Date.parse(pr.reference_ts),
+          link:'https://www.meteosvizzera.admin.ch/home/valori-attuali.html?param=messwerte-wind-boeenspitze-kmh-10min&station='+f.id};
+      });
+    });
+  }
+  /* ---- SLF IMIS (tramite il ponte Cloudflare) ---- */
+  function loadSlf(){
+    if(!SLF_PROXY)return Promise.resolve([]);
+    return cached(SLF_PROXY,9*60e3).then(function(a){
+      return (a||[]).map(function(x){return {ll:[x.lat,x.lon],v:x.vw,d:x.dw,g:x.vmax,n:x.label,h:x.elevation,mount:true,
+        src:'SLF IMIS ('+x.code+')',avg:'media 30 min',ts:Date.parse(x.t),
+        link:'https://www.slf.ch/de/lawinenbulletin-und-schneesituation/messwerte.html#windtab?station='+x.code+'&type=wind'};});
+    });
+  }
+  /* ---- Stazioni private del Ticino (stesse di voliamo.ch/vento) ---- */
+  var PWS={IRIVERA3:'Rivera',ITICINOB2:'Bellinzona',ISTAMARI2:'Sta Maria GR',ISTAMA1:'Sta Maria GR',ILUGAGGI2:'Skypull / Monte Bar 2',IVAGLI1:'Skypull / Monte Bar',
+    ITESSINM2:'Malvaglia',IRIVAS122:'Riva San Vitale',ISESSA31:'Sessa',IMAGGI2:'Maggia Nord',IMAGGI1:'Maggia Sud',ITICINOT2:'Taverne',IGORDE1:'Gordevio',
+    ILODRINO7:'Lodrino',IMIGLI8:'Monte Lema Sud',IASCON6:'Ascona',ISEMEN6:'Sementina',IGIUBI4:'Giubiasco',IBELLI37:'Galbisio'};
+  var PWS_KEY='6532d6454b8aa370768e63d6ba5a832e';
+  var WINDBIRD={2175:{name:'Mattro',elev:1140},2075:{name:'Sopra Porlezza',elev:920},1322:{name:'Sta Maria GR (Windbird)',elev:1218}};
+  var HOLFUY={969:{name:'Alpe Foppa',elev:1532,lat:46.11707,lon:8.89423},1043:{name:'Lago Ritom',elev:1800,lat:46.531248,lon:8.680478},1621:{name:'Monte Lema',elev:1621,lat:46.04039,lon:8.83218}};
+  var OASI={meteo_1:{name:'Camignolo',elev:435,location:'air_525%2001%2001'}};
+  function all(list){return Promise.all(list.map(function(p){return p.catch(function(){return null;});}));}
+  function loadPws(){
+    return all(Object.keys(PWS).map(function(id){
+      return getJson('https://api.weather.com/v2/pws/observations/current?apiKey='+PWS_KEY+'&format=json&units=m&stationId='+id).then(function(j){
+        var o=(j.observations||[])[0]; if(!o)return null; var m=o.metric||{};
+        return {ll:[o.lat,o.lon],v:num(m.windSpeed),g:num(m.windGust),d:num(o.winddir),t:num(m.temp),n:PWS[id],h:num(m.elev),fixH:true,
+          src:'Weather Underground ('+id+')',avg:'stazione privata',ts:num(o.epoch)*1000,link:'https://www.wunderground.com/personal-weather-station/dashboard?ID='+id};});
+    }));
+  }
+  function loadWindbird(){
+    return all(Object.keys(WINDBIRD).map(function(id){
+      return getJson('https://api.pioupiou.fr/v1/live/'+id).then(function(j){
+        var d=j.data; if(!d||!d.location||!d.measurements)return null; var md=d.measurements;
+        return {ll:[d.location.latitude,d.location.longitude],v:num(md.wind_speed_avg),g:num(md.wind_speed_max),d:num(md.wind_heading),n:WINDBIRD[id].name,h:WINDBIRD[id].elev,fixH:true,
+          src:'OpenWindMap / Windbird '+id,avg:'media 4 min',ts:Date.parse(md.date),link:'https://www.openwindmap.org/windbird-'+id};});
+    }));
+  }
+  function loadHolfuy(){
+    return all(Object.keys(HOLFUY).map(function(id){
+      return getText('https://widget.holfuy.com/?su=km/h&t=C&lang=en&mode=simple&station='+id).then(function(txt){
+        if(txt.length<=10)return null; var S=HOLFUY[id], o={ll:[S.lat,S.lon],n:S.name,h:S.elev,fixH:true,src:'Holfuy '+id,avg:'stazione Holfuy',link:'https://holfuy.com/it/weather/'+id}, m;
+        txt.split(/\r?\n/).forEach(function(raw){var line=raw.replace(/[";]/g,'');
+          if((m=line.match(/wind_dir =(.*)/)))o.d=num(m[1].trim());
+          else if((m=line.match(/wind_speed =(.*)/)))o.v=num(m[1].trim());
+          else if((m=line.match(/wind_gust =(.*)/)))o.g=num(m[1].trim());
+          else if((m=line.match(/temperature =(.*)/)))o.t=num(m[1].trim());
+          else if((m=line.match(/data_time =\s+(\d+):(\d+)/))){var n=new Date();n.setHours(+m[1],+m[2],0,0);if(n>Date.now()+60e3)n.setDate(n.getDate()-1);o.ts=n.getTime();}});
+        return o;});
+    }));
+  }
+  function loadOasi(){
+    var t=new Date(Date.now()-30*60000), day=t.getUTCFullYear()+'-'+('0'+(t.getUTCMonth()+1)).slice(-2)+'-'+('0'+t.getUTCDate()).slice(-2);
+    return all(Object.keys(OASI).map(function(key){var S=OASI[key];
+      return Promise.all(['WD','WS','WSgust','T'].map(function(p){
+        return getJson('https://www.oasi.ti.ch/web/rest/measure/?domain=meteo&resolution=h&locations='+S.location+'&from='+day+'&to='+day+'&parameter='+p).then(function(j){
+          var loc=j.locations&&j.locations[0]; if(!loc)return {}; var last='0', val=null;
+          (loc.data||[]).forEach(function(d){var v=d.values&&d.values[0]; if(d.date>last&&v&&num(v.num)>0){last=d.date;val=num(v.value);}});
+          return {val:val,time:Date.parse(last),x:loc.coordinates&&loc.coordinates.x,y:loc.coordinates&&loc.coordinates.y};
+        }).catch(function(){return {};});
+      })).then(function(r){
+        if(r[0].x==null)return null;
+        return {ll:lv2wgs(num(r[0].x),num(r[0].y)),d:r[0].val,v:r[1].val!=null?r[1].val*3.6:null,g:r[2].val!=null?r[2].val*3.6:null,t:r[3].val,n:S.name,h:S.elev,
+          src:'OASI Ticino',avg:'media oraria',ts:r[1].time||r[0].time,link:'https://www.oasi.ti.ch/web/dati/selezione-avanzata.html'};});
+    }));
+  }
+  function loadFaido(){
+    return getText('https://www.tencia.ch/data/allsensors.txt',5000).then(function(txt){
+      var o={n:'Faido',h:747,src:'MeteoTicino (Faido)',avg:'ultimi 15 min',link:'https://www.meteoticino.ch'}, lat=46.478333, lon=8.803056, m;
+      txt.split(/\r?\n/).forEach(function(line){
+        if((m=line.match(/actual_utcdate\s+(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})\s*$/)))o.ts=Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5],+m[6]);
+        if((m=line.match(/actual_th0_temp_c\s+(.*)$/)))o.t=num(m[1].trim());
+        if((m=line.match(/last15m_wind0_maindir_deg\s+(.*)$/)))o.d=num(m[1].trim());
+        if((m=line.match(/actual_station_latitude_decimal\s+(.*)$/)))lat=parseFloat(m[1]);
+        if((m=line.match(/actual_station_longitude_decimal\s+(.*)$/)))lon=parseFloat(m[1]);
+        if((m=line.match(/last15m_wind0_gustspeed_kmh\s+(.*)$/)))o.v=num(m[1].trim());
+        if((m=line.match(/last15m_wind0_gustspeedmax_kmh\s+(.*)$/)))o.g=num(m[1].trim());});
+      o.ll=[lat,lon]; return [o];
+    }).catch(function(){return [];});
+  }
+  // altitudine vera dal modello del terreno swisstopo (le stazioni private spesso la dichiarano sbagliata)
+  function fixElev(list){
+    return Promise.all(list.map(function(o){
+      if(!o||!o.fixH)return o;
+      var en=wgsToLV95(o.ll[0],o.ll[1]), k='fav2_h_'+en[0]+'_'+en[1], c=null;
+      try{c=localStorage.getItem(k);}catch(e){}
+      if(c){o.h=+c;return o;}
+      return getJson('https://api3.geo.admin.ch/rest/services/height?easting='+en[0]+'&northing='+en[1]+'&sr=2056',5000).then(function(j){
+        var h=num(j.height); if(h>0){o.h=Math.round(h);try{localStorage.setItem(k,o.h);}catch(e){}} return o;}).catch(function(){return o;});
+    }));
+  }
+  /* ---- winds.mobi: reti affidabili su tutte le Alpi (balise FFVL in Francia, Holfuy, METAR degli aeroporti, Windline…) ----
+     L'area è divisa in 8 riquadri perché il servizio restituisce al massimo qualche centinaio di stazioni per richiesta */
+  var WM_OK={'ffvl.fr':'Balise FFVL','holfuy.com':'Holfuy','aviationweather.gov':'METAR aeroporto','windline.ch':'Windline','fluggruppe-aletsch.ch':'Fluggruppe Aletsch','pdcs.ch':'PDCS',
+    'openwindmap.org':'OpenWindMap / Pioupiou','gxaircom.net':'GxAircom','windball.ch':'Windball','pgsonda.cz':'PG Sonda','kachelmannwetter.com':'Kachelmannwetter',
+    'thunerwetter.ch':'Thunerwetter','wunderground.com':'Weather Underground','yvbeach.com':'YV Beach'};
+  // affidabilità: 0 = rete ufficiale, 1 = reti per il volo libero ben mantenute, 2 = stazioni private / economiche
+  var WM_RANK={'aviationweather.gov':0,'ffvl.fr':1,'holfuy.com':1,'windline.ch':1,'fluggruppe-aletsch.ch':1,'pdcs.ch':1};
+  function loadWindsMobi(){
+    var LA=[42.9,46.3,49.8], LO=[3.0,6.6,10.2,13.8,17.6], req=[];
+    for(var i=0;i<2;i++)for(var j=0;j<4;j++)
+      req.push(getJson('https://winds.mobi/api/2.3/stations/?within-pt1-lat='+LA[i]+'&within-pt1-lon='+LO[j]+'&within-pt2-lat='+LA[i+1]+'&within-pt2-lon='+LO[j+1]+'&limit=1000',10000).catch(function(){return [];}));
+    return Promise.all(req).then(function(R){
+      var seen={}, out=[];
+      R.forEach(function(a){(a||[]).forEach(function(s){
+        if(!s||seen[s._id]||!WM_OK[s['pv-name']]||s.status==='red'||!s.last||!s.loc)return; seen[s._id]=1; var l=s.last;
+        out.push({ll:[s.loc.coordinates[1],s.loc.coordinates[0]],v:num(l['w-avg']),g:num(l['w-max']),d:num(l['w-dir']),t:num(l.temp),n:(function(x){return /[a-z]/.test(x)?x:tcase(x);})(s.short||s.name||''),h:num(s.alt),mount:!!s.peak,
+          src:WM_OK[s['pv-name']]+' (via winds.mobi)',avg:'',ts:l._id*1000,link:'https://winds.mobi/stations/'+encodeURIComponent(s._id),rank:WM_RANK[s['pv-name']]!=null?WM_RANK[s['pv-name']]:2});
+      });});
+      return out;
+    });
+  }
+  /* ---- GeoSphere Austria: rete ufficiale TAWES (~280 stazioni, dati aperti ogni 10 min) ---- */
+  var GEO='https://dataset.api.hub.geosphere.at/v1/station/current/tawes-v1-10min';
+  function tcase(x){return String(x||'').toLowerCase().replace(/(^|[\s\-\/(])\S/g,function(c){return c.toUpperCase();});}
+  function loadGeosphere(){
+    return cached(GEO+'/metadata',24*3600e3).then(function(m){
+      var st={}; (m.stations||[]).forEach(function(x){if(x.is_active)st[x.id]=x;});
+      return getJson(GEO+'?parameters=DD,FF,FFX,TL&station_ids='+Object.keys(st).join(','),15000).then(function(d){
+        var T=(d.timestamps||[]).map(function(x){return Date.parse(x);});
+        return (d.features||[]).map(function(f){
+          var p=f.properties||{}, S=st[p.station], P=p.parameters||{}; if(!S)return null;
+          function last(k){var a=P[k]&&P[k].data; if(!a)return [null,null]; for(var i=a.length-1;i>=0;i--)if(a[i]!=null)return [a[i],T[i]]; return [null,null];}
+          var ff=last('FF'), dd=last('DD'), fx=last('FFX'), tl=last('TL');
+          return {ll:[S.lat,S.lon],v:ff[0]!=null?ff[0]*3.6:null,g:fx[0]!=null?fx[0]*3.6:null,d:dd[0],t:tl[0],n:tcase(S.name),h:S.altitude,
+            src:'GeoSphere Austria (TAWES)',avg:'media 10 min',ts:ff[1],link:'https://www.geosphere.at/de/wetter/aktuelle-messwerte',rank:0};
+        });
+      });
+    });
+  }
+  var SOURCES={mch:loadMch,slf:loadSlf,pws:loadPws,wb:loadWindbird,hf:loadHolfuy,oasi:loadOasi,faido:loadFaido,wm:loadWindsMobi,geo:loadGeosphere};
+  // priorità: reti ufficiali (MeteoSvizzera, GeoSphere, METAR) > SLF / FFVL / Holfuy > stazioni private
+  function rankOf(o){return o.rank!=null?o.rank:/MeteoSvizzera/.test(o.src)?0:/SLF|Holfuy|OASI/.test(o.src)?1:2;}
+  function mergeObs(){
+    var a=[]; for(var k in src)a=a.concat(src[k]);
+    // la stessa stazione può arrivare da due fonti: tengo quella più affidabile (entro ~300 m)
+    a.sort(function(x,y){return rankOf(x)-rankOf(y);});
+    var keep=[], cell={};
+    a.forEach(function(o){var k=Math.round(o.ll[0]/0.003)+'_'+Math.round(o.ll[1]/0.004), dup=false;
+      for(var di=-1;di<=1&&!dup;di++)for(var dj=-1;dj<=1&&!dup;dj++){var c=cell[(Math.round(o.ll[0]/0.003)+di)+'_'+(Math.round(o.ll[1]/0.004)+dj)];
+        if(c&&Math.abs(c.ll[0]-o.ll[0])<0.003&&Math.abs(c.ll[1]-o.ll[1])<0.004)dup=true;}
+      if(!dup){cell[k]=o;keep.push(o);}});
+    // controllo con le vicine: una stazione che segna molto più di tutte quelle intorno (entro 25 km, quota simile) è quasi sempre guasta
+    keep=keep.filter(function(o){var mx=Math.max(o.v||0,o.g||0); if(mx<70)return true; var nb=[];
+      keep.forEach(function(p){if(p===o)return; var d=km(o.ll,p.ll); if(d[0]*d[0]+d[1]*d[1]>625)return;
+        if(o.h!=null&&p.h!=null&&Math.abs(o.h-p.h)>800)return; nb.push(Math.max(p.v||0,p.g||0));});
+      if(nb.length<3)return mx<160;
+      nb.sort(function(a,b){return a-b;}); var big=nb[Math.floor(nb.length*0.75)];
+      return mx<=3*big+50;});
+    obs=keep; if(measured){obsGrid();buildField();} if(times.length){updatePairs();updateValleys();updateObs();updateArrows();drawFD();if(W){buildWind();drawHeat();}}
+  }
+  function loadDirect(keys){
+    keys.forEach(function(k){
+      SOURCES[k]().then(fixElev).then(function(l){l=fresh(l);if(l.length){src[k]=l;mergeObs();}}).catch(function(){});
+    });
+  }
+  // con il Worker: un solo pacchetto con tutte le stazioni già pulite (aggiornato ogni 10 min);
+  // le fonti che il Worker non riesce a leggere le chiedo direttamente io
+  function loadObs(){
+    if(!DATI){loadDirect(Object.keys(SOURCES));return;}
+    getJson(DATI+'/stazioni',15000).then(function(j){
+      if(!j||!j.obs||!j.obs.length)throw new Error('vuoto');
+      if(j.qff)for(var q in j.qff)mchP[q]=j.qff[q];
+      var by={}; j.obs.forEach(function(o){var f=o._f||'srv';(by[f]=by[f]||[]).push(o);});
+      src={}; for(var f in by){var l=fresh(by[f]); if(l.length)src[f]=l;}
+      mergeObs();
+      loadDirect(Object.keys(SOURCES).filter(function(k){return !(j.fonti&&j.fonti[k]>0);}));
+    }).catch(function(){loadDirect(Object.keys(SOURCES));});
+  }
+  loadObs(); setInterval(loadObs,10*60e3);
+
+  // Stazioni: frecce con direzione e velocità. Colore secondo la RAFFICA in 5 gradini (come Burnair e le app di volo libero):
+  // fino a 20 km/h bianco (niente da segnalare), poi giallo, arancio, rosso, viola. Così si colorano solo le stazioni che contano.
+  // Mouse sopra: solo vento e raffica · clic: tutti i dettagli
+  var GCL=[[20,'#ffffff','≤20'],[30,'#facc15','20–30'],[40,'#f97316','30–40'],[55,'#dc2626','40–55'],[999,'#7e22ce','>55']];
+  function gcls(g){for(var i=0;i<GCL.length;i++)if(g<=GCL[i][0])return i;return GCL.length-1;}
+  // quota delle stazioni da mostrare a ogni livello (± tolleranza): in quota solo le stazioni vicine a quella quota
+  var SBAND={'925hPa':[350,1150],'850hPa':[1100,1950],'800hPa':[1600,2500],'700hPa':[2400,3500],'600hPa':[3300,5000]};
+  function obsVisible(o){var b=SBAND[level]; if(!b)return true; return o.h!=null&&o.h>=b[0]&&o.h<=b[1];}
+  (function(){var el=document.getElementById('gleg'), h='<span style="margin-right:2px"><b>Raffiche</b></span>';
+    GCL.forEach(function(c){h+='<span><i style="background:'+c[1]+'"></i>'+c[2]+'</span>';}); el.innerHTML=h+'<span>km/h</span><span id="gbias"></span>';})();
+  function gBias(){var el=document.getElementById('gbias'); if(!el)return;
+    el.textContent=bias?'· scarto medio modello–misure: '+Math.round(bias.e)+' km/h su '+bias.n+' stazioni'+(level==='10m'?'':' (in quota le stazioni misurano vicino al suolo: vento di solito più debole)'):'';}
+  function updateObs(){
+    oGroup.clearLayers();
+    var lg=document.getElementById('gleg'); lg.classList.toggle('off',!(showO&&obs&&tIdx===liveIdx)); gBias();
+    if(!showO||!obs||tIdx!==liveIdx)return;
+    // da lontano solo le reti più affidabili, zoomando compaiono le altre:
+    //  sempre: MeteoSvizzera, GeoSphere Austria, METAR · da zoom 8: SLF, balise FFVL, Holfuy, OASI · da zoom 9.5: stazioni private
+    // in ogni riquadro resta la stazione con la raffica più forte (meno frecce, ma nessun pericolo nascosto)
+    var z=map.getZoom(), cs=z<7.5?40:z<8.5?30:z<9.5?20:z<10.5?12:0, used={};
+    var list=obs.filter(obsVisible).map(function(o){return {o:o,gv:o.g!=null?Math.max(o.g,o.v||0):(o.v||0)};}).sort(function(a,b){return b.gv-a.gv;});
+    list.forEach(function(it){
+      var o=it.o, rk=rankOf(o); if((rk>=1&&z<8)||(rk>=2&&z<9.5))return;
+      if(cs){var p=map.latLngToContainerPoint(o.ll), key=Math.floor(p.x/cs)+'_'+Math.floor(p.y/cs); if(used[key])return; used[key]=1;}
+      var mt=isMount(o), dk=danger(o.d,o.v,o.g,sideOf(o.ll),o.n), gv=it.gv, k=gcls(gv), c=GCL[k][1], sc=k?'#fff':'#334155', op=k?1:0.85, g='';
+      if(o.d!=null&&!isNaN(o.d)){
+        // freccia a "dardo": coda sottile che si allarga verso la punta, bordo bianco e ombra leggera
+        var L2=(18+Math.min(o.v,60)*0.45)/2, hd=7.5, hw=6.5, tw=1.3, bw=o.v>=30?3:2.4;
+        g='<g transform="rotate('+(o.d+90)+')"><path d="M'+(-L2)+' '+(-tw)+' L'+(L2-hd)+' '+(-bw)+' L'+(L2-hd-1.5)+' '+(-hw)+' L'+L2+' 0 L'+(L2-hd-1.5)+' '+hw+' L'+(L2-hd)+' '+bw+' L'+(-L2)+' '+tw+' Z" fill="'+c+'" stroke="'+sc+'" stroke-width="'+(k?1.4:1)+'" stroke-linejoin="round"/>'+
+          (mt?'<circle cx="'+(-L2)+'" cy="0" r="2.6" fill="#fff" stroke="'+(k?c:sc)+'" stroke-width="1.2"/>':'')+'</g>';
+      } else g='<circle r="4.5" fill="'+c+'" stroke="'+sc+'" stroke-width="1.4"/>';
+      var html='<div class="obs" style="opacity:'+op+'"><svg width="1" height="1">'+g+'</svg></div>';
+      var m=L.marker(o.ll,{pane:'stPane',icon:L.divIcon({className:'obsHit',iconSize:[22,22],iconAnchor:[11,11],html:'<div style="position:absolute;left:11px;top:11px">'+html+'</div>'})});
+      m.bindTooltip('Vento <b>'+Math.round(o.v)+' km/h</b>'+(o.g!=null?' · raffica <b>'+Math.round(o.g)+' km/h</b>':''),{direction:'top',offset:[0,-10]});
+      var age=o.ts?Math.max(0,Math.round((Date.now()-o.ts)/60000)):null;
+      m.bindPopup(function(){return '<div class="pop"><b>'+o.n+'</b>'+(o.h?' <small>'+Math.round(o.h)+' m</small>':'')+
+        '<br>'+(mt?'○ Stazione di montagna':'Stazione al suolo')+' · '+(sideOf(o.ll)==='n'?'nord':'sud')+' delle Alpi'+
+        '<br><b style="color:'+dcol(dk)+'">'+['Vento tranquillo','Attenzione','Vento pericoloso'][dk]+'</b>'+
+        '<table><tr><td>Vento</td><td><b>'+Math.round(o.v)+' km/h</b></td></tr>'+
+        (o.g!=null?'<tr><td>Raffica</td><td><b>'+Math.round(o.g)+' km/h</b></td></tr>':'')+
+        (o.d!=null&&!isNaN(o.d)?'<tr><td>Direzione</td><td>da '+card(o.d)+' ('+Math.round(o.d)+'°)</td></tr>':'')+
+        (o.t!=null?'<tr><td>Temperatura</td><td>'+o.t.toFixed(1)+' °C</td></tr>':'')+
+        (age!=null?'<tr><td>Aggiornato</td><td>'+age+' min fa</td></tr>':'')+
+        '</table><small>'+o.src+(o.avg?' · '+o.avg:'')+'</small>'+(o.link?'<br><a href="'+o.link+'" target="_blank">Apri la stazione ↗</a>':'')+
+        (o._m&&o._m.lev===level?'<hr style="border:0;border-top:1px solid #e2e8f0;margin:5px 0">Modello qui ('+lvlName()+'): '+Math.round(o._m.s)+' km/h da '+card(o._m.d)+
+          ' · scarto <b>'+Math.round(o._m.e)+' km/h</b><br><small>'+(level!=='10m'?'La stazione misura a pochi metri dal suolo: l\'attrito rallenta il vento (sulle creste a volte lo accelera). La carta mostra il vento libero ~100 m più in alto.':o._m.e>15?'Qui il modello sbaglia molto: fidati della misura.':'Modello e misura vanno abbastanza d\'accordo.')+'</small>':'')+'</div>';},{maxWidth:260});
+      m.addTo(oGroup);
+    });
+  }
+  document.getElementById('ochip').onclick=function(){showO=!showO;this.classList.toggle('on',showO);updateObs();updateArrows();if(W){buildWind();drawHeat();}};
+
+  var W=0,H=0,dpr=window.devicePixelRatio||1,parts=[],moving=false;
+  function resetCanvas(){
+    var s=map.getSize(); W=s.x;H=s.y;
+    canvas.width=W*dpr;canvas.height=H*dpr;canvas.style.width=W+'px';canvas.style.height=H+'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    hcan.width=W*dpr;hcan.height=H*dpr;hcan.style.width=W+'px';hcan.style.height=H+'px';hctx.setTransform(dpr,0,0,dpr,0,0);
+    L.DomUtil.setPosition(hcan,map.containerPointToLayerPoint([0,0]));
+    L.DomUtil.setPosition(canvas,map.containerPointToLayerPoint([0,0]));
+    fcan.width=W*dpr;fcan.height=H*dpr;fcan.style.width=W+'px';fcan.style.height=H+'px';
+    fctx.setTransform(dpr,0,0,dpr,0,0);
+    L.DomUtil.setPosition(fcan,map.containerPointToLayerPoint([0,0]));
+    buildGeo(); needDem(); buildWind(); updateObs();
+    var n=Math.min(1100,Math.round(W*H/900)); parts=[];
+    for(var k=0;k<n;k++){var q={};spawn(q);q.age=Math.random()*q.max;parts.push(q);}
+    drawHeat();
+  }
+  function spawn(q){q.x=Math.random()*W;q.y=Math.random()*H;q.age=0;q.max=90+Math.random()*120;}
+  function pcol(s){return s<15?'rgba(255,255,255,0.5)':s<35?'rgba(255,255,255,0.7)':'rgba(255,255,255,0.9)';}
+  var lastT=0;
+  function frame(t){
+    t=t||performance.now(); var dt=lastT?Math.min(3,(t-lastT)/16.7):1; lastT=t;   // passo legato al tempo: stessa velocità a ogni frequenza dello schermo
+    if(!moving&&U){fctx.clearRect(0,0,W,H);drawValleys(t);}
+    if(!moving&&FU){
+      ctx.globalCompositeOperation='destination-out';ctx.fillStyle='rgba(0,0,0,'+Math.min(0.2,0.04*dt)+')';ctx.fillRect(0,0,W,H);
+      ctx.globalCompositeOperation='source-over';ctx.lineWidth=1.3;ctx.lineCap='round';
+      var K=0.012*dt*Math.pow(2,map.getZoom()-7)*Math.max(0.35,Math.pow(0.8,map.getZoom()-7)), buckets={};
+      for(var k=0;k<parts.length;k++){var q=parts[k];
+        if(q.age++>q.max){spawn(q);continue;}
+        var w=fieldAt(q.x,q.y);
+        if(!w){spawn(q);continue;}
+        var s=Math.sqrt(w.u*w.u+w.v*w.v), nx=q.x+w.u*K, ny=q.y-w.v*K, c=pcol(s);
+        (buckets[c]=buckets[c]||[]).push(q.x,q.y,nx,ny);
+        q.x=nx;q.y=ny; if(nx<0||ny<0||nx>W||ny>H)spawn(q);
+      }
+      for(var c2 in buckets){var b=buckets[c2];ctx.strokeStyle=c2;ctx.beginPath();
+        for(var m=0;m<b.length;m+=4){ctx.moveTo(b[m],b[m+1]);ctx.lineTo(b[m+2],b[m+3]);}ctx.stroke();}
+    }
+    requestAnimationFrame(frame);
+  }
+  function startWind(){resetCanvas();requestAnimationFrame(frame);}
+  // trascinando la carta l'animazione continua (le tele si spostano con la carta); si ferma solo durante lo zoom
+  map.on('zoomstart',function(){moving=true;canvas.style.opacity=0;fcan.style.opacity=0;hcan.style.opacity=0;});
+  map.on('moveend zoomend resize',function(){moving=false;canvas.style.opacity=1;fcan.style.opacity=1;hcan.style.opacity=1;if(U)resetCanvas();});
+
+  function drawFD(){}   // diagramma del favonio tolto (lo hai già altrove)
+
+  /* ===== PROFILO VERTICALE ===== */
+  var prof=null, pin=null, profEl=document.getElementById('prof'), panelEl=document.getElementById('panel')||{style:{}};
+  var pcan=document.getElementById('pcan'), pctx=pcan.getContext('2d');
+  // Clic sulla carta: perché (e con che probabilità) il favonio da nord o da sud arriva in quel punto
+  function pctTxt(x){return Math.round(x*100)+' %';}
+  map.on('click',function(e){
+    if(!times.length)return;
+    var ll=[e.latlng.lat,e.latlng.lng], bk=null, bd=1e9, cg=crestAt(ll);
+    SN.forEach(function(k){if(!pairState[k])return; var d=Math.abs(parc(k)-cg.arc); if(d<bd){bd=d;bk=k;}});   // coppia più vicina LUNGO LA CATENA
+    if(bk==null)return; var f=fohnAt(bk); if(!f)return;
+    var gi=Math.min(GR-1,Math.max(0,Math.round(e.containerPoint.y/S)))*GC+Math.min(GC-1,Math.max(0,Math.round(e.containerPoint.x/S)));
+    var o=PAIRS[bk], ps=f.ps, side=cg.side, lee=side===f.leeSide, Pl=levF(f.P), tot=FP&&FP.length>gi?FP[gi]:(lee?f.pf*Pl:0), dir=f.south?'da sud':'da nord';
+    var reach=Math.round(25+7*Math.abs(f.D)), thv=FT&&FT.length>gi?FT[gi]:0;
+    var mag=Math.abs(f.D), magT=mag<2?'debole':mag<4?'moderata':mag<8?'forte':'molto forte';
+    var st=f.south?ps.stN:ps.stS, stT=st==null?'non disponibile':st<3?'aria ben rimescolata: il vento scende facilmente fino al suolo':st<6?'aria moderatamente stabile: il vento scende solo in parte':'inversione / lago d\'aria fredda nel fondovalle: il favonio tende a restare sopra';
+    var adT=ps.adv==null?'':ps.adv<-0.3?'arriva aria più fredda: è più pesante e scende meglio nelle valli (tipico del favonio da nord)':ps.adv>0.3?'arriva aria più calda: lo strato si stabilizza e il vento resta più in quota':'nessun cambiamento importante di temperatura';
+    var wtxt='';
+    if(FU&&FM[gi]){var u=FU[gi],v=FV[gi];wtxt='<br>Vento previsto qui ('+lvlName()+'): <b>'+Math.round(Math.sqrt(u*u+v*v))+' km/h</b> da '+card((Math.atan2(-u,-v)*180/Math.PI+360)%360);}
+    var col=tot>0.6?'#be185d':tot>0.3?'#db2777':'#475569';
+    var h='<div class="pop" style="max-width:300px"><b style="font-size:14px">Favonio '+dir+'</b>'+
+      '<br><span style="font-size:18px;font-weight:800;color:'+col+'">'+pctTxt(tot)+'</span> <small>probabilità qui '+(level==='10m'?'al suolo':'a '+lvlName())+'</small>'+wtxt+
+      '<hr style="border:0;border-top:1px solid #e2e8f0;margin:6px 0"><b>Perché</b>'+
+      '<br>· <b>Pressione</b> '+o.s.n+' – '+o.n.n+': '+fmt(ps.dm)+(ps.meas!=null?' <small>(misurata QFF '+fmt(ps.meas)+')</small>':' <small>(modello)</small>')+
+        (ps.d8!=null?', a 1500 m '+fmt(ps.d8):'')+(ps.d7!=null?', a 3000 m '+fmt(ps.d7):'')+
+        ' → spinta '+magT+' '+(f.south?'da sud verso nord':'da nord verso sud')+'.'+
+      (ps.w7?'<br>· <b>Vento in cresta</b> (~3000 m): '+Math.round(ps.w7.s)+' km/h da '+card(ps.w7.d)+', <b>'+Math.round(Math.abs(ps.w7.comp))+' km/h</b> '+(ps.w7.comp*(f.south?1:-1)>0?'attraverso la catena nel verso giusto':'contro / lungo la catena')+
+        (f.cf<0.6?' → il favonio fa fatica a scavalcare':f.cf>0.9?' → scavalca bene la cresta':'')+'.':'')+
+      '<br>· Probabilità di favonio sulle Alpi: <b>'+pctTxt(f.pf)+'</b>.'+
+      '<br>· <b>Lato</b>: questo punto è a '+(side==='n'?'nord':'sud')+' delle Alpi, '+(lee?'<b>sottovento</b>: qui l\'aria scende e si riscalda.':'<b>sopravento</b>: qui l\'aria sale (nubi e precipitazioni di sbarramento), niente favonio.')+
+      (lee?'<br>· <b>Distanza dalla cresta</b>: '+Math.round(cg.dist)+' km. Con questa spinta il favonio arriva di solito fino a ~'+reach+' km dalla cresta'+(cg.dist>reach?' → qui è ai margini o non arriva.':'.'):'')+
+      (Math.abs(thv)>=3?'<br>· <b>Brezza '+(thv>0?'di valle</b>: il sole scalda la valle e l\'aria risale verso i valichi':'di monte</b>: l\'aria fredda scende verso lo sbocco')+' (~'+Math.round(Math.abs(thv))+' km/h lungo la valle).':'')+
+      (lee?'<br>· <b>Stabilità</b>'+(st!=null?' '+st.toFixed(1)+' K/km':'')+': '+stT+'.':'')+
+      (lee&&adT?'<br>· <b>Avvezione</b> '+(ps.adv>0?'+':'')+ps.adv.toFixed(1)+' K/3h: '+adT+'.':'')+
+      (lee?'<br>· <b>Discesa fino al suolo</b>: '+pctTxt(f.P)+(level==='10m'?'':' <small>(a '+lvlName()+' conta '+pctTxt(Pl)+')</small>'):'')+
+      '<br><small>Stima da modelli + misure, con la cresta delle Alpi dalla Liguria ai Tauri. Le zone tratteggiate sulla carta (righe rosa e bianche) mostrano dove è più probabile.</small></div>';
+    L.popup({maxWidth:320}).setLatLng(e.latlng).setContent(h).openOn(map);
+  });
+  document.getElementById('pclose').onclick=function(){profEl.classList.remove('open');panelEl.style.display='';if(pin){map.removeLayer(pin);pin=null;}prof=null;};
+  function openProfile(lat,lon){
+    lat=+lat.toFixed(3);lon=+lon.toFixed(3);
+    if(pin)map.removeLayer(pin);
+    pin=L.marker([lat,lon],{interactive:false,icon:L.divIcon({className:'',iconSize:[0,0],html:'<div class="pin"></div>'})}).addTo(map);
+    profEl.classList.add('open');panelEl.style.display='none';
+    document.getElementById('psub').textContent='Caricamento…';
+    var v=[];PLEV.forEach(function(p){['wind_speed_','wind_direction_','geopotential_height_','cloud_cover_','temperature_'].forEach(function(x){v.push(x+p+'hPa');});});
+    var url=API+'?latitude='+lat+'&longitude='+lon+'&hourly='+v.join(',')+'&forecast_days=4&timeformat=unixtime&timezone=Europe%2FZurich&wind_speed_unit=kmh';
+    cached(url,60*60e3).then(function(d){prof={d:d,lat:lat,lon:lon};drawProfile();})
+      .catch(function(e){document.getElementById('psub').textContent='Profilo non disponibile ('+e.message+')';});
+  }
+  function wcol(s){return s<10?'#7dd3fc':s<20?'#38bdf8':s<30?'#22c55e':s<45?'#eab308':s<60?'#f97316':'#dc2626';}
+  function drawProfile(){
+    if(!prof)return;
+    var d=prof.d,h=d.hourly,elev=d.elevation||0;
+    var r=pcan.getBoundingClientRect(),cw=r.width,ch=r.height;
+    pcan.width=cw*dpr;pcan.height=ch*dpr;pctx.setTransform(dpr,0,0,dpr,0,0);pctx.clearRect(0,0,cw,ch);
+    // giorno selezionato: ore 6–21
+    var sel=times[tIdx], dayStart=sel-zDate(sel).getHours()*3600, cols=[];
+    for(var hh=6;hh<=21;hh++){var ts=dayStart+hh*3600,ix=h.time.indexOf(ts);if(ix>=0)cols.push({h:hh,i:ix,ts:ts});}
+    var L0=40,R0=6,T0=6,B0=20,pw=cw-L0-R0,ph=ch-T0-B0,maxA=5600;
+    function Y(a){return T0+ph*(1-a/maxA);}
+    var cwid=pw/cols.length;
+    function X(k){return L0+cwid*(k+0.5);}
+    // griglia quote
+    pctx.font='10px -apple-system,Segoe UI,Roboto,sans-serif';pctx.fillStyle='#7b8794';pctx.strokeStyle='rgba(0,0,0,.06)';pctx.lineWidth=1;
+    for(var a=1000;a<maxA;a+=1000){pctx.beginPath();pctx.moveTo(L0,Y(a));pctx.lineTo(L0+pw,Y(a));pctx.stroke();pctx.fillText(a+' m',2,Y(a)+3);}
+    // nubi
+    cols.forEach(function(c,k){
+      for(var l=0;l<PLEV.length;l++){
+        var cc=h['cloud_cover_'+PLEV[l]+'hPa'][c.i], z=h['geopotential_height_'+PLEV[l]+'hPa'][c.i];
+        if(cc==null||z==null||cc<5)continue;
+        var zlo=l>0?(z+h['geopotential_height_'+PLEV[l-1]+'hPa'][c.i])/2:z-250, zhi=l<PLEV.length-1?(z+h['geopotential_height_'+PLEV[l+1]+'hPa'][c.i])/2:z+300;
+        pctx.fillStyle='rgba(120,130,145,'+(cc/100*0.55)+')';pctx.fillRect(X(k)-cwid/2,Y(zhi),cwid+0.5,Y(zlo)-Y(zhi));
+      }
+    });
+    // terreno
+    pctx.fillStyle='rgba(75,85,99,.75)';pctx.fillRect(L0,Y(elev),pw,T0+ph-Y(elev));
+    pctx.fillStyle='#fff';pctx.fillText(Math.round(elev)+' m',L0+4,Math.min(T0+ph-4,Y(elev)+12));
+    // isoterma 0 °C
+    pctx.strokeStyle='#60a5fa';pctx.lineWidth=2;pctx.setLineDash([4,3]);pctx.beginPath();var started=false;
+    cols.forEach(function(c,k){
+      var fz=null;
+      for(var l=0;l<PLEV.length-1;l++){var t1=h['temperature_'+PLEV[l]+'hPa'][c.i],t2=h['temperature_'+PLEV[l+1]+'hPa'][c.i];
+        if(t1!=null&&t2!=null&&t1>=0&&t2<0){var z1=h['geopotential_height_'+PLEV[l]+'hPa'][c.i],z2=h['geopotential_height_'+PLEV[l+1]+'hPa'][c.i];fz=z1+(z2-z1)*t1/(t1-t2);break;}}
+      if(fz!=null){if(!started){pctx.moveTo(X(k),Y(fz));started=true;}else pctx.lineTo(X(k),Y(fz));}
+    });
+    pctx.stroke();pctx.setLineDash([]);
+    // frecce del vento
+    cols.forEach(function(c,k){
+      for(var l=0;l<PLEV.length;l++){
+        var s=h['wind_speed_'+PLEV[l]+'hPa'][c.i],dir=h['wind_direction_'+PLEV[l]+'hPa'][c.i],z=h['geopotential_height_'+PLEV[l]+'hPa'][c.i];
+        if(s==null||dir==null||z==null||z<elev+80||z>maxA-150)continue;
+        var x=X(k),y=Y(z),len=Math.min(cwid*0.9,14),rad=(dir+90)*Math.PI/180;
+        pctx.save();pctx.translate(x,y);pctx.rotate(rad);pctx.strokeStyle=pctx.fillStyle=wcol(s);pctx.lineWidth=1.8;
+        pctx.beginPath();pctx.moveTo(-len/2,0);pctx.lineTo(len/2-3,0);pctx.stroke();
+        pctx.beginPath();pctx.moveTo(len/2,0);pctx.lineTo(len/2-5,-3);pctx.lineTo(len/2-5,3);pctx.closePath();pctx.fill();pctx.restore();
+      }
+    });
+    // ora selezionata
+    cols.forEach(function(c,k){if(c.ts===sel){pctx.strokeStyle='rgba(31,41,51,.8)';pctx.lineWidth=2;pctx.beginPath();pctx.moveTo(X(k),T0);pctx.lineTo(X(k),T0+ph);pctx.stroke();}});
+    // asse ore
+    pctx.fillStyle='#52606d';pctx.textAlign='center';
+    cols.forEach(function(c,k){if(c.h%3===0)pctx.fillText(('0'+c.h).slice(-2)+':00',X(k),ch-5);});
+    pctx.textAlign='left';
+    var dd=zDate(sel);
+    document.getElementById('psub').textContent=prof.lat.toFixed(2)+'°N '+prof.lon.toFixed(2)+'°E · '+DAYS[dd.getDay()]+' '+dd.getDate()+'.'+(dd.getMonth()+1)+' · terreno modello '+Math.round(elev)+' m';
+  }
+  window.addEventListener('resize',drawProfile);
+
+  /* ===== TIMELINE ===== */
+  var DAYS=['Dom','Lun','Mar','Mer','Gio','Ven','Sab'];
+  var ruler=document.getElementById('ruler'), tlabel=document.getElementById('tlabel');
+  function zDate(ts){return new Date(new Date(ts*1000).toLocaleString('en-US',{timeZone:'Europe/Zurich'}));}
+  function pct(i){return(i/Math.max(1,times.length-1)*100)+'%';}
+  function buildTimeline(){
+    var ticks=document.getElementById('ticks'),html='';
+    times.forEach(function(ts,i){
+      var d=zDate(ts),hh=d.getHours(),c=hh===0?'d':hh%6===0?'h6':'h1';
+      html+='<div class="tick '+c+'" style="left:'+pct(i)+'"></div>';
+      if(hh===0&&i>0)html+='<div class="tlab d" style="left:'+pct(i)+'">'+DAYS[d.getDay()]+'</div>';
+      else if(hh===12)html+='<div class="tlab" style="left:'+pct(i)+'">12:00</div>';
+    });
+    ticks.innerHTML=html;
+    document.getElementById('past').style.width=pct(liveIdx);
+    document.getElementById('livemark').style.left=pct(liveIdx);
+  }
+  function setTime(i){
+    tIdx=Math.max(0,Math.min(times.length-1,i));
+    document.getElementById('cursor').style.left=pct(tIdx);
+    var d=zDate(times[tIdx]);
+    tlabel.textContent=DAYS[d.getDay()]+' '+d.getDate()+'.'+(d.getMonth()+1)+' · '+('0'+d.getHours()).slice(-2)+':00';
+    document.getElementById('live').classList.toggle('on',tIdx===liveIdx);
+    buildField(); updateArrows(); updatePairs(); updateValleys(); updateObs(); drawProfile(); drawFD(); if(W){buildWind();drawHeat();gBias();}
+  }
+  function fromX(e){var r=ruler.getBoundingClientRect();return Math.round(Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*(times.length-1));}
+  var drag=false;
+  ruler.addEventListener('pointerdown',function(e){if(!times.length)return;drag=true;ruler.setPointerCapture(e.pointerId);stop();setTime(fromX(e));});
+  ruler.addEventListener('pointermove',function(e){if(drag){var i=fromX(e);if(i!==tIdx)setTime(i);}});
+  ruler.addEventListener('pointerup',function(){drag=false;});
+  document.addEventListener('keydown',function(e){if(!times.length)return;
+    if(e.key==='ArrowRight'){stop();setTime(tIdx+1);}else if(e.key==='ArrowLeft'){stop();setTime(tIdx-1);}});
+  document.getElementById('live').onclick=function(){stop();setTime(liveIdx);};
+  (function(){var box=document.getElementById('lvls');
+    LEVELS.forEach(function(l){var b=document.createElement('button');b.className='chip q'+(l[0]===level?' on':'');b.textContent=l[1];b.title=l[0]==='10m'?'Vento al suolo che segue valli e creste':l[0].replace('hPa',' hPa');
+      b.onclick=function(){level=l[0];Array.prototype.forEach.call(box.children,function(c){c.classList.remove('on');});b.classList.add('on');if(times.length){buildField();updateArrows();updateValleys();updateObs();}loadLevel(level,function(){if(times.length)setTime(tIdx);});};
+      box.appendChild(b);});
+  })();
+  function stop(){if(playing){clearInterval(playing);playing=null;document.getElementById('play').textContent='▶';}}
+  document.getElementById('play').onclick=function(){
+    if(playing){stop();return;}
+    this.textContent='❚❚';
+    playing=setInterval(function(){setTime(tIdx+1>=times.length?liveIdx:tIdx+1);},700);
+  };
+})();
+</script>
+</body>
+</html>

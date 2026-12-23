@@ -4,18 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vento in Ticino – VoliAmo</title>
-<meta name="description" content="Mappa del vento in Ticino e link meteo utili per il volo libero.">
+<meta name="description" content="Vento al Sud delle Alpi: stazioni, föhn, bise e venti di valle in Ticino.">
 <link rel="stylesheet" href="style.css">
 <style>
-  .mappa { position: relative; aspect-ratio: 16 / 10; border-radius: var(--raggio); overflow: hidden; background: #0a1626; }
-  .mappa iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-  @media (max-width: 600px) { .mappa { aspect-ratio: 3 / 4; } }
-  .livelli { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
-  .livelli button { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1.5px solid var(--bordo); background: var(--carta); color: var(--inchiostro); font: 600 14px "Helvetica Neue", Helvetica, Arial, sans-serif; cursor: pointer; }
-  .livelli button[aria-pressed="true"] { background: var(--accento); border-color: var(--accento); color: #fff; }
-  .link a { display: block; text-decoration: none; }
-  .link h3 { color: var(--accento); margin-bottom: 4px; }
-  .link p { margin: 0; color: var(--tenue); font-size: 15px; }
+  .pannello { display: block; width: 100%; border: 0; min-height: 600px; margin-bottom: 32px; }
+  .apri { text-align: right; font-size: 14px; margin: 0 0 6px; }
+  .apri a { color: var(--malva-chiaro); }
 </style>
 </head>
 <body>
@@ -24,32 +18,16 @@
 <section class="intestazione">
   <div class="contenitore">
     <h1>Vento in Ticino</h1>
-    <p>Previsione del vento sopra il Ticino. Scegli la quota che ti interessa.</p>
   </div>
 </section>
 
-<section class="sezione">
+<section class="sezione" style="padding-top:16px">
   <div class="contenitore">
-    <div class="livelli" id="livelli">
-      <button data-l="surface" aria-pressed="true">Al suolo</button>
-      <button data-l="850h">1500 m</button>
-      <button data-l="700h">3000 m</button>
-      <button data-l="600h">4200 m</button>
-    </div>
-    <div class="mappa"><iframe id="windy" title="Mappa del vento in Ticino (Windy)" loading="lazy"></iframe></div>
-    <p class="tenue" style="font-size:14px">Mappa: Windy.com</p>
-  </div>
-</section>
+    <p class="apri"><a href="vento/meteo-vento.html" target="_blank" rel="noopener">Apri a schermo intero</a></p>
+    <iframe class="pannello" src="vento/meteo-vento.html" title="Meteo vento – Sud delle Alpi" style="height:4460px"></iframe>
 
-<section class="sezione" style="padding-top:0">
-  <div class="contenitore">
-    <h2>Meteo utile</h2>
-    <div class="griglia link">
-      <a class="scheda" href="https://www.meteosvizzera.admin.ch" target="_blank" rel="noopener"><h3>MeteoSvizzera</h3><p>Previsioni ufficiali, radar e stazioni di misura in Svizzera.</p></a>
-      <a class="scheda" href="https://www.windy.com/?46.250,8.900,9" target="_blank" rel="noopener"><h3>Windy</h3><p>Vento, nuvole e modelli meteo a tutte le quote.</p></a>
-      <a class="scheda" href="https://soaringmeteo.org/" target="_blank" rel="noopener"><h3>Soaringmeteo</h3><p>Previsioni di termica e plafond per il volo libero.</p></a>
-      <a class="scheda" href="https://www.astrogeo.va.it/meteo.htm" target="_blank" rel="noopener"><h3>Centro Geofisico Prealpino</h3><p>Previsioni per le Prealpi lombarde e il Lago Maggiore.</p></a>
-    </div>
+    <p class="apri"><a href="vento/favonio.html" target="_blank" rel="noopener">Apri a schermo intero</a></p>
+    <iframe class="pannello" src="vento/favonio.html" title="Favonio – venti di valle" style="height:1270px" allow="fullscreen; geolocation" allowfullscreen></iframe>
   </div>
 </section>
 
@@ -57,14 +35,20 @@
 <script src="site.js"></script>
 <script>
 {
-  const frame = document.getElementById('windy');
-  const url = l => 'https://embed.windy.com/embed2.html?lat=46.25&lon=8.90&detailLat=46.25&detailLon=8.90&zoom=9&level=' + l +
-    '&overlay=wind&product=ecmwf&menu=&message=true&marker=&calendar=now&pressure=&type=map&location=coordinates&detail=&metricWind=km%2Fh&metricTemp=%C2%B0C&radarRange=-1';
-  frame.src = url('surface');
-  document.getElementById('livelli').addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    document.querySelectorAll('#livelli button').forEach(x => x.setAttribute('aria-pressed', x === b));
-    frame.src = url(b.dataset.l);
+  // Le due pagine sono sullo stesso sito: adatto l'altezza del riquadro al loro contenuto
+  const adatta = f => {
+    try {
+      const d = f.contentDocument;
+      if (!d || !d.body) return;
+      const h = Math.max(d.documentElement.scrollHeight, d.body.scrollHeight);
+      if (h > 200) f.style.height = h + 'px';
+    } catch (e) { /* se non si può leggere, resta l'altezza fissa */ }
+  };
+  document.querySelectorAll('.pannello').forEach(f => {
+    f.addEventListener('load', () => {
+      adatta(f);
+      try { new ResizeObserver(() => adatta(f)).observe(f.contentDocument.body); } catch (e) {}
+    });
   });
 }
 </script>

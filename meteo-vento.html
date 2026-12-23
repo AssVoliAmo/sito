@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meteo vento – Sud delle Alpi</title>
+<style>
+  html { -webkit-text-size-adjust: 100%; touch-action: manipulation; }
+  body { font-family: Verdana, Arial, sans-serif; font-size: 14px; color: #000; background: #fff;
+         max-width: 980px; margin: 0 auto; padding: 8px; box-sizing: border-box; text-align: center; }
+  h1 { font-size: 24px; margin: 4px 0 12px; }
+  h2 { font-size: 20px; margin: 22px 0 6px; }
+  a { color: #00e; }
+  .box-tma { border: 1px solid #FF9326; background: #FFDC73; padding: 6px 8px; line-height: 1.6; }
+  .box-tma a { color: #007a00; font-weight: bold; font-size: 16px; letter-spacing: 0.6px; }   /* link DABS, NOTAM, Restricted in verde, più grandi */
+  .box-tma a[href^="tel:"] { color: #00e; font-weight: normal; font-size: 14px; letter-spacing: normal; white-space: nowrap; padding: 4px 0; }   /* numeri ATIS in blu */
+  .atis { display: grid; grid-template-columns: auto auto auto auto; justify-content: center; align-items: baseline; column-gap: 8px; }   /* due ATIS per riga, nomi e numeri allineati */
+  .atis .an { text-align: right; }
+  .atis a:nth-of-type(odd) { margin-right: 22px; }
+  @media (max-width: 600px) { .atis { grid-template-columns: auto auto; } .atis a:nth-of-type(odd) { margin-right: 0; } }
+  .box-tma hr { border: 0; border-top: 1px solid #c98a2a; margin: 5px 0; }
+  .small { font-size: 11px; margin-bottom: 2px; }
+  .sect { margin-top: 18px; }
+
+  table.dati { background: #aaa; border-spacing: 1px; font-size: 15px; margin: 0 auto; }
+  table.st { width: 640px; max-width: 100%; table-layout: fixed; }   /* MeteoSvizzera e altre reti: stesse colonne, compatte */
+  table.dati.st th { white-space: normal; font-size: 12px; line-height: 1.15; padding: 2px 3px; }
+  table.dati.st td { overflow: hidden; text-overflow: ellipsis; padding: 2px 4px; font-size: 14px; height: 22px; }   /* righe alte come con l'icona della montagna */
+  table.dati th { background: #ccccc0; padding: 2px 6px; white-space: nowrap; }
+  table.dati td { padding: 1px 6px; white-space: nowrap; text-align: left; }
+  table.dati tr:nth-child(odd) td { background: #fff; }
+  table.dati tr:nth-child(even) td { background: #eee; }
+  table.dati td.r { text-align: right; } table.dati td.c { text-align: center; }
+  table.lk { table-layout: auto; }                                  /* laghi: ogni colonna larga quanto serve, niente tagliato */
+  table.dati.lk td { overflow: visible; text-overflow: clip; }
+  #lakes, #sta { overflow: visible; }   /* nessuno scorrimento interno: non blocca lo scroll sul telefono */
+  @media (max-width: 600px) {
+    body { padding: 4px; }
+    table.dati { font-size: 12px; }
+    table.dati.st td { font-size: 11px; padding: 2px 2px; height: 20px; }
+    table.dati.st th { font-size: 10px; }
+    .alt { width: 3.6em; font-size: 10px; }
+    table.lk td:first-child { white-space: normal; }   /* telefono: il nome del lago può andare a capo */
+    table.dati.lk td { padding: 2px 1px; }             /* telefono: un filo meno spazio ai lati, la data ci sta tutta */
+  }
+
+  .pwbox { margin-top: 32px; }            /* una riga di spazio in più tra le immagini */
+  img.pw { width: 83.33% !important; max-width: 100% !important; height: auto; margin: 0 auto; box-sizing: border-box; }   /* 1/6 più bassi, proporzioni mantenute */
+
+  .z1 { color: #e00000; }          /* rosso */
+  .z2 { color: #f08000; }          /* arancione */
+  .warn { color: red; font-weight: bold; }
+  .arrow { display: inline-block; width: 18px; height: 18px; vertical-align: middle; }
+  .alt { display: inline-block; width: 3.9em; text-align: right; margin-right: 4px; font-size: 11px; color: #666; font-variant-numeric: tabular-nums; }
+  .map  { text-decoration: none; font-size: 12px; }
+  .graph { text-decoration: none; font-size: 11px; margin-left: 3px; }
+  .v1, .vd, .v2, .gi { display: inline-block; font-variant-numeric: tabular-nums; }
+  .v1 { width: 2.2em; text-align: right; }
+  .vd { width: 1.1em; text-align: center; }
+  .v2 { width: 2.2em; text-align: left; }
+  .gi { width: 1.6em; text-align: left; }
+  .gi .graph { margin-left: 0; }
+  .err { color: #a00; }
+  .legenda { font-size: 14px; color: #333; line-height: 1.7; margin: 40px auto 0; max-width: 720px; text-align: left;
+             border-top: 1px solid #ccc; padding-top: 16px; }
+  .legenda h3 { font-size: 16px; margin: 18px 0 6px; color: #000; }
+  .legenda ul { margin: 0; padding-left: 22px; }
+  .legenda li { margin-bottom: 6px; }
+  .legenda p { margin: 0 0 6px; }
+  .disclaimer { font-size: 12px; color: #555; margin-bottom: 24px; }
+  .disclaimer h3 { font-size: 13px; }
+</style>
+</head>
+<body>
+
+<div class="box-tma">
+  <a href="https://www.skybriefing.com/portal/delegate/dabs?today" target="_blank">DABS Today</a>
+  &nbsp;·&nbsp; <a href="https://notaminfo.com/switzerlandmap" target="_blank">NOTAM</a>
+  &nbsp;·&nbsp; <a href="https://www.skybriefing.com/restricted-area-chart-ch" target="_blank">Restricted area chart</a>
+  <hr>
+  <div class="atis">   <!-- in ordine di distanza da Locarno; Genève e St. Gallen penultimi, Zürich per ultimo -->
+    <span class="an">ATIS Locarno:</span><a href="tel:+41918161744" target="_blank">+41 91 816 17 44</a>
+    <span class="an">ATIS Lugano:</span><a href="tel:+41224174088" target="_blank">+41 22 417 40 88</a>
+    <span class="an">ATIS Samedan:</span><a href="tel:+41818349324" target="_blank">+41 81 834 93 24</a>
+    <span class="an">ATIS Sion:</span><a href="tel:+41224174080" target="_blank">+41 22 417 40 80</a>
+    <span class="an">ATIS Bern:</span><a href="tel:+41224174076" target="_blank">+41 22 417 40 76</a>
+    <span class="an">ATIS Grenchen:</span><a href="tel:+41323969633" target="_blank">+41 32 396 96 33</a>
+    <span class="an">ATIS Genève:</span><a href="tel:+41227615610" target="_blank">+41 22 761 56 10</a>
+    <span class="an">ATIS St. Gallen-Altenrhein:</span><a href="tel:+41434881955" target="_blank">+41 43 488 19 55</a>
+    <span class="an">ATIS Zürich ARR:</span><a href="tel:+41434881950" target="_blank">+41 43 488 19 50</a>
+    <span class="an">ATIS Zürich DEP (VFR):</span><a href="tel:+41434881951" target="_blank">+41 43 488 19 51</a>
+  </div>
+</div>
+
+<div class="sect">
+  <div class="small">Altezza laghi/fiumi</div>
+  <div id="lakes" class="small">caricamento…</div>
+</div>
+
+<div class="sect">
+  <div class="small">Stazioni da nord a sud</div>
+  <div id="sta-msg" class="small"></div>
+  <div id="sta"></div>
+</div>
+
+<div class="sect pwbox">
+  <h2>Radiosondaggi</h2>
+Sono disponibili su MeteoSvizzera:
+<a href="https://www.meteosvizzera.admin.ch/servizi-e-pubblicazioni/applicazioni/radiosondaggi.html#tab=radio-soundings-emagram" target="_blank">Milano &amp; Payerne</a>
+</div>
+<div class="sect pwbox">
+  <a href="https://profiwetter.ch/wind_foehn_ch_it.png" target="_blank">
+    <img class="pw" data-src="https://profiwetter.ch/wind_foehn_ch_it.png" decoding="async" alt="Föhn Lugano – Zurigo" style="display:block;border:1px solid #aaa">
+  </a>
+</div>
+<div class="sect pwbox">
+  <a href="https://profiwetter.ch/wind_bise_it.png" target="_blank">
+    <img class="pw" data-src="https://profiwetter.ch/wind_bise_it.png" decoding="async" alt="Bise" style="display:block;border:1px solid #aaa">
+  </a>
+</div>
+<div class="sect pwbox">
+  <a href="https://profiwetter.ch/wind_garda_it.png" target="_blank">
+    <img class="pw" data-src="https://profiwetter.ch/wind_garda_it.png" decoding="async" alt="Vento Lago di Garda" style="display:block;border:1px solid #aaa">
+  </a>
+</div>
+<div class="sect pwbox">
+  <a href="https://profiwetter.ch/hochnebel_it.png" target="_blank">
+    <img class="pw" data-src="https://profiwetter.ch/hochnebel_it.png" decoding="async" alt="Nebbia alta" style="display:block;border:1px solid #aaa">
+  </a>
+</div>
+
+<div class="legenda">
+  <h3>Come leggere la tabella</h3>
+  <ul>
+    <li><b class="z1">Rosso</b> = vento da nord con media oltre 8 km/h o raffiche oltre 15 km/h, oppure vento molto forte da qualsiasi direzione: media oltre 35 km/h o raffiche oltre 45 km/h</li>
+    <li><b class="z2">Arancione</b> = vento con componente da nord più debole, oppure vento forte da qualsiasi direzione: media oltre 27,5 km/h o raffiche oltre 32,5 km/h</li>
+    <li><b>Freccia</b> = direzione del vento: punta verso dove soffia (↓ = vento da nord)</li>
+    <li><b>Numero grigio</b> accanto al nome = altitudine della stazione in metri</li>
+    <li>📍 = apre la posizione della stazione sulla mappa</li>
+    <li>📈 = apre il grafico della stazione</li>
+  </ul>
+
+  <h3>Fonti</h3>
+  <p>
+    <a href="https://www.meteosvizzera.admin.ch" target="_blank">MeteoSvizzera</a> ·
+    <a href="https://www.slf.ch" target="_blank">WSL Istituto per lo studio della neve e delle valanghe SLF</a> ·
+    <a href="https://www.hydrodaten.admin.ch" target="_blank">UFAM/BAFU</a> (via api.existenz.ch) ·
+    Weather Underground · OpenWindMap · Holfuy · OASI · MeteoTicino ·
+    <a href="https://profiwetter.ch" target="_blank">profiwetter.ch</a>
+  </p>
+</div>
+
+<div class="legenda disclaimer">
+  <p>Le informazioni di questa pagina hanno carattere puramente informativo. I dati provengono automaticamente da fonti terze e possono essere incompleti, errati, in ritardo o non disponibili. Non si garantisce l'esattezza, la completezza né l'attualità dei dati pubblicati.</p>
+  <p>Questa pagina non sostituisce le fonti ufficiali (briefing meteo, NOTAM, DABS, carte aeronautiche aggiornate). Ogni pilota resta l'unico responsabile della preparazione del volo e della decisione di volare.</p>
+</div>
+
+<script>
+/* ======================================================================
+   CONFIGURAZIONE
+   ====================================================================== */
+const REFRESH_MIN = 1;          // dati stazioni: ogni minuto
+const IMG_REFRESH_MIN = 10;     // grafici profiwetter: ogni 10 minuti
+
+// MeteoSvizzera (SwissMetNet) – altitudini ufficiali MeteoSvizzera
+const MCH = {
+  GUE: { name: 'Andermatt-Gütsch', elev: 2286, chx: 167426, chy: 690047, reverse: true },   // nord delle Alpi: il vento da sud è quello pericoloso
+  PIO: { name: 'Piotta',         elev:  990, chx: 152284, chy: 695877, westIsNorth: true },   // in Leventina il vento da ovest è vento da nord
+  SBE: { name: 'San Bernardino', elev: 1639, chx: 147345, chy: 734138 },
+  COM: { name: 'Acquarossa',     elev:  575, chx: 146503, chy: 714947 },
+  ROE: { name: 'Robiei',         elev: 1898, chx: 144082, chy: 682558 },
+  MTR: { name: 'Matro',          elev: 2171, chx: 140944, chy: 714263 },
+  BIA: { name: 'Biasca',         elev:  278, chx: 132785, chy: 718520 },
+  CEV: { name: 'Cevio',          elev:  417, chx: 130509, chy: 689676 },
+  GRO: { name: 'Grono',          elev:  324, chx: 124081, chy: 733036 },
+  CIM: { name: 'Cimetta',        elev: 1661, chx: 117405, chy: 704461 },
+  OTL: { name: 'Locarno',        elev:  367, chx: 114288, chy: 704206, westIsSouth: true },   // il vento da ovest si incanala nella valle: vale come vento da sud
+  MAG: { name: 'Cadenazzo',      elev:  203, chx: 113158, chy: 715505, westIsSouth: true },   // come Locarno: il vento da ovest si incanala nella valle, vale come sud
+  LUG: { name: 'Lugano',         elev:  273, chx:  95858, chy: 717850 },
+  GEN: { name: 'Generoso',       elev: 1600, chx:  87500, chy: 722512 },
+  SBO: { name: 'Stabio',         elev:  351, chx:  77922, chy: 716022 },
+};
+
+// Laghi (stazioni UFAM/BAFU): codice -> nome, soglia di allerta (m s.l.m.)
+const LAKES = {
+  '2022': { name: 'Lago Maggiore – Locarno',      warn: 194 },
+  '2021': { name: 'Lago di Lugano – Ponte Tresa', warn: 271 },
+};
+const LAKE_ORDER = ['2022', '2021'];
+
+// SLF IMIS
+const SLF_EXCLUDE = [/predanas/i, /vallascia/i, /simano/i];                                  // stazioni da non mostrare (per nome)
+const SLF_RENAME = [                                                // nomi da cambiare: [codice o nome SLF, nuovo nome, opzioni]
+  [/^DTR2$|^preda$/i,  'Anveuda',           { orangeGust: 28 }],    // arancione con raffiche sopra 28 km/h
+  [/l[öo]ita/i,        'Poncione di Löita', {}],
+  [/fontane/i,         'Capanna Leìt',      {}],
+];
+const SLF = ['BED1','BED2','BED3','CAM1','CAM2','DTR2','MES1','MES2','MTR1','MTR2','NAR1','NAR2','SIM1','SIM2','VAL1','VAL2'];
+
+// Weather Underground (PWS)
+const PWS = {
+  IRIVERA3: 'Rivera', ITICINOB2: 'Bellinzona', ISTAMARI2: 'Sta Maria GR', ISTAMA1: 'Sta Maria GR',
+  ILUGAGGI2: 'Skypull / Monte Bar 2', IVAGLI1: 'Skypull / Monte Bar', ITESSINM2: 'Malvaglia', IRIVAS122: 'Riva San Vitale',
+  ISESSA31: 'Sessa', IMAGGI2: 'Maggia Nord', IMAGGI1: 'Maggia Sud', ITICINOT2: 'Taverne', IGORDE1: 'Gordevio',
+  ILODRINO7: 'Lodrino', IMIGLI8: 'Monte Lema Sud', IASCON6: 'Ascona', ISEMEN6: 'Sementina', IGIUBI4: 'Giubiasco', IBELLI37: 'Galbisio',
+};
+const PWS_KEY = '6532d6454b8aa370768e63d6ba5a832e';   // stessa chiave usata da vento.cvlt.ch
+
+// OpenWindMap / Pioupiou (Windbird)
+const WINDBIRD = { 2175: { name: 'Mattro', elev: 1140 }, 2075: { name: 'Sopra Porlezza', elev: 920 }, 1322: { name: 'Sta Maria GR (Windbird)', elev: 1218 } };
+
+// Holfuy
+const HOLFUY = {
+  969:  { name: 'Alpe Foppa', elev: 1532, lat: 46.11707,  lon: 8.89423 },
+  1043: { name: 'Lago Ritom', elev: 1800, lat: 46.531248, lon: 8.680478 },
+  1621: { name: 'Monte Lema',   elev: 1621, lat: 46.04039,  lon: 8.83218 },
+};
+
+// OASI Ticino
+const OASI = { meteo_1: { name: 'Camignolo', elev: 435, location: 'air_525%2001%2001' } };
+
+/* ---- indirizzi ---- */
+const URL = {
+  mchAll:   'https://data.geo.admin.ch/ch.meteoschweiz.messwerte-aktuell/VQHA80.csv',
+  mchSta:   c => `https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn/${c.toLowerCase()}/ogd-smn_${c.toLowerCase()}_t_now.csv`,
+  mchLink:  c => `https://www.meteosvizzera.admin.ch/home/valori-attuali.html?param=messwerte-wind-boeenspitze-kmh-10min&station=${c}`,
+  lakeLatest: ids => `https://api.existenz.ch/apiv1/hydro/latest?locations=${ids}&parameters=height&app=vento.cvlt.ch`,
+  lakeRange:  ids => `https://api.existenz.ch/apiv1/hydro/daterange?locations=${ids}&parameters=height&startdate=-1%20day&enddate=now&app=vento.cvlt.ch`,
+  lakeLink: id => `https://www.hydrodaten.admin.ch/de/seen-und-fluesse/stationen-und-daten/${id}`,
+  slfInfo:  'https://public-meas-data.slf.ch/public/station-data/timepoint/TEMPERATURE_AIR/current/geojson',
+  slfSta:   c => `https://public-meas-data.slf.ch/public/station-data/timeseries/current/IMIS/${c}`,
+  slfLink:  c => `https://www.slf.ch/de/lawinenbulletin-und-schneesituation/messwerte.html#windtab?station=${c}&type=wind`,
+  pws:      id => `https://api.weather.com/v2/pws/observations/current?apiKey=${PWS_KEY}&format=json&units=m&stationId=${id}`,
+  pwsLink:  id => `https://www.wunderground.com/personal-weather-station/dashboard?ID=${id}`,
+  wbird:    id => `https://api.pioupiou.fr/v1/live/${id}`,
+  wbirdLink: id => `https://www.openwindmap.org/windbird-${id}`,
+  holfuy:   id => `https://widget.holfuy.com/?su=km/h&t=C&lang=en&mode=simple&station=${id}`,
+  holfuyLink: id => `https://holfuy.com/it/weather/${id}`,
+  oasi:     (loc, day, p) => `https://www.oasi.ti.ch/web/rest/measure/?domain=meteo&resolution=h&locations=${loc}&from=${day}&to=${day}&parameter=${p}`,
+  oasiLink: 'https://www.oasi.ti.ch/web/dati/selezione-avanzata.html',
+  faido:    ['https://www.tencia.ch/data/allsensors.txt', 'http://www.tencia.ch/data/allsensors.txt'],
+  height: (E, N) => `https://api3.geo.admin.ch/rest/services/height?easting=${E}&northing=${N}&sr=2056`,
+  map: (E, N) => `https://map.geo.admin.ch/?lang=it&bgLayer=ch.swisstopo.pixelkarte-farbe&zoom=8&crosshair=marker&E=${E}&N=${N}`,
+};
+
+/* ======================================================================
+   UTILITÀ
+   ====================================================================== */
+const num = v => { if (v === null || v === undefined || v === '' || v === '-') return null; const x = Number(v); return Number.isFinite(x) ? x : null; };
+const pad0 = (v, w) => String(v).padStart(w, '0');
+const ageMin = t => (t && !Number.isNaN(t)) ? Math.trunc((Date.now() - t) / 60000) : null;
+
+async function getText(url, ms = 8000) {
+  const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), ms);
+  try { const r = await fetch(url, { signal: ctrl.signal, cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.text(); }
+  finally { clearTimeout(t); }
+}
+const getJson = async (url, ms) => JSON.parse(await getText(url, ms));
+
+function parseMchDate(s) {   // "202610310910" o "31.10.2026 09:10" (UTC)
+  s = String(s || '').trim(); let m;
+  if ((m = s.match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})$/))) return Date.UTC(+m[1], m[2]-1, +m[3], +m[4], +m[5]);
+  if ((m = s.match(/^(\d{2})\.(\d{2})\.(\d{4}) (\d{2}):(\d{2})/))) return Date.UTC(+m[3], m[2]-1, +m[1], +m[4], +m[5]);
+  const t = Date.parse(s); return Number.isNaN(t) ? null : t;
+}
+
+function parseCsv(text) {
+  const lines = text.split(/\r?\n/).filter(l => l.trim() !== '');
+  const head = lines.shift().split(';').map(h => h.trim());
+  return lines.map(l => { const c = l.split(';'); const o = {}; head.forEach((h, i) => o[h] = (c[i] || '').trim()); return o; });
+}
+
+function wgsToCH(lat, lon) {   // WGS84 -> CH1903 [y, x]
+  const p = (lat * 3600 - 169028.66) / 10000, l = (lon * 3600 - 26782.5) / 10000;
+  const y = 600072.37 + 211455.93*l - 10938.51*l*p - 0.36*l*p*p - 44.54*l*l*l;
+  const x = 200147.07 + 308807.95*p + 3745.25*l*l + 76.63*p*p - 194.56*l*l*p + 119.79*p*p*p;
+  return [y, x];
+}
+
+const hBase = (elev, temp, hum) => Math.trunc(((20 + temp / 5) * (100 - hum) + elev - 50) / 200) * 200;
+const nowLabel = () => { const d = new Date(); return `${d.getFullYear()}.${pad0(d.getMonth()+1,2)}.${pad0(d.getDate(),2)} ${pad0(d.getHours(),2)}:${pad0(d.getMinutes(),2)}`; };
+const fmtDate = t => { const d = new Date(t); return `${pad0(d.getDate(),2)}.${pad0(d.getMonth()+1,2)}.${pad0(d.getFullYear()%100,2)} ${pad0(d.getHours(),2)}:${pad0(d.getMinutes(),2)}`; };
+const graph = href => `<a class="graph" href="${href}" target="_blank" title="grafico">📈</a>`;
+
+function arrow(dir, cls) {   // punta verso dove soffia il vento
+  const col = cls === 'z1' ? '#e00000' : cls === 'z2' ? '#f08000' : '#2db52d';
+  return `<svg class="arrow" viewBox="-10 -10 20 20"><title>${Math.round(dir)}°</title><g transform="rotate(${(dir + 180) % 360})">
+    <path d="M0,-9 L6,-1 L2,-1 L2,9 L-2,9 L-2,-1 L-6,-1 Z" fill="${col}"/></g></svg>`;
+}
+
+/* ======================================================================
+   TABELLA STAZIONI
+   ====================================================================== */
+function renderTable(rows) {
+  rows = rows.filter(s => {
+    if (s.age != null && s.age > 120) return false;                      // dati vecchi
+    const z = v => v == null || v === 0;
+    return !(z(s.vel) && z(s.gust) && z(s.dir));                         // nessun dato vento
+  });
+  rows.sort((a, b) => (b.chx || 0) - (a.chx || 0));                      // da nord a sud
+  if (!rows.length) return '';
+
+  let h = '<table class="dati st"><colgroup><col style="width:41%"><col style="width:11%"><col style="width:21%"><col style="width:10%"><col style="width:17%"></colgroup>'
+        + '<tr><th>Stazione</th><th>Direzione vento</th><th>Vento medio – raffica (km/h)</th><th>Temp.</th><th>Last update</th></tr>';
+  for (const s of rows) {
+    const v = s.vel || 0, g = s.gust || 0, dir = s.dir;
+    const d = (dir != null && s.reverse) ? (dir + 180) % 360 : dir;      // Gütsch: direzione girata di 180° per il calcolo dei colori
+    const hasDir = dir != null && g >= 1;
+    let cls = '', clsV = '';
+    const north = s.westIsNorth ? d > 225 : s.westIsSouth ? d > 315 : d > 270;   // Piotta: ovest = nord · Locarno e Cadenazzo: ovest = sud (solo NO-N conta come nord)
+    if (hasDir && (north || d < 90) && (v > 8 || g > 15)) cls = clsV = 'z1';
+    else if (hasDir && (north || (d < 90 && g > 0))) cls = clsV = 'z2';
+    else if (v > 35 || g > 45) clsV = 'z1';                              // rosso da tutte le direzioni
+    else if (v > 27.5 || g > 32.5) clsV = 'z2';                          // arancione da tutte le direzioni
+    if (s.orangeGust && g > s.orangeGust && clsV !== 'z1') cls = clsV = 'z2';   // Anveuda: arancione (vento e freccia) con raffiche oltre 28 km/h
+
+    const map = (s.chx && s.chy) ? `<a class="map" href="${URL.map(Math.round(s.chy + 2000000), Math.round(s.chx + 1000000))}" target="_blank" title="mappa">📍</a>` : '';
+    const peak = `<span class="alt">${s.elev ? Math.round(s.elev) + ' m' : ''}</span>`;   // altitudine in metri
+
+    // vento medio e raffica in colonne fisse, così i numeri restano allineati riga per riga
+    const vm = s.vel != null ? Math.round(s.vel) : (s.gust != null ? 0 : '');
+    const vg = s.gust != null ? Math.round(s.gust) : '';
+    const speed = `<span class="v1">${vm}</span><span class="vd">${vg !== '' ? '–' : ''}</span><span class="v2">${vg}</span>`
+                + `<span class="gi">${s.link ? graph(s.link) : ''}</span>`;
+
+    let lu = '';
+    if (s.age != null) { const a = Math.max(0, s.age); lu = `<span class="${a < 20 ? '' : a < 50 ? 'z2' : 'z1'}">${a} min ago</span>`; }
+
+    h += `<tr><td>${map} ${peak} ${s.name}</td>`
+       + `<td class="c">${hasDir ? arrow(dir, cls) : ''}</td>`
+       + `<td class="c ${clsV}">${speed}</td>`
+       + `<td class="r">${s.temp != null ? Math.trunc(s.temp) + '&deg;C' : ''}</td>`
+       + `<td class="r">${lu}</td></tr>`;
+  }
+  return h + '</table>';
+}
+
+/* ======================================================================
+   FONTI
+   ====================================================================== */
+
+/* ---- MeteoSvizzera ---- */
+function mchRow(code, r) {
+  const info = MCH[code];
+  const temp = num(r.tre200s0), hum = num(r.ure200s0);
+  return {
+    name: info.name, elev: info.elev, chx: info.chx, chy: info.chy, link: URL.mchLink(code), westIsNorth: !!info.westIsNorth, westIsSouth: !!info.westIsSouth, reverse: !!info.reverse,
+    vel: num(r.fu3010z0), gust: num(r.fu3010z1), dir: num(r.dkl010z0), temp,
+    hbase: (info.elev > 1200 && temp != null && hum > 0) ? hBase(info.elev, temp, hum) : null,
+    age: ageMin(parseMchDate(r.Date || r.reference_timestamp)),
+  };
+}
+async function loadMeteoSwiss() {
+  const found = {};
+  try {
+    for (const r of parseCsv(await getText(URL.mchAll))) {
+      const code = r['Station/Location'] || r.stn || r.station_abbr;
+      if (MCH[code]) found[code] = mchRow(code, r);
+    }
+  } catch (e) { console.warn('MeteoSvizzera VQHA80:', e); }
+  await Promise.all(Object.keys(MCH).filter(c => !found[c]).map(async c => {
+    try {
+      const rows = parseCsv(await getText(URL.mchSta(c)));
+      for (let i = rows.length - 1; i >= 0; i--)
+        if (num(rows[i].fu3010z0) != null || num(rows[i].fu3010z1) != null) { found[c] = mchRow(c, rows[i]); break; }
+    } catch (e) { console.warn('MeteoSvizzera', c, e); }
+  }));
+  return Object.values(found);
+}
+
+/* ---- Laghi (UFAM/BAFU via api.existenz.ch) ---- */
+async function loadLakes() {
+  const ids = LAKE_ORDER.join(',');
+  const rows = {};
+  for (const id of LAKE_ORDER) rows[id] = { date: '-', level: null, mean: null, max: null };
+  try {
+    const j = await getJson(URL.lakeLatest(ids));
+    for (const p of j.payload || []) if (rows[p.loc]) { rows[p.loc].level = num(p.val); rows[p.loc].date = fmtDate(p.timestamp * 1000); }   // data completa: gg.mm.aa hh:mm
+  } catch (e) { console.warn('Laghi latest:', e); }
+  try {
+    const j = await getJson(URL.lakeRange(ids));
+    const acc = {};
+    for (const p of j.payload || []) { const v = num(p.val); if (v == null) continue; (acc[p.loc] = acc[p.loc] || []).push(v); }
+    for (const id in acc) if (rows[id]) { rows[id].mean = acc[id].reduce((a, b) => a + b, 0) / acc[id].length; rows[id].max = Math.max(...acc[id]); }
+  } catch (e) { console.warn('Laghi 24h:', e); }
+
+  const fmt = (v, warn) => v == null ? '-' : (v > warn ? `<span class="warn">${v.toFixed(2)} (!)</span>` : v.toFixed(2));
+  let h = '<table class="dati st lk">'   // stessa larghezza e altezza riga della tabella del vento; colonne adattate al contenuto
+        + '<tr><th>Stazione</th><th>data</th><th>livello</th><th>media</th><th>MAX</th></tr>';
+  let any = false;
+  for (const id of LAKE_ORDER) {
+    const r = rows[id], L = LAKES[id];
+    if (r.level != null) any = true;
+    h += `<tr><td>${L.name}${graph(URL.lakeLink(id))}</td><td>${r.date}</td><td>${fmt(r.level, L.warn)}</td><td>${fmt(r.mean, L.warn)}</td><td>${fmt(r.max, L.warn)}</td></tr>`;
+  }
+  return { html: h + '</table>', any };
+}
+
+/* ---- SLF ---- */
+let slfInfo = null;
+async function loadSlf() {
+  if (!slfInfo) {
+    slfInfo = {};
+    try {
+      for (const f of (await getJson(URL.slfInfo)).features || []) {
+        const p = f.properties || {}; if (!p.code) continue;
+        slfInfo[p.code] = { label: p.label, elev: p.elevation, lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] };
+      }
+    } catch (e) { console.warn('SLF info:', e); slfInfo = null; }
+  }
+  const out = [];
+  await Promise.all(SLF.map(async code => {
+    try {
+      const d = await getJson(URL.slfSta(code));
+      const inf = (slfInfo && slfInfo[code]) || {};
+      const label = inf.label || code;
+      if (SLF_EXCLUDE.some(r => r.test(label))) return;
+      const ren = SLF_RENAME.find(([r]) => r.test(code) || r.test(label)) || [null, label, {}];
+      const [chy, chx] = inf.lat ? wgsToCH(inf.lat, inf.lon) : [0, 0];
+      const val = k => d[k] ? num(d[k].value) : null;
+      const ts = ['windVelocityMean', 'windVelocityMax', 'temperatureAir'].map(k => d[k] && (d[k].timestamp || d[k].measureDate || d[k].date)).find(Boolean) || d.timestamp || d.measureDate;
+      const dir = val('windDirectionMean');
+      out.push({
+        name: ren[1], orangeGust: ren[2].orangeGust, elev: inf.elev || null, terr: !inf.elev, chx, chy, link: URL.slfLink(code),
+        vel: val('windVelocityMean'), gust: val('windVelocityMax'), dir: dir && dir <= 360 ? dir : null,
+        temp: val('temperatureAir'), hbase: inf.elev || null, age: ts ? ageMin(Date.parse(ts)) : null,
+      });
+    } catch (e) { console.warn('SLF', code, e); }
+  }));
+  return out;
+}
+
+/* ---- Weather Underground (PWS) ---- */
+async function loadPws() {
+  const out = [];
+  await Promise.all(Object.keys(PWS).map(async id => {
+    try {
+      const o = ((await getJson(URL.pws(id))).observations || [])[0]; if (!o) return;
+      const m = o.metric || {};
+      const [chy, chx] = wgsToCH(o.lat, o.lon);
+      const elev = num(m.elev) || 0, temp = num(m.temp), hum = num(o.humidity);
+      out.push({
+        name: PWS[id], elev, terr: true, chx, chy, link: URL.pwsLink(id),
+        vel: num(m.windSpeed), gust: num(m.windGust), dir: num(o.winddir), temp,
+        hbase: (elev > 1200 && hum > 0 && temp != null) ? hBase(elev, temp, hum) : null,
+        age: ageMin(num(o.epoch) * 1000),
+      });
+    } catch (e) { console.warn('PWS', id, e); }
+  }));
+  return out;
+}
+
+/* ---- Windbird / OpenWindMap ---- */
+async function loadWindbird() {
+  const out = [];
+  await Promise.all(Object.keys(WINDBIRD).map(async id => {
+    try {
+      const d = (await getJson(URL.wbird(id))).data;
+      if (!d || !d.location || !d.measurements) return;
+      const [chy, chx] = wgsToCH(d.location.latitude, d.location.longitude), md = d.measurements;
+      out.push({
+        name: WINDBIRD[id].name, elev: WINDBIRD[id].elev, terr: true, chx, chy, link: URL.wbirdLink(id),
+        vel: num(md.wind_speed_avg), gust: num(md.wind_speed_max), dir: num(md.wind_heading), temp: null,
+        age: ageMin(Date.parse(md.date)),
+      });
+    } catch (e) { console.warn('Windbird', id, e); }
+  }));
+  return out;
+}
+
+/* ---- Holfuy ---- */
+async function loadHolfuy() {
+  const out = [];
+  await Promise.all(Object.keys(HOLFUY).map(async id => {
+    try {
+      const txt = await getText(URL.holfuy(id)); if (txt.length <= 10) return;
+      const s = { vel: null, gust: null, dir: null, temp: null, age: null }; let m;
+      for (const raw of txt.split(/\r?\n/)) {
+        const line = raw.replace(/[";]/g, '');
+        if ((m = line.match(/wind_dir =(.*)/)))            s.dir = num(m[1].trim());
+        else if ((m = line.match(/wind_speed =(.*)/)))     s.vel = num(m[1].trim());
+        else if ((m = line.match(/wind_gust =(.*)/)))      s.gust = num(m[1].trim());
+        else if ((m = line.match(/temperature =(.*)/)))    s.temp = num(m[1].trim());
+        else if ((m = line.match(/data_time =\s+(\d+):(\d+)/))) { const n = new Date(); s.age = n.getMinutes() - +m[2] + (n.getHours() - +m[1]) * 60; }
+      }
+      const H = HOLFUY[id], [chy, chx] = wgsToCH(H.lat, H.lon);
+      out.push(Object.assign(s, { name: H.name, elev: H.elev, terr: true, chx, chy, link: URL.holfuyLink(id) }));
+    } catch (e) { console.warn('Holfuy', id, e); }
+  }));
+  return out;
+}
+
+/* ---- OASI Ticino ---- */
+async function loadOasi() {
+  const out = [];
+  const t = new Date(Date.now() - 30 * 60000);
+  const day = `${t.getUTCFullYear()}-${pad0(t.getUTCMonth()+1,2)}-${pad0(t.getUTCDate(),2)}`;
+  for (const key of Object.keys(OASI)) {
+    const S = OASI[key];
+    try {
+      const params = ['WD', 'WS', 'WSgust', 'T'];
+      const res = await Promise.all(params.map(async p => {
+        const j = await getJson(URL.oasi(S.location, day, p));
+        const loc = j.locations && j.locations[0]; if (!loc) return {};
+        let last = '0', val = null;
+        for (const d of loc.data || []) { const v = d.values && d.values[0]; if (d.date > last && v && num(v.num) > 0) { last = d.date; val = num(v.value); } }
+        return { val, time: Date.parse(last), x: loc.coordinates && loc.coordinates.x, y: loc.coordinates && loc.coordinates.y };
+      }));
+      const [wd, ws, wg, tt] = res;
+      const times = res.map(r => r.time).filter(x => x && !Number.isNaN(x));
+      out.push({
+        name: S.name, elev: S.elev, chy: num(wd.x), chx: num(wd.y), link: URL.oasiLink,
+        dir: wd.val, vel: ws.val != null ? Math.trunc(ws.val * 3.6) : null, gust: wg.val != null ? Math.trunc(wg.val * 3.6) : null,
+        temp: tt.val, age: times.length ? ageMin(Math.max(...times)) : null,
+      });
+    } catch (e) { console.warn('OASI', key, e); }
+  }
+  return out;
+}
+
+/* ---- Faido (MeteoTicino) ---- */
+async function loadFaido() {
+  let txt = null;
+  for (const u of URL.faido) { try { txt = await getText(u, 5000); break; } catch (e) { console.warn('Faido', u, e); } }
+  if (!txt) return [];
+  let height = 730, vel = null, gust = null, dir = null, temp = null, t = null, lat = 46.478333, lon = 8.803056, m;
+  for (const line of txt.split(/\r?\n/)) {
+    if ((m = line.match(/actual_utcdate\s+(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})\s*$/))) t = Date.UTC(+m[1], m[2]-1, +m[3], +m[4], +m[5], +m[6]);
+    if ((m = line.match(/actual_thb1_height_m\s+(.*)$/)))             height = parseFloat(m[1]) || height;
+    if ((m = line.match(/actual_th0_temp_c\s+(.*)$/)))                temp = num(m[1].trim());
+    if ((m = line.match(/last15m_wind0_maindir_deg\s+(.*)$/)))        dir = num(m[1].trim());
+    if ((m = line.match(/actual_station_latitude_decimal\s+(.*)$/)))  lat = parseFloat(m[1]);
+    if ((m = line.match(/actual_station_longitude_decimal\s+(.*)$/))) lon = parseFloat(m[1]);
+    if ((m = line.match(/last15m_wind0_gustspeed_kmh\s+(.*)$/)))      vel = Math.round(num(m[1].trim()));
+    if ((m = line.match(/last15m_wind0_gustspeedmax_kmh\s+(.*)$/)))   gust = Math.round(num(m[1].trim()));
+  }
+  const [chy, chx] = wgsToCH(lat, lon);
+  return [{ name: 'Faido', elev: 747, terr: true, chx, chy, vel, gust, dir, temp, age: ageMin(t), link: 'https://www.meteoticino.ch' }];
+}
+
+
+/* ---- Altitudine reale dal modello del terreno swisstopo ----
+   Per le stazioni private (Weather Underground, Windbird, Holfuy, Faido) l'altitudine dichiarata
+   spesso è sbagliata: la leggiamo da swisstopo alle coordinate della stazione (una sola volta).
+   Fuori dalla Svizzera swisstopo non risponde e resta il valore di partenza. */
+const heightCache = {};
+async function fixElev(rows) {
+  await Promise.all(rows.filter(r => r.terr && r.chx > 0 && r.chy > 0).map(async r => {
+    const E = Math.round(r.chy + 2000000), N = Math.round(r.chx + 1000000), key = E + ',' + N;
+    if (!(key in heightCache)) {
+      heightCache[key] = null;
+      try { const h = num((await getJson(URL.height(E, N), 5000)).height); if (h > 0) heightCache[key] = Math.round(h); }
+      catch (e) { console.warn('Altitudine swisstopo', r.name, e); delete heightCache[key]; }
+    }
+    if (heightCache[key]) r.elev = heightCache[key];
+  }));
+  return rows;
+}
+
+/* ======================================================================
+   AGGIORNAMENTO
+   ====================================================================== */
+const staCache = {};
+const SOURCES = [loadMeteoSwiss, loadSlf, loadPws, loadFaido, loadHolfuy, loadWindbird, loadOasi];
+
+/* Sul telefono non si ridisegna niente mentre il dito è sullo schermo o la pagina sta scorrendo:
+   così lo scorrimento non si blocca durante il caricamento. */
+let touching = false, lastScroll = 0;
+addEventListener('touchstart',  () => touching = true,  { passive: true });
+addEventListener('touchend',    () => touching = false, { passive: true });
+addEventListener('touchcancel', () => touching = false, { passive: true });
+addEventListener('scroll', () => lastScroll = Date.now(), { passive: true });
+const busy = () => touching || Date.now() - lastScroll < 600;
+
+const shown = {};
+function setHtml(id, html) {          // aggiorna solo se cambia e solo se l'utente non sta scorrendo
+  if (shown[id] === html) return;
+  if (busy()) { setTimeout(() => setHtml(id, html), 700); return; }
+  document.getElementById(id).innerHTML = html; shown[id] = html;
+}
+
+let drawTimer = null;
+function scheduleDraw() {              // raggruppa gli arrivi delle varie fonti in un solo disegno
+  clearTimeout(drawTimer);
+  drawTimer = setTimeout(() => {
+    const html = renderTable(Object.values(staCache).flat());
+    if (html) { setHtml('sta-msg', ''); setHtml('sta', html); }
+  }, 500);
+}
+
+async function refresh() {
+  loadLakes().then(r => setHtml('lakes', r.any ? r.html
+    : '<span class="err">dati non disponibili</span> – <a href="https://www.hydrodaten.admin.ch/it/seen-und-fluesse/stationen-und-daten/2022" target="_blank">apri UFAM</a>'));
+
+  // Un'unica tabella con tutte le stazioni, ordinate da nord a sud.
+  // Se una fonte non risponde restano i suoi ultimi dati.
+  await Promise.allSettled(SOURCES.map((f, i) => f().then(fixElev).then(rows => { if (rows.length) { staCache[i] = rows; scheduleDraw(); } })));
+  if (!Object.values(staCache).flat().length) setHtml('sta-msg', '<span class="err">dati non disponibili</span>');
+}
+
+function refreshImages() {
+  const t = Math.floor(Date.now() / (IMG_REFRESH_MIN * 60000));
+  document.querySelectorAll('img.pw').forEach(img => {
+    const url = img.dataset.src + '?t=' + t;
+    if (!img.getAttribute('src')) { img.src = url; return; }
+    const pre = new Image();                       // scarica prima, poi sostituisce: niente salti
+    pre.onload = () => { img.src = url; };
+    pre.src = url;
+  });
+}
+
+refresh();
+refreshImages();
+setInterval(refresh, REFRESH_MIN * 60 * 1000);
+setInterval(refreshImages, IMG_REFRESH_MIN * 60 * 1000);
+</script>
+</body>
+</html>
