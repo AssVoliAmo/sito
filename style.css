@@ -40,7 +40,7 @@ p { max-width: 70ch; }
 .testata-sito { position: sticky; top: 0; z-index: 50; background: #fff; color: #000; }
 .testata-sito .contenitore { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 92px; border-bottom: 1px solid #000; }
 .logo { display: flex; align-items: center; gap: 6px; text-decoration: none; font: 400 38px "Helvetica Neue", Helvetica, Arial, sans-serif; color: var(--malva); }
-.logo svg { width: 70px; height: 62px; }
+.logo img { height: 68px; width: auto; display: block; }
 .menu { display: flex; flex-wrap: wrap; gap: 2px; list-style: none; margin: 0; padding: 0; }
 .menu a { display: block; padding: 8px 13px; text-decoration: none; font-size: 15px; color: #000; }
 .menu a:hover { background: var(--lavanda); }
@@ -48,7 +48,7 @@ p { max-width: 70ch; }
 .apri-menu { display: none; background: none; border: 0; color: #000; width: 44px; height: 44px; font-size: 26px; cursor: pointer; }
 @media (max-width: 900px) {
   .logo { font-size: 30px; }
-  .logo svg { width: 52px; height: 46px; }
+  .logo img { height: 50px; }
   .apri-menu { display: block; }
   .menu { display: none; position: absolute; left: 0; right: 0; top: 92px; background: #fff; flex-direction: column; padding: 8px 20px 16px; border-bottom: 1px solid #000; }
   .menu.aperto { display: flex; }
