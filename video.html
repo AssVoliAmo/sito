@@ -38,14 +38,21 @@
   // Carica i video su YouTube e incolla qui il codice del video
   // (in https://www.youtube.com/watch?v=ABC123xyz il codice è ABC123xyz).
   const VIDEO = [
-    // ['A Carì non solo sci', 'CODICE_YOUTUBE'],
-    // ['Volo libero', 'CODICE_YOUTUBE'],
+    ['A Carì non solo sci', 'pKj8mqfIWtQ'],
+    ['Volo libero', '6rgJov4kiv4'],
   ];
   if (!VIDEO.length) document.getElementById('vuoto').hidden = false;
   document.getElementById('videos').innerHTML = VIDEO.map(([t, id]) =>
     '<figure><div class="cornice"><iframe src="https://www.youtube-nocookie.com/embed/' + id + '" title="' + t + '" loading="lazy" ' +
     'allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div><figcaption>' + t + '</figcaption></figure>'
   ).join('');
+  // Titolo preso direttamente da YouTube (se non risponde resta quello scritto sopra)
+  VIDEO.forEach(([t, id], i) => {
+    fetch('https://noembed.com/embed?url=https://www.youtube.com/watch?v=' + id)
+      .then(r => r.json()).then(j => {
+        if (j && j.title) document.querySelectorAll('#videos figcaption')[i].textContent = j.title;
+      }).catch(() => {});
+  });
 }
 </script>
 </body>
