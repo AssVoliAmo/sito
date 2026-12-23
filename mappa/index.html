@@ -291,10 +291,10 @@ body.flying #flygear small,body.flying #flypg small{font:600 11px/1 "Barlow Cond
 body.flying .leaflet-bottom.leaflet-right{margin-bottom:calc(74px + env(safe-area-inset-bottom))}
 #timebar #flygear,#timebar #flypg{flex:none;height:40px;min-width:46px;padding:0 6px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:700 20px/1 sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center}
 #timebar #flygear small,#timebar #flypg small{font:600 10px/1 "Barlow Condensed",sans-serif;margin-top:1px}
-body.flying .leaflet-control-attribution{font-size:0 !important;padding:0 6px !important;background:rgba(255,255,255,.7) !important;border-radius:8px 0 0 0}
-body.flying .leaflet-control-attribution::before{content:"ⓘ";font:600 15px/22px Barlow,sans-serif;color:#555;cursor:pointer}
-body.flying.attr-open .leaflet-control-attribution{font-size:11px !important}
-body.flying.attr-open .leaflet-control-attribution::before{content:""}
+.leaflet-control-attribution{font-size:0 !important;padding:0 6px !important;background:rgba(255,255,255,.7) !important;border-radius:8px 0 0 0}
+.leaflet-control-attribution::before{content:"ⓘ";font:600 15px/22px Barlow,sans-serif;color:#555;cursor:pointer}
+body.attr-open .leaflet-control-attribution{font-size:11px !important}
+body.attr-open .leaflet-control-attribution::before{content:""}
 #flygear{flex:none;border:0;background:none;color:#000;padding:0 2px;cursor:pointer;font:700 30px/1 sans-serif}
 #flygear small{display:block;font:600 13px "Barlow Condensed",sans-serif}
 #flyset select,#flyset input{font:600 17px Barlow,sans-serif;padding:7px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
@@ -421,7 +421,7 @@ body.flying.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v17.4</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v17.5</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -437,7 +437,7 @@ body.flying.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '17.4';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '17.5';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -2936,7 +2936,7 @@ function flyDraw(){
   } else { if (FLY.line) { map.removeLayer(FLY.line); FLY.line = null; } if (FLY.mk) { map.removeLayer(FLY.mk); FLY.mk = null; } }
 }
 setInterval(() => { if (FLY.on) flyDraw(); }, 5000);
-map.attributionControl.getContainer().addEventListener('click', e => { if (!FLY.on || e.target.closest('a')) return; e.stopPropagation(); document.body.classList.toggle('attr-open'); });
+map.attributionControl.getContainer().addEventListener('click', e => { if (e.target.closest('a')) return; e.stopPropagation(); document.body.classList.toggle('attr-open'); });
 /* in volo: un tocco sulla carta (non sulle icone) → metà superiore ingrandisce, metà inferiore rimpicciolisce */
 map.on('click', e => {
   if (!FLY.on) return;
