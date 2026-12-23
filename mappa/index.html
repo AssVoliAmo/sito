@@ -253,12 +253,12 @@ body.flying .top,body.flying #dock,body.flying #findbtn,body.flying #find,body.f
 #flynear .act{display:block;grid-template-columns:none;text-align:center;font:600 16px Barlow,sans-serif;padding:10px 2px}
 #flynear .act.exit{color:#b00020}
 body.flying #tcas{top:calc(var(--flyt,200px) + 6px)}
-#fly{position:fixed;z-index:1003;top:0;left:0;right:0;padding-top:env(safe-area-inset-top);display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:#9a9a9a;border-bottom:3px solid #000;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+#fly{position:fixed;z-index:1003;top:0;left:0;right:0;padding-top:env(safe-area-inset-top);display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#9a9a9a;border-bottom:3px solid #000;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 body.flying #map{top:var(--flyt,0px);bottom:var(--flyb,0px)}
-#fly .c{background:#fff;overflow:hidden;padding:3px 2px 4px;text-align:center;color:#000;min-height:62px;display:flex;flex-direction:column;justify-content:center}
-#fly .v{font:700 36px/1 "Barlow Condensed",sans-serif;letter-spacing:-.5px;white-space:nowrap}
-#fly .v small{font-size:15px;font-weight:600;margin-left:2px}
-#fly .l{font:600 13px/1.1 "Barlow Condensed",sans-serif;color:#333}
+#fly .c{background:#fff;overflow:hidden;padding:3px 2px 4px;text-align:center;color:#000;min-height:74px;display:flex;flex-direction:column;justify-content:center}
+#fly .v{font:700 46px/1 "Barlow Condensed",sans-serif;letter-spacing:-.5px;white-space:nowrap}
+#fly .v small{font-size:18px;font-weight:600;margin-left:2px}
+#fly .l{font:600 15px/1.1 "Barlow Condensed",sans-serif;color:#222}
 #fly .c.ok{background:#8be37f} #fly .c.bad{background:#f5a04a} #fly .c.up{background:#8be37f} #fly .c.down{background:#9cc7ff}
 #flybar{position:fixed;z-index:1003;left:0;right:0;bottom:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;background:#7fe070;border-top:3px solid #000;color:#000;box-shadow:0 -2px 10px rgba(0,0,0,.2)}
 #flybar.bad{background:#f5a04a} #flybar.none{background:#fff}
@@ -404,7 +404,7 @@ body.flying #map{top:var(--flyt,0px);bottom:var(--flyb,0px)}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v16.8</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v16.9</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -420,7 +420,7 @@ body.flying #map{top:var(--flyt,0px);bottom:var(--flyb,0px)}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '16.8';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '16.9';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -2891,13 +2891,10 @@ function flyDraw(){
   const gain = s.alt != null && FLY.base != null ? s.alt - FLY.base : null;
   const ft = (s.alt != null ? Math.round(s.alt * 3.28084 / 10) * 10 : null);
   const tv = FLY.t0 ? Math.floor((Date.now() - FLY.t0) / 1000) : null;
-  const cells = [
-     cell(ft == null ? '–' : ft, 'ft', 'Altitudine ft'), cell(r0(s.alt), 'm', 'Alt. GPS'), cell(r0(FLY.agl), 'm', 'AGL'),
-     cell(s.vz != null ? (s.vz > 0 ? '+' : '') + s.vz.toFixed(1) : '–', 'm/s', 'Vario', s.vz > 0.3 ? 'up' : s.vz < -1.5 ? 'down' : ''),
-     cell(s.spd != null ? Math.round(s.spd * 3.6) : '–', 'km/h', 'Vel. suolo'), cell(gain == null ? '–' : Math.round(gain), 'm', 'Guadagno'),
-     cell(arr == null ? '–' : (arr > 0 ? '+' : '') + Math.round(arr), 'm', d ? 'Arrivo ' + d.id : 'Arrivo', arr == null ? '' : arr >= 0 ? 'ok' : 'bad'),
-     cell(s.trk != null ? String(Math.round(s.trk)).padStart(3, '0') : '–', '°', 'Rotta'),
-     cell(new Date().toLocaleTimeString('it-CH', {hour:'2-digit', minute:'2-digit'}), '', 'Ora')];
+  const cells = [   // come lo strumento di volo: 2 colonne, 3 righe
+     cell(ft == null ? '–' : ft, 'ft', 'Altitudine in ft'), cell(s.spd != null ? Math.round(s.spd * 3.6) : '–', 'km/h', 'Vel. suolo'),
+     cell(r0(s.alt), 'm', 'Alt. GPS'), cell(arr == null ? '–' : (arr > 0 ? '+' : '') + Math.round(arr), 'm', 'Arrivo', arr == null ? '' : arr >= 0 ? 'ok' : 'bad'),
+     cell(r0(FLY.agl), 'm', 'AGL'), cell(gain == null ? '–' : Math.round(gain), 'm', 'Guadagno altimetrico')];
   $('fly').innerHTML = cells.join('');
   flyFit();
   const bar = $('flybar');
