@@ -30,7 +30,6 @@ const WEBCAM = [
   { zona: 'Ticino', nome: 'Airolo-Pesciüm (cam 2)', tipo: 'foto', src: 'https://www.airolo.ch/air_webcam/valbianca2/current.jpg' },
   { zona: 'Ticino', nome: 'Airolo-Pesciüm (cam 5)', tipo: 'foto', src: 'https://www.airolo.ch/air_webcam/valbianca5/current.jpg' },
   { zona: 'Ticino', nome: 'Passo del Lucomagno', dir: 'sud', tipo: 'foto', src: 'https://lukmanierpass.com/webcam_luk/current.jpg' },
-  { zona: 'Ticino', nome: 'Aeroporto di Ambrì', dir: 'nord-ovest', tipo: 'foto', src: windy(1017402470), ogni: 300 },
   { zona: 'Ticino', nome: 'Carì Paese – Leventina', dir: 'est', tipo: 'foto', src: 'https://cari.swiss/webcam/partenza.jpg' },
   { zona: 'Ticino', nome: 'Carì 2000 – Leventina', tipo: 'foto', src: 'https://cari.swiss/webcam/cari2000M.jpg' },
   { zona: 'Ticino', nome: 'Carì Laghetto – Leventina', dir: 'ovest', tipo: 'foto', src: 'https://cari.swiss/webcam/vetta.jpg' },
