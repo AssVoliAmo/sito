@@ -121,6 +121,8 @@ table.w th:first-child,table.w td:first-child{text-align:left}
 #tcas{position:fixed;z-index:1004;top:calc(max(10px,env(safe-area-inset-top)) + 50px);left:10px;right:64px;max-width:460px;
   border-radius:12px;padding:8px 12px;color:#111;background:var(--c-ta);box-shadow:0 3px 14px rgba(0,0,0,.3);cursor:pointer}
 #tcas[hidden]{display:none}
+body.flying #tcas{top:calc(var(--flyt, 0px) + 6px);left:6px;right:6px;max-width:none;padding:6px 10px}
+body.flying #tcas.info{background:rgba(255,255,255,.92);border-left:6px solid var(--c-ta)}
 #tcas b{display:block;font:800 13px/1.1 Barlow;letter-spacing:.8px;text-transform:uppercase}
 #tcas span{display:block;font:700 18px/1.2 "Barlow Condensed"}
 #tcas small{display:block;font:600 12.5px Barlow;opacity:.85}
@@ -443,7 +445,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.11</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.12</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -459,7 +461,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '20.11';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '20.12';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -2370,38 +2372,47 @@ function checkTraffic(){
     let lvl = 0;
     if (m.alt != null && ((t <= 30 && dH < 300 && vMin < 150) || (d < 300 && Math.abs(dz0) < 150))) lvl = 2;
     else if ((t <= 60 && dH < 1000 && (vMin == null || vMin < 300)) || (d < 1500 && (dz0 == null || Math.abs(dz0) < 300))) lvl = 1;
+    else if (d < 3000 && (dz0 == null || Math.abs(dz0) < 500)) lvl = 0.5;   // si avvicina: solo un avviso leggero
     if (!lvl) continue;
     const al = {lvl, d, dz:dz0, t, v};
-    alerts.set(v.id, al);
+    if (lvl >= 1) alerts.set(v.id, al);
     if (!worst || lvl > worst.lvl || (lvl === worst.lvl && d < worst.d)) worst = al;
   }
   // pannello in alto e suono
   const box = $('tcas');
   if (!worst) { box.hidden = true; prevAlert = new Set(); if (had) render(); return; }
-  const v = worst.v, name = [v.model, v.cn || v.call].filter(Boolean).join(' ') || (SHORT[v.cat] || 'Velivolo');
+  const v = worst.v, name = v.model || SHORT[v.cat] || 'Velivolo';
   const dist = worst.d < 1000 ? Math.round(worst.d / 10) * 10 + ' m' : (worst.d / 1000).toFixed(1) + ' km';
   const vert = worst.dz == null ? 'quota tua sconosciuta' : Math.abs(worst.dz) < 30 ? 'alla tua quota' : Math.round(Math.abs(worst.dz) / 10) * 10 + ' m ' + (worst.dz > 0 ? 'sopra' : 'sotto');
   const vtrend = isFinite(v.vz) && Math.abs(v.vz) >= 1 ? (v.vz > 0 ? ' ↑' : ' ↓') : '';
-  box.className = worst.lvl === 2 ? 'ra' : '';
-  box.innerHTML = `<b>${worst.lvl === 2 ? '⚠ Rotta di collisione' : '⚠ Traffico vicino'}</b><span>${esc(name)} · ${dist} · ${vert}${vtrend}</span>` +
-    (worst.t > 2 && worst.t < 60 ? `<small>massimo avvicinamento tra ${Math.round(worst.t)} s${alerts.size > 1 ? ' · ' + others(alerts.size - 1) : ''}</small>` : alerts.size > 1 ? `<small>${others(alerts.size - 1)}</small>` : '');
+  box.className = worst.lvl === 2 ? 'ra' : worst.lvl < 1 ? 'info' : '';
+  box.innerHTML = `<b>${worst.lvl === 2 ? '⚠ Rotta di collisione' : worst.lvl < 1 ? 'Traffico in zona' : '⚠ Traffico vicino'}</b><span>${esc(name)} · ${dist} · ${vert}${vtrend}</span>` +
+    (worst.lvl >= 1 && worst.t > 2 && worst.t < 60 ? `<small>massimo avvicinamento tra ${Math.round(worst.t)} s${alerts.size > 1 ? ' · ' + others(alerts.size - 1) : ''}</small>` : alerts.size > 1 ? `<small>${others(alerts.size - 1)}</small>` : '');
   box.hidden = false;
   box.onclick = () => { lastUser = Date.now(); map.panTo(v.lat ? [v.lat, v.lon] : me); };
-  const nowSet = new Set(alerts.keys()), fresh = [...nowSet].some(k => !prevAlert.has(k));
+  const nowSet = new Set(alerts.keys()); if (worst.lvl < 1) nowSet.add('i:' + v.id);
+  const fresh = [...nowSet].some(k => !prevAlert.has(k));
   if (worst.lvl === 2 && now - lastBeep > 2000) { beep(true); lastBeep = now; }
   else if (worst.lvl === 1 && fresh) { beep(false); lastBeep = now; }
+  else if (worst.lvl < 1 && fresh && now - lastBeep > 20000) { beep('soft'); lastBeep = now; }   // un solo «ding» leggero per ogni nuovo velivolo
   prevAlert = nowSet;
   render();
 }
 const others = n => n === 1 ? '1 altro vicino' : n + ' altri vicini';
 function audioInit(){ try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); audioCtx.resume?.(); } catch (e) { audioCtx = null; } }
 function beep(urgent){
-  try { navigator.vibrate?.(urgent ? [200, 100, 200] : 120); } catch (e) {}
+  const soft = urgent === 'soft'; if (soft) urgent = false;
+  try { navigator.vibrate?.(urgent ? [200, 100, 200] : soft ? 40 : 120); } catch (e) {}
   if (!audioCtx) return;
-  const tone = (f, t0, d) => { const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.frequency.value = f; o.type = 'square';
-    g.gain.setValueAtTime(0.0001, audioCtx.currentTime + t0); g.gain.exponentialRampToValueAtTime(0.15, audioCtx.currentTime + t0 + 0.02);
+  if (audioCtx.state === 'suspended') audioCtx.resume?.();
+  const tone = (f, t0, d) => { const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.frequency.value = f; o.type = soft ? 'sine' : 'square';
+    g.gain.setValueAtTime(0.0001, audioCtx.currentTime + t0); g.gain.exponentialRampToValueAtTime(soft ? 0.08 : 0.15, audioCtx.currentTime + t0 + 0.02);
     g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + t0 + d); o.connect(g).connect(audioCtx.destination); o.start(audioCtx.currentTime + t0); o.stop(audioCtx.currentTime + t0 + d + 0.05); };
-  if (urgent) { tone(1400, 0, .15); tone(1400, .22, .15); tone(1400, .44, .15); } else tone(900, 0, .2);
+  if (urgent) { tone(1400, 0, .15); tone(1400, .22, .15); tone(1400, .44, .15); } else if (soft) tone(660, 0, .35); else tone(900, 0, .2);
+}
+// iPhone: l'audio si sblocca solo dopo un tocco sullo schermo
+['pointerdown', 'touchend'].forEach(ev => document.addEventListener(ev, () => { audioInit(); if (audioCtx && !audioCtx.unlocked) { audioCtx.unlocked = true; try { const b = audioCtx.createBuffer(1, 1, 22050), src = audioCtx.createBufferSource(); src.buffer = b; src.connect(audioCtx.destination); src.start(0); } catch (e) {} } }, {passive:true}));
+function _noop(){
 }
 setInterval(() => { if (follow) checkTraffic(); }, 1000);
 
