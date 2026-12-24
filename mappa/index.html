@@ -443,7 +443,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.9</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.10</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -459,7 +459,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '20.9';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '20.10';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -3083,7 +3083,7 @@ function flyFix(p){
     if (alt < FLY.base) FLY.base = alt;
     if (Date.now() - FLY.aglAt > 3000) { FLY.aglAt = Date.now(); elevAt(ms.lat, ms.lon, 12).then(h => { if (h != null && isFinite(h)) { FLY.agl = alt - h; flyDraw(); } }).catch(() => {}); }
   }
-  FLY.last = {lat:ms.lat, lon:ms.lon, alt, spd, vz:ms.vz, trk:c.heading != null && isFinite(c.heading) && spd > 1 ? c.heading : (Math.hypot(ms.vx, ms.vy) > 1 ? (Math.atan2(ms.vx, ms.vy) * 180 / Math.PI + 360) % 360 : null)};
+  FLY.last = {at:Date.now(), lat:ms.lat, lon:ms.lon, alt, spd, vz:ms.vz, trk:c.heading != null && isFinite(c.heading) && spd > 1 ? c.heading : (Math.hypot(ms.vx, ms.vy) > 1 ? (Math.atan2(ms.vx, ms.vy) * 180 / Math.PI + 360) % 360 : null)};
   if (spd > 3 && FLY.last.trk != null) windLearn(Date.now(), spd * Math.sin(FLY.last.trk * Math.PI / 180), spd * Math.cos(FLY.last.trk * Math.PI / 180), FLY.last.trk);
   if (FLY.auto && FLY.aps && (!FLY.bestAt || Date.now() - FLY.bestAt > 8000)) { FLY.bestAt = Date.now(); const b = flyBest(ms.lat, ms.lon, alt); if (b !== FLY.dest) { FLY.dest = b; flyApStyle(); } }
   flyDraw();
@@ -3121,7 +3121,8 @@ function flyDraw(){
     : viaValli ? `${dn} · per le valli ${(RT.plen / 1000).toFixed(0)} km` : `${dn}${ldn ? ' · E nec. ' + Math.round(ldn) : ''}`;
   const arrCell = cell(arrV, arrV === 'no' || arrV === '–' ? '' : 'm', arrL, d && dist != null && !sol ? 'ridge' : short ? 'bad' : arr == null ? '' : arr >= 0 ? 'ok' : 'bad');
   // rotta per le valli e area raggiungibile sulla carta
-  const lineCol = (short || (arr != null && arr < 0) || (d && dist != null && !sol)) ? '#f08c00' : '#2f9e44';
+  const gpsOk = s.at && Date.now() - s.at < 15000 && s.alt != null && arr != null;   // senza GPS (o quota) valido la linea resta grigia
+  const lineCol = !gpsOk ? '#868e96' : (short || (arr != null && arr < 0) || (d && dist != null && !sol)) ? '#f08c00' : '#2f9e44';
   if (RT && RT.path && viaValli) { if (!FLY.rline) FLY.rline = L.polyline(RT.path, {color:lineCol, weight:5, interactive:false}).addTo(map); else { FLY.rline.setLatLngs(RT.path); FLY.rline.setStyle({color:lineCol}); } }
   else if (FLY.rline) { map.removeLayer(FLY.rline); FLY.rline = null; }
   if (RT && RT.img) { if (!FLY.reach) FLY.reach = L.imageOverlay(RT.img, RT.bounds, {interactive:false, opacity:1}).addTo(map); else if (FLY.reachKey !== RT.key) { FLY.reach.setUrl(RT.img); FLY.reach.setBounds(L.latLngBounds(RT.bounds)); } FLY.reachKey = RT.key; }
