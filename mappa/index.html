@@ -350,7 +350,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 <div id="map" role="application" aria-label="Mappa del traffico aereo"></div>
 
 <div class="top">
-  <button class="brand" id="brand" type="button" aria-label="VoliAmo: cambia carta (OpenStreetMap / rilievo)" title="Tocca per cambiare carta"><span class="wm">VoliAmo</span><img src="logo.png" alt="" onerror="this.remove()"></button>
+  <button class="brand" id="brand" type="button" aria-label="VoliAmo: cambia carta (OpenStreetMap / rilievo / volo a vela)" title="Tocca per cambiare carta: OpenStreetMap, rilievo, carta volo a vela"><span class="wm">VoliAmo</span><img src="logo.png" alt="" onerror="this.remove()"></button>
   <div class="pill" id="pill-ogn" title="Open Glider Network: FLARM, FANET, OGN tracker"><span class="dot" id="st-ogn"></span><span class="lbl">OGN</span> <span id="n-ogn">–</span></div>
   <div class="pill" id="pill-adsb" title="ADS-B / Mode-S"><span class="dot" id="st-adsb"></span><span class="lbl">ADS-B</span> <span id="n-adsb">–</span></div>
 </div>
@@ -426,6 +426,8 @@ body.attr-open .leaflet-control-attribution::before{content:""}
     <div class="riga"><input id="flymc" type="number" min="0" max="5" step="0.1" inputmode="decimal" style="width:90px"> m/s</div>
     <label for="flybugs">Ala sporca (moscerini, pioggia)</label>
     <div class="riga"><input id="flybugs" type="number" min="0" max="30" step="1" inputmode="numeric" style="width:90px"> % di discesa in più</div>
+    <label for="flybase">Carta</label>
+    <div class="riga"><select id="flybase" style="font-size:16px;padding:6px"><option value="vav">Carta volo a vela (spazi aerei)</option><option value="rel">Rilievo</option><option value="osm">OpenStreetMap</option></select></div>
     <label for="flyid">Il mio FLARM / transponder (codice ICAO, 6 caratteri)</label>
     <div class="riga"><input id="flyid" type="text" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="es. 4B1A2C" style="width:110px;text-transform:uppercase"> così non ti vedi doppio né ti dai l'allarme da solo</div>
     <label style="display:flex;align-items:center;gap:8px;margin:4px 0 2px"><input id="flyogn" type="checkbox" style="width:22px;height:22px"> In volo invia la mia posizione a OGN</label>
@@ -455,7 +457,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.25</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.26</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -471,7 +473,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '20.25';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '20.26';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -527,6 +529,11 @@ const BASES = {
   // rilievo: la stessa identica carta della pagina Vento (Esri World Hillshade), con sopra i nomi; le cime arrivano da OpenStreetMap
   // rilievo come GlideTracker: quote Mapterhorn (fino a ~10 m) colorate per quota e ombreggiate qui nel browser
   rel:{n:'Rilievo', hypso:true, o:{maxZoom:19, maxNativeZoom:14, tileSize:512, updateWhenZooming:false, keepBuffer:3}, att:'Rilievo © <a href="https://mapterhorn.com/attribution" target="_blank" rel="noopener">Mapterhorn</a> · acqua <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> · © OpenStreetMap', peaks:true},
+  // carta ufficiale per il volo a vela (UFAC/BAZL, swisstopo): spazi aerei, zone LS-R, frequenze, come sugli strumenti professionali.
+  // Copre la Svizzera e i dintorni (fino a zoom 12); fuori c'è OpenStreetMap sotto.
+  vav:{n:'Carta volo a vela', url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png', o:{maxZoom:19},
+       chart:'https://wmts.geo.admin.ch/1.0.0/ch.bazl.segelflugkarte/default/current/3857/{z}/{x}/{y}.png',
+       att:'Carta volo a vela © <a href="https://www.swisstopo.admin.ch" target="_blank" rel="noopener">swisstopo</a> / UFAC · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'},
 };
 if (S.map === 'sat') S.map = 'rel';             // la carta satellitare è stata sostituita dal rilievo
 if (!BASES[S.map]) S.map = 'osm';
@@ -717,12 +724,16 @@ function waterDraw(){
 map.on('zoomend', waterDraw);
 map.createPane('peaks'); map.getPane('peaks').style.zIndex = 380; map.getPane('peaks').style.pointerEvents = 'none';
 const peakLayer = L.layerGroup().addTo(map);
+const baseToastEl = document.createElement('div'); baseToastEl.className = 'miltoast'; baseToastEl.hidden = true; document.body.appendChild(baseToastEl);
+let baseToastT = null;
+function baseToast(){ baseToastEl.textContent = 'Carta: ' + (BASES[S.map] || BASES.osm).n; baseToastEl.hidden = false; clearTimeout(baseToastT); baseToastT = setTimeout(() => { baseToastEl.hidden = true; }, 1800); }
 function setBase(k){
   const b = BASES[k] || BASES.osm; S.map = BASES[k] ? k : 'osm';
   [baseLayer, overLayer, shadeLayer].forEach(l => { if (l) map.removeLayer(l); }); overLayer = shadeLayer = null;
   baseLayer = (b.hypso ? new Hypso(Object.assign({attribution:b.att}, b.o)) : L.tileLayer(b.url, Object.assign({attribution:b.att, opacity:1}, b.o))).addTo(map);
   if (b.shade) shadeLayer = L.tileLayer(b.shade, {maxZoom:19, maxNativeZoom:16, opacity:.85, className:'shade'}).addTo(map);
   if (b.over) overLayer = L.tileLayer(b.over, {maxZoom:19, maxNativeZoom:16, opacity:.85}).addTo(map);
+  if (b.chart) overLayer = L.tileLayer(b.chart, {maxZoom:19, minZoom:7, maxNativeZoom:12, bounds:[[45.2, 5.3], [48.3, 11.1]], opacity:1, attribution:''}).addTo(map);
   document.documentElement.classList.toggle('dark-map', !!b.dark);
   peaksDraw(); waterDraw();
 }
@@ -834,7 +845,8 @@ async function peaksDraw(){
 map.on('moveend', () => peaksDraw());
 setBase(S.map);
 // toccando la scritta VoliAmo si passa da OpenStreetMap a satellite e viceversa
-$('brand').addEventListener('click', () => { setBase(S.map === 'rel' ? 'osm' : 'rel'); save(); render(); if (sel) drawSel(); });   // VoliAmo: cambia carta
+$('brand').addEventListener('click', () => { setBase(S.map === 'osm' ? 'rel' : S.map === 'rel' ? 'vav' : 'osm');   // OpenStreetMap → rilievo → carta volo a vela
+  baseToast(); save(); render(); if (sel) drawSel(); });   // VoliAmo: cambia carta
 
 /* ---------- traffico ---------- */
 map.createPane('thermals'); map.getPane('thermals').style.zIndex = 390;
@@ -3372,7 +3384,7 @@ function flySetShow(){
     + `con MC ${FLY.mc}: <b>1:${(mcs.V / mcs.sk).toFixed(0)}</b> a ${Math.round(mcs.V * 3.6)} km/h → da 1000 m circa <b>${(mcs.V / mcs.sk).toFixed(0)} km</b><br>`
     + `vento: <b>${w.src === 'non ancora stimato' ? 'non ancora stimato (fai un giro completo in termica)' : windTxt(w) + ' km/h'}</b>${w.src === 'stimato' && FLY.wind ? ` · ${Math.round((Date.now() - FLY.wind.at) / 60000)} min fa` : ''}`;
 }
-$('flygear').addEventListener('click', async () => { await flyFillAc(); $('flyid').value = FLY.myid || ''; $('flyogn').checked = !!FLY.ogn; ognCheck(); $('flybest').checked = FLY.auto; $('flyac').value = FLY.ac; $('flymc').value = FLY.mc; $('flybugs').value = FLY.bugs; $('flymg').value = FLY.mg; $('flyrg').value = FLY.rg; $('flywm').value = FLY.wm; flySetShow(); $('flyset').hidden = false; });
+$('flygear').addEventListener('click', async () => { await flyFillAc(); $('flybase').value = S.map; $('flyid').value = FLY.myid || ''; $('flyogn').checked = !!FLY.ogn; ognCheck(); $('flybest').checked = FLY.auto; $('flyac').value = FLY.ac; $('flymc').value = FLY.mc; $('flybugs').value = FLY.bugs; $('flymg').value = FLY.mg; $('flyrg').value = FLY.rg; $('flywm').value = FLY.wm; flySetShow(); $('flyset').hidden = false; });
 $('flysetx').addEventListener('click', () => { $('flyset').hidden = true; });
 $('flyexit').addEventListener('click', () => { $('flyset').hidden = true; flyOff(); });
 $('flyset').addEventListener('click', e => { if (e.target.id === 'flyset') $('flyset').hidden = true; });
@@ -3385,6 +3397,7 @@ $('flyab').addEventListener('click', ev => { ev.stopPropagation(); FLY.auto = !F
   if (FLY.auto && FLY.last) { FLY.dest = flyBest(FLY.last.lat, FLY.last.lon, FLY.last.alt); flyApStyle(); }
   flyAbSync(); flySave(); flyDraw(); });
 $('flybest').addEventListener('change', () => { FLY.auto = $('flybest').checked; FLY.bestAt = 0; if (FLY.auto && FLY.last) { FLY.dest = flyBest(FLY.last.lat, FLY.last.lon, FLY.last.alt); flyApStyle(); } flySave(); flyDraw(); });
+$('flybase').addEventListener('change', () => { setBase($('flybase').value); save(); render(); if (sel) drawSel(); });
 $('flyid').addEventListener('change', () => { const h = $('flyid').value.trim().toUpperCase().replace(/^(FLR|ICA|OGN)/, ''); $('flyid').value = h;
   if (h && !/^[0-9A-F]{6}$/.test(h)) { alert('Il codice ICAO/FLARM ha 6 caratteri: cifre 0–9 e lettere A–F (es. 4B1A2C).'); return; }
   FLY.myid = h; selfIds.clear(); selfMine(); flySave(); FLY.ognReg = null; ognCheck(); });
