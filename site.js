@@ -19,7 +19,7 @@
     testata.className = 'testata-sito';
     testata.innerHTML =
       '<div class="contenitore">' +
-        '<a class="logo" href="index.html">VoliAmo' + ala + '</a>' +
+        '<a class="logo" href="track.html?volo=1" title="Apri la mappa in modalità volo">VoliAmo' + ala + '</a>' +
         '<button class="apri-menu" aria-label="Apri il menu" aria-expanded="false">☰</button>' +
         '<ul class="menu">' +
           PAGINE.map(([url, nome]) => {

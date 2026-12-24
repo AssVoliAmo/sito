@@ -31,10 +31,11 @@
 <body>
 
 <div class="mappa">
-  <iframe src="mappa/" title="TrackVoliAmo – mappa del traffico in diretta"
+  <iframe id="mappa" src="mappa/" title="TrackVoliAmo – mappa del traffico in diretta"
           allow="fullscreen; geolocation" allowfullscreen></iframe>
 </div>
 
 <script src="site.js"></script>
+<script>if (/[?&]volo=1/.test(location.search)) document.getElementById('mappa').src = 'mappa/?volo=1';</script>
 </body>
 </html>
