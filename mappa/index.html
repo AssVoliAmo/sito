@@ -480,7 +480,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.36</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.37</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -496,7 +496,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '20.36';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '20.37';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -810,16 +810,59 @@ async function aspLoad(){
   } catch (e) { baseToastEl.textContent = 'Spazi aerei non disponibili (' + (e.message || e) + ')'; baseToastEl.hidden = false; clearTimeout(baseToastT); baseToastT = setTimeout(() => { baseToastEl.hidden = true; }, 3500); }
   aspLoading = false;
 }
+/* un solo confine dove più spazi si toccano: i bordi vengono campionati ogni ~250 m e un tratto già disegnato
+   (entro ~350 m) da uno spazio precedente non si ridisegna. Prima le CTR, poi dal basso verso l'alto.
+   Il riempimento leggero delle CTR resta; toccando un confine si vedono TUTTI gli spazi in quel punto, con le quote. */
+function aspAnelli(g){ return g.type === 'Polygon' ? [g.coordinates[0]] : g.type === 'MultiPolygon' ? g.coordinates.map(p => p[0]) : []; }
+function aspDentro(r, la, lo){ let k = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > la) !== (r[j][1] > la) && lo < (r[j][0] - r[i][0]) * (la - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) k = !k; return k; }
+let aspLinee = null;
+function aspCostruisci(){
+  const ord = aspData.slice().sort((x, y) => (ASP_CTR.has(y.type) - ASP_CTR.has(x.type)) || aspFt(x.lowerLimit) - aspFt(y.lowerLimit));
+  const KY = 1 / 111320, KX = 1 / (111320 * Math.cos(46.5 * Math.PI / 180)), PASSO = 250, TOLL = 350, C = 350;
+  const griglia = new Map(), cella = (la, lo) => Math.floor(la / (C * KY)) + ':' + Math.floor(lo / (C * KX));
+  const vicino = (la, lo) => { const i = Math.floor(la / (C * KY)), j = Math.floor(lo / (C * KX));
+    for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) { const v = griglia.get((i + di) + ':' + (j + dj)); if (v) for (const q of v) { const dy = (q[0] - la) / KY, dx = (q[1] - lo) / KX; if (dx * dx + dy * dy < TOLL * TOLL) return true; } }
+    return false; };
+  const out = [];
+  for (const a of ord) {
+    const nuovi = [], st = aspStyle(a);
+    for (const r of aspAnelli(a.geometry)) {
+      let tratto = [];
+      for (let i = 0; i < r.length - 1; i++) {
+        const [x0, y0] = r[i], [x1, y1] = r[i + 1], L = Math.hypot((x1 - x0) / KX, (y1 - y0) / KY), n = Math.max(1, Math.ceil(L / PASSO));
+        for (let k = 0; k < n; k++) { const la = y0 + (y1 - y0) * k / n, lo = x0 + (x1 - x0) * k / n; nuovi.push([la, lo]);
+          if (vicino(la, lo)) { if (tratto.length > 1) out.push({a, st, pts:tratto}); tratto = []; } else tratto.push([la, lo]); }
+      }
+      const fin = r[r.length - 1]; if (!vicino(fin[1], fin[0])) tratto.push([fin[1], fin[0]]);
+      if (tratto.length > 1) out.push({a, st, pts:tratto});
+    }
+    for (const q of nuovi) { const k = cella(q[0], q[1]); (griglia.get(k) || griglia.set(k, []).get(k)).push(q); }
+  }
+  return out;
+}
+function aspQui(ll){   // tutti gli spazi che contengono il punto toccato (o il cui confine passa a meno di ~400 m)
+  const la = ll.lat, lo = ll.lng, d = 0.004;
+  return aspData.filter(a => aspAnelli(a.geometry).some(r => aspDentro(r, la, lo) || [[d, 0], [-d, 0], [0, d * 1.45], [0, -d * 1.45]].some(([u, v]) => aspDentro(r, la + u, lo + v))))
+    .sort((x, y) => aspFt(x.lowerLimit) - aspFt(y.lowerLimit));
+}
+function aspPopup(ll){
+  const v = aspQui(ll); if (!v.length) return '';
+  return '<div style="max-height:45vh;overflow:auto">' + v.map(a => `<div style="margin:2px 0 6px"><b style="color:${ASP_CTR.has(a.type) ? '#a21caf' : '#1d4ed8'}">${esc(aspNome(a))}</b><br>${aspTipo(a)}<br>da <b>${esc(aspLimM(a.lowerLimit))}</b> a <b>${esc(aspLimM(a.upperLimit))}</b></div>`).join('') + '</div>';
+}
 async function aspSync(){
   if (aspLayer) { map.removeLayer(aspLayer); aspLayer = null; }
   if (!S.asp) { aspEtichette(); return; }
   await aspLoad(); if (!aspData || !S.asp || aspLayer) return;
-  aspLayer = L.geoJSON({type:'FeatureCollection', features: aspData.map(a => ({type:'Feature', geometry:a.geometry, properties:a}))}, {
-    pane: 'aspPane', interactive: true,
-    style: f => Object.assign({fill:false, opacity:.9}, aspStyle(f.properties)),
-    onEachFeature: (f, l) => { const a = f.properties;
-      l.bindPopup(`<b>${esc(aspNome(a))}</b><br>${aspTipo(a)}<br>da <b>${esc(aspLimM(a.lowerLimit))}</b><br>a <b>${esc(aspLimM(a.upperLimit))}</b>`); }
-  }).addTo(map);
+  if (!aspLinee) aspLinee = aspCostruisci();
+  aspLayer = L.layerGroup();
+  // riempimento leggero delle CTR (senza bordo: il bordo è nelle linee uniche)
+  aspData.filter(a => ASP_CTR.has(a.type)).forEach(a => L.geoJSON(a.geometry, {pane:'aspPane', interactive:false, style:() => ({stroke:false, fill:true, fillColor:'#c026d3', fillOpacity:.07})}).addTo(aspLayer));
+  for (const t of aspLinee) {
+    const st = {pane:'aspPane', color:t.st.color, weight:t.st.weight, opacity:.9, dashArray:t.st.dashArray || null, interactive:false};
+    L.polyline(t.pts, st).addTo(aspLayer);
+    L.polyline(t.pts, {pane:'aspPane', weight:16, opacity:0, interactive:true}).on('click', e => { L.DomEvent.stop(e); const h = aspPopup(e.latlng); if (h) L.popup().setLatLng(e.latlng).setContent(h).openOn(map); }).addTo(aspLayer);
+  }
+  aspLayer.addTo(map);
   aspEtichette();
 }
 /* etichette sulla carta (come sulle carte aeronautiche): tipo e nome, quota da–a. Da zoom 9, solo per gli spazi abbastanza grandi
