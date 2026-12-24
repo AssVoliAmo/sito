@@ -38,7 +38,10 @@
   .vista .msg[hidden] { display: none; }
   .vista .msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #888; font-size: 14px; padding: 16px; text-align: center; }
   .vista.pano { cursor: default; background: #f2f0f4; }
-  .vista.pano iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .vista.pano { overflow: hidden; }
+  .vista.pano iframe { position: absolute; top: 0; bottom: 0; left: -64px; width: calc(100% + 128px); height: 100%; border: 0; }   /* i pulsanti laterali del panorama restano fuori dal riquadro */
+  .vista.pano .tocco { position: absolute; inset: 0; z-index: 2; display: none; background: transparent; border: 0; cursor: pointer; }
+  @media (pointer: coarse), (max-width: 700px) { .vista.pano .tocco { display: block; } }   /* telefono: un tocco apre il panorama a tutto schermo */
   .cam .apri { color: var(--malva-chiaro); text-decoration: underline; text-underline-offset: 3px; }
   .vista.pano .msg { color: #fff; font: 300 24px var(--font); flex-direction: column; gap: 6px; }
   .vista.pano .msg small { font-size: 14px; color: #fff; }
@@ -94,7 +97,7 @@
           ? '<a class="agg apri" href="' + esc(c.src) + '" target="_blank" rel="noopener">Apri a schermo intero ↗</a></div>'
           : '<span class="agg" id="agg' + i + '">' + (c.tipo === 'video' ? 'Video in diretta' : '') + '</span></div>') +
         (c.tipo === 'panorama'
-          ? '<div class="vista pano"><iframe src="' + esc(c.src) + '" title="Panorama 360° ' + esc(c.nome) + '" loading="lazy" allow="fullscreen" allowfullscreen></iframe></div>'
+          ? '<div class="vista pano"><iframe src="' + esc(c.src) + '" title="Panorama 360° ' + esc(c.nome) + '" loading="lazy" allow="fullscreen" allowfullscreen></iframe><a class="tocco" href="' + esc(c.src) + '" aria-label="Apri a schermo intero ' + esc(c.nome) + '"></a></div>'
           : '<button class="vista" data-i="' + i + '" aria-label="Ingrandisci ' + esc(c.nome) + '"><span class="msg" id="msg' + i + '">Caricamento…</span></button>') +
       '</article>'
     ).join('') + '</div>';
