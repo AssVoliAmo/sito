@@ -480,7 +480,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.35</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.36</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -496,7 +496,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '20.35';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '20.36';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -1122,7 +1122,17 @@ function svgFor(cat, color, shape){
   return `<svg viewBox="0 0 32 32" style="fill:${color};stroke:${color};stroke-width:0">${shapes[shape] || shapes[cat] || shapes.other}</svg>`;
 }
 
+/* dati OGN impossibili (ricevitore o tracker con GPS sballato, pacchetti di prova): non si mostrano.
+   · vario oltre ±30 m/s: nessun aliante, ultraleggero o elicottero sale o scende così
+   · fermo (meno di 3 km/h) ma alto più di 500 m sul terreno: solo elicotteri, droni, parapendii e deltaplani controvento possono farlo */
+function ognImpossibile(o){
+  if (o.src !== 'OGN') return false;
+  if (isFinite(o.vz) && Math.abs(o.vz) > 30) return true;
+  if ((o.spd || 0) < 3 && !['heli', 'drone', 'para', 'hang'].includes(o.cat)) { const h = elevSync(o.lat, o.lon); if (h != null && o.alt - h > 500) return true; }
+  return false;
+}
 function upsert(o){
+  if (ognImpossibile(o)) { const p = ac.get(o.id); if (p && !p.hist.length) ac.delete(o.id); return; }
   const prev = ac.get(o.id);
   const hist = prev ? prev.hist : [];
   const last = hist[hist.length-1];
