@@ -299,6 +299,10 @@ body.flying #flygear{left:4px} body.flying #flypg{display:none !important}
 body.flying #recentre{bottom:max(14px, calc(env(safe-area-inset-bottom) - 2px))}
 #flyclock{display:none}
 body.flying #flyclock{display:block;position:fixed;z-index:1003;right:6px;top:calc(var(--flyt, 0px) + 6px);padding:2px 8px;border-radius:8px;background:rgba(255,255,255,.8);font:700 17px/1.2 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;color:#000;pointer-events:none}
+#flylive{display:none}
+body.flying #flylive{display:flex;flex-direction:column;align-items:center;justify-content:center;position:fixed;z-index:1004;left:4px;bottom:calc(max(4px, env(safe-area-inset-bottom) - 12px) + 66px);width:74px;height:52px;border:0;border-radius:14px;background:rgba(255,255,255,.85);box-shadow:0 2px 8px rgba(0,0,0,.25);font:700 20px/1 sans-serif;color:#222}
+body.flying #flylive small{font:600 11px/1 "Barlow Condensed",sans-serif;margin-top:3px}
+body.flying #flylive.on{background:#e03131;color:#fff}
 #flyab{display:none}
 body.flying #flyab{display:flex;flex-direction:column;align-items:center;justify-content:center;position:fixed;z-index:1004;right:4px;bottom:max(4px, calc(env(safe-area-inset-bottom) - 12px));width:74px;height:58px;border:0;border-radius:14px;background:rgba(255,255,255,.85);box-shadow:0 2px 8px rgba(0,0,0,.25);font:700 22px/1 sans-serif;color:#222}
 body.flying #flyab small{font:600 11px/1 "Barlow Condensed",sans-serif;margin-top:3px}
@@ -345,6 +349,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 <body>
 <button id="recentre" type="button" hidden aria-label="Torna alla mia posizione">📍 Centra su di me</button>
 <div id="flyclock" aria-label="Ora"></div>
+<button id="flylive" type="button" aria-pressed="false" aria-label="Condividi il mio volo in diretta su OGN">📡<small>Live</small></button>
 <button id="flyab" type="button" aria-pressed="false" aria-label="Aeroporto automatico">🛬<small>Auto</small></button>
 
 <div id="map" role="application" aria-label="Mappa del traffico aereo"></div>
@@ -430,7 +435,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
     <div class="riga"><select id="flybase" style="font-size:16px;padding:6px"><option value="vav">Carta volo a vela (spazi aerei)</option><option value="rel">Rilievo</option><option value="osm">OpenStreetMap</option></select></div>
     <label for="flyid">Il mio FLARM / transponder (codice ICAO, 6 caratteri)</label>
     <div class="riga"><input id="flyid" type="text" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="es. 4B1A2C" style="width:110px;text-transform:uppercase"> così non ti vedi doppio né ti dai l'allarme da solo</div>
-    <label style="display:flex;align-items:center;gap:8px;margin:4px 0 2px"><input id="flyogn" type="checkbox" style="width:22px;height:22px"> In volo invia la mia posizione a OGN</label>
+    <label style="display:flex;align-items:center;gap:8px;margin:4px 0 2px"><input id="flyogn" type="checkbox" style="width:22px;height:22px"> Live: invia la mia posizione a OGN (si spegne a ogni apertura)</label>
     <div class="sub" id="flyognst" style="margin:0 0 8px">Solo se il codice è registrato su ddb.glidernet.org.</div>
     <label for="flymg">Quota di sicurezza sul campo</label>
     <div class="riga"><input id="flymg" type="number" min="0" max="1000" step="50" inputmode="numeric" style="width:90px"> m sopra il campo di atterraggio</div>
@@ -457,7 +462,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.26</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.27</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -473,7 +478,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '20.26';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '20.27';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -2906,9 +2911,9 @@ const FLY = {on:false, aps:null, dest:null, auto:false, line:null, mk:null, rmk:
 try { const s = JSON.parse(localStorage.getItem('voliamo-volo') || '{}');
   if (s.def === 3 || s.def === 4 || s.def === 5) { for (const k of ['ac','mass','mc','bugs','mg','rg','wm','wd','ws']) if (s[k] != null) FLY[k] = s[k]; }
   if (s.def === 3 && s.rg === 200) FLY.rg = 150;   // nuovo predefinito: 150 m sopra le creste
-  FLY.auto = s.def >= 5 ? !!s.auto : false; FLY.myid = s.myid || ''; FLY.ogn = !!s.ogn; FLY.destId = s.dest || null;
+  FLY.auto = s.def >= 5 ? !!s.auto : false; FLY.myid = s.myid || ''; FLY.ogn = false;   // il live parte solo col tasto, mai da solo FLY.destId = s.dest || null;
   if (s.wind && Date.now() - s.wind.at < 3 * 3600e3) FLY.wind = s.wind; } catch (e) {}
-const flySave = () => { if (typeof flyAbSync === 'function') flyAbSync(); try { localStorage.setItem('voliamo-volo', JSON.stringify({def:5, myid:FLY.myid || '', ogn:!!FLY.ogn, ac:FLY.ac, mass:FLY.mass, mc:FLY.mc, bugs:FLY.bugs, mg:FLY.mg, rg:FLY.rg, wm:FLY.wm, wd:FLY.wd, ws:FLY.ws, wind:FLY.wind, auto:FLY.auto, dest:FLY.dest && FLY.dest.id})); } catch (e) {} };
+const flySave = () => { if (typeof flyAbSync === 'function') flyAbSync(); try { localStorage.setItem('voliamo-volo', JSON.stringify({def:5, myid:FLY.myid || '', ac:FLY.ac, mass:FLY.mass, mc:FLY.mc, bugs:FLY.bugs, mg:FLY.mg, rg:FLY.rg, wm:FLY.wm, wd:FLY.wd, ws:FLY.ws, wind:FLY.wind, auto:FLY.auto, dest:FLY.dest && FLY.dest.id})); } catch (e) {} };
 let POLARI = null;
 async function flyPolars(){ if (!POLARI) { try { POLARI = await (await fetch('polari.json')).json(); } catch (e) { POLARI = []; } } return POLARI; }
 const isPG = n => /^(Para|Delta|Swift)/.test(n);
@@ -3101,6 +3106,7 @@ async function ognCheck(){
       : '✓ Registrato' + (j.reg ? ' (' + j.reg + (j.model ? ', ' + j.model : '') + ')' : '') + (FLY.ogn ? ': in volo invio la posizione ogni 5 s.' : '.');
   } catch (e) { st.textContent = 'Registro OGN non raggiungibile: riprovo in volo.'; }
 }
+function liveSync(){ const b = $('flylive'); if (!b) return; b.classList.toggle('on', !!FLY.ogn); b.setAttribute('aria-pressed', FLY.ogn ? 'true' : 'false'); b.querySelector('small').textContent = FLY.ogn ? 'Live ON' : 'Live'; const c = $('flyogn'); if (c) c.checked = !!FLY.ogn; }
 function ognSend(){
   const s = FLY.last;
   if (!FLY.on || !FLY.ogn || !FLY.myid || FLY.ognReg === false || !s || s.alt == null || (s.spd || 0) < 6 || !proxyBase()) return;
@@ -3152,6 +3158,7 @@ function flyFit(){
 }
 addEventListener('resize', () => { if (FLY.on) flyFit(); });
 function flyOff(){
+  FLY.ogn = false; liveSync();   // uscendo dal volo il live si ferma
   if (FLY.reachL) { map.removeLayer(FLY.reachL); map.removeLayer(FLY.reachM); FLY.reachL = FLY.reachM = null; }
   FLY.on = false; freeSync(); try { parent.postMessage({voliamo:'volo', on:false}, '*'); } catch (e) {} map.doubleClickZoom.enable(); document.body.classList.remove('attr-open');
   $('flybar').append($('flygear'), $('flypg')); document.body.classList.remove('flying'); $('fly').hidden = true; $('flybar').hidden = true; $('flynear').hidden = true;
@@ -3401,7 +3408,14 @@ $('flybase').addEventListener('change', () => { setBase($('flybase').value); sav
 $('flyid').addEventListener('change', () => { const h = $('flyid').value.trim().toUpperCase().replace(/^(FLR|ICA|OGN)/, ''); $('flyid').value = h;
   if (h && !/^[0-9A-F]{6}$/.test(h)) { alert('Il codice ICAO/FLARM ha 6 caratteri: cifre 0–9 e lettere A–F (es. 4B1A2C).'); return; }
   FLY.myid = h; selfIds.clear(); selfMine(); flySave(); FLY.ognReg = null; ognCheck(); });
-$('flyogn').addEventListener('change', () => { FLY.ogn = $('flyogn').checked; flySave(); ognCheck(); });
+$('flyogn').addEventListener('change', () => { FLY.ogn = $('flyogn').checked; liveSync(); ognCheck(); });
+$('flylive').addEventListener('click', ev => { ev.stopPropagation();
+  if (!FLY.ogn) {
+    if (!FLY.myid) { alert('Per il live scrivi prima il codice del tuo FLARM in ⚙ Impostazioni.'); return; }
+    if (FLY.ognReg === false) { alert('Il codice ' + FLY.myid + ' non è abilitato o registrato su OGN: il live non può partire.'); return; }
+    FLY.ogn = true; FLY.ognAt = 0; ognCheck();
+  } else FLY.ogn = false;
+  liveSync(); });
 $('flywm').addEventListener('change', () => { FLY.wm = $('flywm').value; FLY.terrKey = ''; FLY.terrAt = 0; flySave(); flySetShow(); flyDraw(); });
 $('flyauto').addEventListener('change', () => { FLY.auto = $('flyauto').checked; if (FLY.auto && FLY.last) FLY.dest = flyNearest(FLY.last.lat, FLY.last.lon); flySave(); flyList(); flyDraw(); });
 
