@@ -35,7 +35,18 @@
   table.dati.lk td { overflow: visible; text-overflow: clip; }
   #lakes, #sta { overflow: visible; }   /* nessuno scorrimento interno: non blocca lo scroll sul telefono */
   @media (max-width: 600px) {
-    body { padding: 4px; }
+    /* telefono: tutto più compatto, meno da scorrere */
+    body { padding: 2px; font-size: 11px; }
+    h1 { font-size: 17px; margin: 2px 0 6px; } h2 { font-size: 14px; margin: 12px 0 4px; }
+    .sect { margin-top: 10px; }
+    .box-tma { padding: 4px 5px; line-height: 1.35; }
+    .box-tma a { font-size: 12px; letter-spacing: 0; }
+    .box-tma a[href^="tel:"] { font-size: 11px; padding: 1px 0; }
+    .atis { column-gap: 4px; }
+    .small { font-size: 9.5px; }
+    img.pw { max-width: 100% !important; height: auto !important; }
+    table.dati.lk td, table.dati.lk th { font-size: 10px; padding: 1px 2px; }
+    table.lk { max-width: 100%; }
     table.dati { font-size: 12px; }
     table.dati.st td { font-size: 11px; padding: 2px 2px; height: 20px; }
     table.dati.st th { font-size: 10px; }
