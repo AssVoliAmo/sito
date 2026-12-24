@@ -313,7 +313,7 @@ function renderTable(rows) {
   if (!rows.length) return '';
 
   let h = '<table class="dati st"><colgroup><col class="c1" style="width:44%"><col class="c2" style="width:10%"><col class="c3" style="width:20%"><col class="c4" style="width:10%"><col class="c5" style="width:16%"></colgroup>'
-        + '<tr><th>Stazione</th><th>Direzione vento</th><th>Vento medio – raffica (km/h)</th><th>Temp.</th><th><span class="lf">Last update</span><span class="ls">Agg.</span></th></tr>';
+        + '<tr><th>Stazione</th><th><span class="lf">Direzione vento</span><span class="ls">Dir.</span></th><th><span class="lf">Vento medio – raffica (km/h)</span><span class="ls">Vento – raffica km/h</span></th><th>Temp.</th><th><span class="lf">Last update</span><span class="ls">Agg.</span></th></tr>';
   for (const s of rows) {
     const v = s.vel || 0, g = s.gust || 0, dir = s.dir;
     const d = (dir != null && s.reverse) ? (dir + 180) % 360 : dir;      // Gütsch: direzione girata di 180° per il calcolo dei colori
