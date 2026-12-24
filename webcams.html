@@ -33,6 +33,11 @@
   .cam .dir { color: var(--tenue); font-weight: 400; }
   .cam .agg { font-size: 13px; color: var(--tenue); white-space: nowrap; }
   .cam .agg.errore { color: #d0342c; }
+  @media (max-width: 700px) {   /* telefono: nome, direzione e ora su una riga sola */
+    .cam .capo { flex-wrap: nowrap; align-items: baseline; }
+    .cam h3 { font-size: 15.5px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cam .agg { font-size: 12.5px; flex: none; }
+  }
   .vista { position: relative; aspect-ratio: 16 / 9; background: #f2f0f4; cursor: zoom-in; border: 0; padding: 0; width: 100%; display: block; }
   .vista img, .vista video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
   .vista .msg[hidden] { display: none; }
@@ -98,8 +103,8 @@
       '<article class="cam" data-zona="' + esc(c.zona) + '">' +
         '<div class="capo"><h3>' + esc(c.nome) + (c.dir ? ' <span class="dir">· ' + esc(c.dir) + '</span>' : '') + '</h3>' +
         (c.tipo === 'panorama'
-          ? '<a class="agg apri" href="' + esc(c.src) + '" target="_blank" rel="noopener">Apri a schermo intero ↗</a></div>'
-          : '<span class="agg" id="agg' + i + '">' + (c.tipo === 'video' ? 'Video in diretta' : '') + '</span></div>') +
+          ? (TEL ? '</div>' : '<a class="agg apri" href="' + esc(c.src) + '" target="_blank" rel="noopener">Apri a schermo intero ↗</a></div>')
+          : '<span class="agg" id="agg' + i + '">' + (c.tipo === 'video' ? (TEL ? 'Diretta' : 'Video in diretta') : '') + '</span></div>') +
         (c.tipo === 'panorama'
           ? (TEL ? '<a class="vista pano carta" href="' + esc(c.src) + '"><span class="ico">🌄</span><b>Panorama 360°</b><span>tocca per aprire a schermo intero</span></a>'
              : '<div class="vista pano"><iframe src="' + esc(c.src) + '" title="Panorama 360° ' + esc(c.nome) + '" loading="lazy" allow="fullscreen" allowfullscreen></iframe></div>')
@@ -120,7 +125,7 @@
       img.src = nuova.src; st.ok = true; st.url = nuova.src;
       $('msg' + i).hidden = true;
       $('agg' + i).classList.remove('errore');
-      $('agg' + i).textContent = 'Aggiornata alle ' + ora();
+      $('agg' + i).textContent = (TEL ? '' : 'Aggiornata alle ') + ora();
     };
     nuova.onerror = () => {
       if (st.k < lista.length - 1) { st.k++; return carica(i); }   // prova l'indirizzo di riserva
