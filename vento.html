@@ -41,7 +41,7 @@
 <section class="sezione" style="padding-top:16px">
   <div class="contenitore">
     <p class="apri"><a class="btn-carta" href="carta-vento.html">🗺 Carta del vento (Favonio) →</a></p>
-    <iframe class="pannello" src="meteo-vento.html" title="Meteo vento – Sud delle Alpi" style="height:4460px"></iframe>
+    <iframe class="pannello" src="meteo-vento.html" title="Meteo vento – Sud delle Alpi" style="height:2400px"></iframe>
 
   </div>
 </section>
@@ -55,7 +55,7 @@
     try {
       const d = f.contentDocument;
       if (!d || !d.body) return;
-      const h = Math.max(d.documentElement.scrollHeight, d.body.scrollHeight);
+      const h = Math.ceil(d.body.getBoundingClientRect().bottom + (d.defaultView ? d.defaultView.scrollY : 0) + 12);   // altezza del contenuto vero: niente bianco sotto
       if (h > 200) f.style.height = h + 'px';
     } catch (e) { /* se non si può leggere, resta l'altezza fissa */ }
   };
