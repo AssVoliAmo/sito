@@ -409,7 +409,7 @@
         var r=dd*Math.PI/180; su+=-sp*Math.sin(r); sv+=-sp*Math.cos(r); c7++;});
       if(c7){su/=c7; sv/=c7; w7={s:Math.sqrt(su*su+sv*sv), d:(Math.atan2(-su,-sv)*180/Math.PI+360)%360, comp:su*cn.nx+sv*cn.ny};}   // comp > 0: soffia verso il lato "nord"
 
-      pairState[k]={dm:dm, meas:meas, d8:d8, d7:d7, adv:adv,
+      pairState[k]={dm:dm, meas:meas, d8:d8, d7:d7, adv:adv, dT:(tS!=null&&tN!=null)?tS-tN:null,   // dT > 0: a nord l'aria a 850 hPa è più fredda
         de:d8==null?dm:0.6*dm+0.4*d8,                          // spinta per suolo … 850 hPa
         deUp:d8==null?dm:(d7==null?d8:0.5*d8+0.5*d7),          // spinta per ~2000 m
         stS:stab(hs,tIdx), stN:stab(hn,tIdx), w7:w7};
@@ -648,10 +648,10 @@
       // REGIME DA NORD / DA SUD: con più pressione a nord (Zurigo > Lugano) l'aria passa la cresta e sul versante sud
       // SCENDE lungo le valli (Leventina, Riviera, Blenio, Mesolcina…); col regime da sud succede lo stesso sul versante nord.
       // Sottovento il vento al suolo non può risalire la valle verso il valico: se il modello lo fa risalire, lo si gira verso lo sbocco.
-      if(ground&&ok&&hasAx&&FD&&GCs[i]>0.05){
-        var dd=FD[i], leeR=(dd<0&&GSd[i]===0)||(dd>0&&GSd[i]===1), kr=leeR?Math.min(1,Math.max(0,(Math.abs(dd)-1)/3))*Math.min(1,GCs[i]*1.4):0;
+      if(ground&&ok&&hasAx&&FD&&FE&&GCs[i]>0.05){
+        var dd=FD[i], leeR=(dd<0&&GSd[i]===0)||(dd>0&&GSd[i]===1), kr=leeR?Math.min(1,Math.max(0,(FE[i]-1)/3))*Math.min(1,0.35+FQ[i])*Math.min(1,GCs[i]*1.4):0;
         if(kr>0.02){var mU=Math.sqrt(GUx[i]*GUx[i]+GUy[i]*GUy[i])||1, ux=GUx[i]/mU, uy=GUy[i]/mU, a3=u*ux+v*uy;
-          if(a3>0){var na=a3*(1-kr)-Math.max(a3*0.6,4)*kr; u+=(na-a3)*ux; v+=(na-a3)*uy;}}
+          if(a3>0){var na=a3*(1-kr)-Math.max(a3*0.6,3+1.5*FE[i])*kr; u+=(na-a3)*ux; v+=(na-a3)*uy;}}
       }
       // BREZZE DI VALLE (termiche): di giorno col sole la valle si scalda più della pianura → l'aria RISALE la valle verso i valichi
       // (massimo nel primo pomeriggio); di notte l'aria fredda SCENDE verso lo sbocco. Più deboli con cielo coperto, in inverno,
@@ -662,7 +662,7 @@
         var sup=Math.max(0,1-(FP?FP[i]:0)*1.6)*Math.max(0,1-syn/45);
         // vento da nord sopra le Alpi (850 hPa): sul versante sud scende lungo le valli e spegne la brezza che risale
         var nord=w8L?Math.max(0,-w8L.v):0; sup*=Math.max(0,1-nord/15);
-        if(FD){var dd2=FD[i]; if((dd2<0&&GSd[i]===0)||(dd2>0&&GSd[i]===1))sup*=Math.max(0,1-Math.abs(dd2)/3);}   // sottovento: niente brezza che risale
+        if(FD){var dd2=FD[i]; if((dd2<0&&GSd[i]===0)||(dd2>0&&GSd[i]===1))sup*=Math.max(0,1-FE[i]/3);}   // sottovento: niente brezza che risale
         // in inverno il sole basso scalda poco: brezze di risalita deboli
         var mo=new Date((tsN||Date.now()/1000)*1000).getUTCMonth(), sea=(mo>=10||mo<=1)?0.35:(mo===2||mo===9)?0.65:1;
         var vt=(22*Math.pow(thDay,0.8)*(1-0.75*cl)*sea-8*thNight*(1-0.6*cl))*sup*GCs[i];
@@ -711,7 +711,7 @@
      · probabilità che ci sia favonio = quanto è forte la differenza di pressione prevista (da ~2 hPa debole, oltre 8 hPa forte)
      · solo sul lato sottovento (a nord delle Alpi col favonio da sud, a sud col favonio da nord), vicino alla coppia e nelle sue valli
      · al suolo moltiplicata per la probabilità che scenda fino al fondovalle (stabilità + avvezione) */
-  var FP=null, FW=null, FD=null, SN=[0,1,2,3,4,5,9,10];   // FD: differenza di pressione sud–nord nel punto (hPa, + spinge verso nord)   // FW: velocità stimata del favonio in ogni punto (km/h)
+  var FP=null, FW=null, FD=null, FE=null, FQ=null, SN=[0,1,2,3,4,5,9,10];   // FD: differenza di pressione sud–nord nel punto (hPa, + spinge verso nord)   // FW: velocità stimata del favonio in ogni punto (km/h)
   function fprob(x){var t=Math.max(0,Math.min(1,(x-1.5)/6.5));return t*t*(3-2*t);}
   function levF(P){return level==='10m'?P:level==='925hPa'?0.35+0.65*P:(level==='850hPa'||level==='800hPa')?1:0.25;}
   // il vento in cresta deve attraversare la catena nello stesso verso della spinta di pressione:
@@ -727,20 +727,33 @@
      3. AL SUOLO segue le valli che scendono di traverso alla catena (Reuss, Linth, Reno, Haslital, Wipptal, Leventina col favonio da nord…);
         nelle pianure e sui laghi lontani dai monti (Altopiano, pianura padana) arriva solo col favonio forte.
      4. Le valli modellate a mano restano: lì il favonio percorre tutta la valle fino allo sbocco. */
+  /* Spinta efficace verso il fondovalle sottovento, in "hPa equivalenti":
+     · differenza di pressione nord–sud
+     · massa d'aria: se a 850 hPa il lato sopravento è più freddo, l'aria è più pesante e cade nelle valli
+       anche con pochi hPa (favonio da nord con aria polare); se è più caldo resta in quota
+     · avvezione fredda in arrivo: rinforza la discesa; avvezione calda: la frena
+     · vento in cresta (700 hPa) che soffia di traverso verso il lato sottovento */
+  function drive(D,ps){
+    var sg=D<0?-1:1, e=Math.abs(D);                    // sg −1 = regime da nord
+    if(ps.dT!=null){var c=-sg*ps.dT; e+=c>0?0.35*Math.min(c,8):0.25*Math.max(c,-6);}
+    if(ps.adv!=null)e+=Math.max(-1.5,Math.min(2,-ps.adv*0.8));
+    if(ps.w7&&ps.w7.comp!=null){var cc=sg*ps.w7.comp; if(cc>0)e+=Math.min(2,cc/25);}
+    return Math.max(0,e);
+  }
   function buildFohn(){
     if(!GC)return; var n=GC*GR, F=SN.map(fohnAt), i, A=[], cache={};
-    FP=new Float32Array(n); FW=new Float32Array(n); FD=new Float32Array(n);
+    FP=new Float32Array(n); FW=new Float32Array(n); FD=new Float32Array(n); FE=new Float32Array(n); FQ=new Float32Array(n);
     SN.forEach(function(k,q){var f=F[q]; if(!f)return; var ps=f.ps;
-      A.push({a:parc(k),D:f.D,cn:crossF(ps,true),cs:crossF(ps,false),pn:penetration(ps,1),ps:penetration(ps,-1)});});
+      A.push({a:parc(k),D:f.D,cn:crossF(ps,true),cs:crossF(ps,false),pn:penetration(ps,1),ps:penetration(ps,-1),ef:drive(f.D,ps)});});
     if(!A.length)return;
     function at(arc){var key=Math.round(arc/5); if(cache[key])return cache[key];
-      var sw=0,D=0,cn=0,cs=0,pn=0,pz=0,nb=null,bd=1e9;
-      A.forEach(function(p){var da=Math.abs(arc-p.a); if(da<bd){bd=da;nb=p;} var w=Math.exp(-da*da/(80*80)); sw+=w; D+=w*p.D; cn+=w*p.cn; cs+=w*p.cs; pn+=w*p.pn; pz+=w*p.ps;});
-      return cache[key]=sw>1e-3?{D:D/sw,cn:cn/sw,cs:cs/sw,pn:pn/sw,ps:pz/sw}:{D:nb.D,cn:nb.cn,cs:nb.cs,pn:nb.pn,ps:nb.ps};}
+      var sw=0,D=0,cn=0,cs=0,pn=0,pz=0,ef=0,nb=null,bd=1e9;
+      A.forEach(function(p){var da=Math.abs(arc-p.a); if(da<bd){bd=da;nb=p;} var w=Math.exp(-da*da/(80*80)); sw+=w; D+=w*p.D; cn+=w*p.cn; cs+=w*p.cs; pn+=w*p.pn; pz+=w*p.ps; ef+=w*p.ef;});
+      return cache[key]=sw>1e-3?{D:D/sw,cn:cn/sw,cs:cs/sw,pn:pn/sw,ps:pz/sw,ef:ef/sw}:{D:nb.D,cn:nb.cn,cs:nb.cs,pn:nb.pn,ps:nb.ps,ef:nb.ef};}
     for(i=0;i<n;i++){
       var vb=0;
       if(GVv[i]>=0){var Vl=VALLEYS[GVv[i]], qv=SN.indexOf(Vl.p); if(qv>=0&&F[qv]&&F[qv].D*Vl.dir>0)vb=F[qv].pf*levF(F[qv].P)*GVw[i]/0.85;}   // valle modellata sottovento
-      var I=at(GAr[i]), south=I.D>0, aD=Math.abs(I.D); FD[i]=I.D;
+      var I=at(GAr[i]), south=I.D>0, aD=Math.abs(I.D); FD[i]=I.D; FE[i]=I.ef; FQ[i]=south?I.pn:I.ps;
       if(GSd[i]!==(south?1:0)){FP[i]=vb; FW[i]=vb?gapWind(aD):0; continue;}   // lato sopravento: niente favonio
       var pf=fprob(aD)*(south?I.cn:I.cs), P=south?I.pn:I.ps, R=25+7*aD, dc=GDc[i]/R, wd=Math.exp(-dc*dc), terr=1;
       if(level==='10m'&&GOk[i]){
