@@ -191,7 +191,8 @@
   var ALPS=[[43.7,4.6],[48.9,16.2]];   // Alpi intere + Francia sud-orientale + Germania del sud
   var map = L.map('map', {minZoom:6, maxZoom:12, zoomSnap:0.25, zoomDelta:0.5, scrollWheelZoom:false,
     maxBounds:[[42.8,2.8],[49.9,17.8]], maxBoundsViscosity:1});
-  map.fitBounds(ALPS,{paddingTopLeft:[20,20],paddingBottomRight:[20,110]});
+  var TICINO=[[45.81,8.38],[46.64,9.17]];   // all'apertura: il Canton Ticino (poi si allarga a tutte le Alpi)
+  map.fitBounds(TICINO,{paddingTopLeft:[10,10],paddingBottomRight:[10,150]});
   map.zoomControl.setPosition('topright');
   (function(){var last=0,acc=0,ht=null,zh=document.getElementById('zhint'),el=map.getContainer();
     el.addEventListener('wheel',function(e){
@@ -651,7 +652,13 @@
         var ccI=CCg?interpF(CCg,CCg,GLat[i],GLon[i]):null, cl=ccI?Math.max(0,Math.min(1,ccI.u/100)):0.5;
         var syn=w8L?Math.sqrt(w8L.u*w8L.u+w8L.v*w8L.v):Math.sqrt(w.u*w.u+w.v*w.v)*1.5;
         var sup=Math.max(0,1-(FP?FP[i]:0)*1.6)*Math.max(0,1-syn/45);
-        var vt=(22*Math.pow(thDay,0.8)*(1-0.75*cl)-8*thNight*(1-0.6*cl))*sup*GCs[i];
+        // vento da nord sopra le Alpi (850 hPa): sul versante sud scende lungo le valli e spegne la brezza che risale
+        var nord=w8L?Math.max(0,-w8L.v):0; sup*=Math.max(0,1-nord/15);
+        // in inverno il sole basso scalda poco: brezze di risalita deboli
+        var mo=new Date((tsN||Date.now()/1000)*1000).getUTCMonth(), sea=(mo>=10||mo<=1)?0.35:(mo===2||mo===9)?0.65:1;
+        var vt=(22*Math.pow(thDay,0.8)*(1-0.75*cl)*sea-8*thNight*(1-0.6*cl))*sup*GCs[i];
+        // una brezza che risale non ribalta un vento che già scende lungo la valle: al massimo lo indebolisce
+        var alng=u*GUx[i]+v*GUy[i]; if(vt>0&&alng<0)vt=Math.min(vt,-alng*0.6);
         u+=GUx[i]*vt; v+=GUy[i]*vt; FT[i]=vt;}
       FU[i]=u; FV[i]=v;
     }
