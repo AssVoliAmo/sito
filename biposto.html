@@ -39,7 +39,7 @@
   .chi .logo-mg img { width: min(100%, 300px); height: auto; display: block; }
   @media (max-width: 700px) {
     .blocco, .chi { grid-template-columns: minmax(0, 1fr); }
-    .blocco > img { max-width: 320px; aspect-ratio: 4 / 3; }
+    .blocco > img, .chi > img { max-width: 100%; aspect-ratio: auto; height: auto; object-fit: contain; }   /* sul telefono la foto intera, senza tagli */
   }
 </style>
 </head>

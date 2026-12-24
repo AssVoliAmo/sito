@@ -70,4 +70,10 @@ p { max-width: 70ch; }
 .griglia { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 20px; }
 .scheda { background: #fff; border: 1px solid var(--bordo); border-radius: var(--raggio); padding: 22px; }
 
+@media (max-width: 600px) {
+  .testata-sito .contenitore { min-height: 64px; }
+  .logo { font-size: 26px; gap: 8px; }
+  .logo img { height: 40px; }
+  .menu { top: 64px; }
+}
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
