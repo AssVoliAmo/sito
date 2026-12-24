@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   html,body{margin:0;height:100%;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:#f8fafc;-webkit-font-smoothing:antialiased}
-  #stage{position:absolute;left:0;right:0;top:0;bottom:118px;overflow:hidden}
+  #stage{position:absolute;left:0;right:0;top:0;bottom:0;overflow:hidden}
   #map{position:absolute;inset:0;background:#fff}
   .note{position:absolute;left:0;right:0;bottom:0;height:118px;box-sizing:border-box;padding:48px 18px 12px;background:#f8fafc;
     font-size:12px;line-height:1.5;color:#475569;text-align:center}
@@ -63,7 +63,14 @@
   .leaflet-popup-content-wrapper{border-radius:12px}
   .pin{width:14px;height:14px;border-radius:50%;background:#1f2933;border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.35);transform:translate(-50%,-50%)}
   /* Barra temporale */
-  .bar{left:50%;bottom:30px;transform:translateX(-50%);width:min(940px,calc(100% - 28px));padding:10px 16px 6px;box-sizing:border-box;border-radius:20px}
+  .bar{left:50%;bottom:0;transform:translateX(-50%);width:min(940px,100%);padding:8px 12px calc(4px + env(safe-area-inset-bottom));box-sizing:border-box;border-radius:16px 16px 0 0}
+  .qsel{border:0;border-radius:999px;padding:7px 10px;font:600 13px Inter,sans-serif;background:#ffedd5;color:#c2410c;cursor:pointer}
+  #gbias{display:none}
+  .leaflet-control-attribution{display:none}
+  .leaflet-control-attribution.aperta{display:block;max-width:80vw;font-size:10px}
+  .infob{position:absolute;z-index:1001;left:8px;top:8px;width:30px;height:30px;border:0;border-radius:50%;background:rgba(255,255,255,.85);font:700 15px Inter,sans-serif;color:#334155;box-shadow:0 2px 8px rgba(15,23,42,.15);cursor:pointer}
+  .infot{display:none;position:absolute;z-index:1001;left:8px;top:44px;max-width:min(320px,80vw);background:#fff;border-radius:12px;padding:10px 12px;font-size:11.5px;line-height:1.45;color:#475569;box-shadow:0 8px 24px rgba(15,23,42,.18)}
+  .infot.aperta{display:block}
   .chips{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap}
   .chip{border:0;border-radius:999px;padding:7px 12px;font:600 13px Inter,sans-serif;background:#f1f5f9;color:#475569;cursor:pointer;transition:background .15s,color .15s,transform .1s}
   .chip:hover{background:#e2e8f0}.chip:active{transform:scale(.96)}
@@ -89,6 +96,8 @@
     .panel h1{font-size:13px;white-space:normal}
     .prof{top:8px;left:8px;max-width:calc(100% - 16px)} #pcan{height:200px}
     .tlab:not(.d){display:none}
+    .chip{padding:5px 9px;font-size:12px} .qsel{padding:5px 8px;font-size:12px} .chip.icon{width:28px}
+    .tlabel{font-size:11px} .gleg{font-size:10px;margin-top:2px} .ruler{height:34px;margin-top:3px}
   }
 </style>
 </head>
@@ -118,8 +127,7 @@
     <button class="chip on" id="vchip" title="Zone tratteggiate: dove è probabile il favonio (clic sulla carta per la spiegazione)">Favonio</button>
     <button class="chip" id="bchip" title="Cambia la carta di base">Carta</button>
     <button class="chip on" id="ochip" title="Misure delle stazioni su tutte le Alpi (solo ora Live)">Misure</button>
-    <span class="qlab">Quota</span>
-    <span id="lvls" style="display:contents"></span>
+    <select class="qsel" id="lvls" aria-label="Quota del vento"></select>
     <span class="tlabel" id="tlabel">–</span>
   </div>
   <div class="ruler" id="ruler">
@@ -131,13 +139,13 @@
   <div class="gleg" id="gleg"></div>
 </div>
 
+<button class="infob" id="infob" aria-label="Informazioni e fonti">i</button>
+<div class="infot" id="infot"><b>Attenzione:</b> è un aiuto, non sostituisce le previsioni ufficiali: le probabilità di favonio sono stime. Prima del volo consulta MeteoSvizzera e le stazioni, e valuta sul posto. La decisione di volare resta del pilota.<div id="infofonti" style="margin-top:6px;font-size:10.5px"></div></div>
 <div class="hover" id="hover"></div>
 <div class="zhint" id="zhint">Tieni premuto Alt e usa la rotellina per zoomare</div>
 <div class="msg" id="msg">Caricamento dati meteo…</div>
 </div>
 
-<div class="note"><b>Attenzione:</b> questo strumento è un aiuto e non sostituisce le previsioni ufficiali. Le probabilità di favonio sono stime.
-Prima di ogni volo consulta il bollettino di MeteoSvizzera e le stazioni in tempo reale, e valuta la situazione sul posto. La decisione di volare resta sempre del pilota.</div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
@@ -1431,10 +1439,10 @@ Prima di ogni volo consulta il bollettino di MeteoSvizzera e le stazioni in temp
     if(e.key==='ArrowRight'){stop();setTime(tIdx+1);}else if(e.key==='ArrowLeft'){stop();setTime(tIdx-1);}});
   document.getElementById('live').onclick=function(){stop();setTime(liveIdx);};
   (function(){var box=document.getElementById('lvls');
-    LEVELS.forEach(function(l){var b=document.createElement('button');b.className='chip q'+(l[0]===level?' on':'');b.textContent=l[1];b.title=l[0]==='10m'?'Vento al suolo che segue valli e creste':l[0].replace('hPa',' hPa');
-      b.onclick=function(){level=l[0];Array.prototype.forEach.call(box.children,function(c){c.classList.remove('on');});b.classList.add('on');if(times.length){buildField();updateArrows();updateValleys();updateObs();}loadLevel(level,function(){if(times.length)setTime(tIdx);});};
-      box.appendChild(b);});
+    LEVELS.forEach(function(l){var o=document.createElement('option');o.value=l[0];o.textContent='Quota: '+l[1];if(l[0]===level)o.selected=true;box.appendChild(o);});
+    box.onchange=function(){level=box.value;if(times.length){buildField();updateArrows();updateValleys();updateObs();}loadLevel(level,function(){if(times.length)setTime(tIdx);});};
   })();
+  (function(){var b=document.getElementById('infob'),t=document.getElementById('infot');b.onclick=function(){var a=t.classList.toggle('aperta');if(a){var at=document.querySelector('.leaflet-control-attribution');document.getElementById('infofonti').innerHTML=at?at.innerHTML:'';}};})();
   function stop(){if(playing){clearInterval(playing);playing=null;document.getElementById('play').textContent='▶';}}
   document.getElementById('play').onclick=function(){
     if(playing){stop();return;}
