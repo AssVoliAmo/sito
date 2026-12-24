@@ -22,24 +22,28 @@
 <meta property="og:locale" content="it_CH">
 <meta name="twitter:card" content="summary_large_image">
 <style>
-  .blocco { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 20px 56px; align-items: start; margin-bottom: 64px; }
-  .blocco > img { width: 100%; aspect-ratio: 229 / 307; object-fit: cover; display: block; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
-  /* spaziature come sul vecchio sito: interlinea stretta, una riga vuota dopo i titoli, due tra le sezioni */
-  .testo { font-size: 15px; line-height: 1.2; max-width: 780px; }
-  .testo p { margin: 0 0 1.2em; max-width: none; }
-  .testo h2 { font-size: 20px; font-weight: 700; line-height: 1.2; text-decoration: underline; text-underline-offset: 3px; margin: 0 0 0.9em; }
-  .testo section + section { margin-top: 2.4em; }
-  .testo ul { list-style: none; padding: 0; margin: 0 0 1.2em; }
-  .testo li { margin: 0; }
-  .testo ul li::before { content: "- "; }
+  /* ritmo regolare: stesse distanze tra foto, titoli e paragrafi in tutta la pagina */
+  .blocco { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 18px 48px; align-items: start; padding: 0 0 44px; margin: 0 0 44px; border-bottom: 1px solid #e6e1ea; }
+  .blocco > img { width: 100%; aspect-ratio: 229 / 307; object-fit: cover; display: block; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,.18); }
+  .testo { font-size: 15.5px; line-height: 1.5; max-width: 760px; }
+  .testo p { margin: 0 0 .8em; max-width: none; }
+  .testo h2 { font-size: 20px; font-weight: 700; line-height: 1.25; text-decoration: underline; text-underline-offset: 4px; margin: 0 0 .55em; }
+  .testo section + section { margin-top: 1.9em; }
+  .testo ul { list-style: none; padding: 0; margin: 0 0 .8em; }
+  .testo li { margin: 0 0 .15em; }
+  .testo ul li::before { content: "– "; color: var(--malva-chiaro); }
   .testo section > :last-child { margin-bottom: 0; }
   .testo u { text-underline-offset: 3px; }
-  .chi { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 20px 56px; align-items: start; }
-  .chi > img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
+  .chi { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 18px 48px; align-items: start; }
+  .chi > img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; border-radius: 8px; }
   .chi .logo-mg img { width: min(100%, 300px); height: auto; display: block; }
   @media (max-width: 700px) {
-    .blocco, .chi { grid-template-columns: minmax(0, 1fr); }
+    .blocco, .chi { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .blocco { padding-bottom: 30px; margin-bottom: 30px; }
     .blocco > img, .chi > img { max-width: 100%; aspect-ratio: auto; height: auto; object-fit: contain; }   /* sul telefono la foto intera, senza tagli */
+    .testo { font-size: 15px; line-height: 1.45; }
+    .testo h2 { font-size: 19px; }
+    .testo section + section { margin-top: 1.5em; }
   }
 </style>
 </head>
