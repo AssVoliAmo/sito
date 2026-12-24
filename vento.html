@@ -25,6 +25,8 @@
   .pannello { display: block; width: 100%; border: 0; min-height: 600px; margin-bottom: 32px; }
   .apri { text-align: right; font-size: 14px; margin: 0 0 6px; }
   .apri a { color: var(--malva-chiaro); }
+  .apri { text-align: left; }
+  .btn-carta { display: inline-block; background: var(--lavanda); color: #000 !important; text-decoration: none; font-weight: 700; padding: 8px 14px; border-radius: 20px; }
 </style>
 </head>
 <body>
@@ -38,10 +40,9 @@
 
 <section class="sezione" style="padding-top:16px">
   <div class="contenitore">
-    <p class="apri"><a href="#favonio">↓ Vai alla carta del Favonio</a></p>
+    <p class="apri"><a class="btn-carta" href="carta-vento.html">🗺 Carta del vento (Favonio) →</a></p>
     <iframe class="pannello" src="meteo-vento.html" title="Meteo vento – Sud delle Alpi" style="height:4460px"></iframe>
 
-    <iframe id="favonio" class="pannello" src="favonio.html" title="Favonio – venti di valle" style="height:1270px" allow="fullscreen; geolocation" allowfullscreen></iframe>
   </div>
 </section>
 

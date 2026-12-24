@@ -11,14 +11,13 @@
   h1 { font-size: 24px; margin: 4px 0 12px; }
   h2 { font-size: 20px; margin: 22px 0 6px; }
   a { color: #00e; }
-  .box-tma { border: 1px solid #FF9326; background: #FFDC73; padding: 6px 8px; line-height: 1.6; }
-  .box-tma a { color: #007a00; font-weight: bold; font-size: 16px; letter-spacing: 0.6px; }   /* link DABS, NOTAM, Restricted in verde, più grandi */
-  .box-tma a[href^="tel:"] { color: #00e; font-weight: normal; font-size: 14px; letter-spacing: normal; white-space: nowrap; padding: 4px 0; }   /* numeri ATIS in blu */
-  .atis { display: grid; grid-template-columns: auto auto auto auto; justify-content: center; align-items: baseline; column-gap: 8px; }   /* due ATIS per riga, nomi e numeri allineati */
-  .atis .an { text-align: right; }
-  .atis a:nth-of-type(odd) { margin-right: 22px; }
-  @media (max-width: 600px) { .atis { grid-template-columns: auto auto; } .atis a:nth-of-type(odd) { margin-right: 0; } }
-  .box-tma hr { border: 0; border-top: 1px solid #c98a2a; margin: 5px 0; }
+  .box-tma { border: 1px solid #f0a040; background: #ffe7a3; border-radius: 10px; padding: 8px 10px; text-align: left; max-width: 760px; margin: 0 auto; }
+  .box-tma .links { display: flex; flex-wrap: wrap; gap: 6px; }
+  .box-tma .links a { background: #fff6d6; border: 1px solid #e0a030; border-radius: 14px; padding: 3px 11px; font-size: 13px; font-weight: bold; color: #006400; text-decoration: none; }
+  .atis-t { font-size: 11px; color: #7a5a10; margin: 8px 0 3px; }
+  .atis { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); column-gap: 18px; }
+  .atis .ai { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; border-bottom: 1px dotted #e3b55a; font-size: 13px; }
+  .atis .ai a { color: #00e; white-space: nowrap; text-decoration: none; font-variant-numeric: tabular-nums; }
   .small { font-size: 11px; margin-bottom: 2px; }
   .sect { margin-top: 18px; }
 
@@ -39,17 +38,18 @@
     body { padding: 2px; font-size: 11px; }
     h1 { font-size: 17px; margin: 2px 0 6px; } h2 { font-size: 14px; margin: 12px 0 4px; }
     .sect { margin-top: 10px; }
-    .box-tma { padding: 4px 5px; line-height: 1.35; }
-    .box-tma a { font-size: 12px; letter-spacing: 0; }
-    .box-tma a[href^="tel:"] { font-size: 11px; padding: 1px 0; }
-    .atis { column-gap: 4px; }
+    .box-tma { padding: 6px 7px; }
+    .box-tma .links a { font-size: 11.5px; padding: 2px 8px; }
+    .atis { grid-template-columns: 1fr; }
+    .atis .ai { font-size: 11.5px; padding: 1px 0; }
     .small { font-size: 9.5px; }
     img.pw { max-width: 100% !important; height: auto !important; }
     table.dati.lk td, table.dati.lk th { font-size: 10px; padding: 1px 2px; }
     table.lk { max-width: 100%; }
     table.dati { font-size: 12px; }
-    table.dati.st td { font-size: 11px; padding: 2px 2px; height: 20px; }
-    table.dati.st th { font-size: 10px; }
+    table.dati.st td { font-size: 10.5px; padding: 1px 2px; height: 17px; line-height: 1.1; }
+    .arrow { width: 14px; height: 14px; }
+    table.dati.st th { font-size: 9.5px; padding: 1px 2px; }
     .alt { width: 3.6em; font-size: 10px; }
     table.lk td:first-child { white-space: normal; }   /* telefono: il nome del lago può andare a capo */
     table.dati.lk td { padding: 2px 1px; }             /* telefono: un filo meno spazio ai lati, la data ci sta tutta */
@@ -85,21 +85,23 @@
 <body>
 
 <div class="box-tma">
-  <a href="https://www.skybriefing.com/portal/delegate/dabs?today" target="_blank">DABS Today</a>
-  &nbsp;·&nbsp; <a href="https://notaminfo.com/switzerlandmap" target="_blank">NOTAM</a>
-  &nbsp;·&nbsp; <a href="https://www.skybriefing.com/restricted-area-chart-ch" target="_blank">Restricted area chart</a>
-  <hr>
+  <div class="links">
+    <a href="https://www.skybriefing.com/portal/delegate/dabs?today" target="_blank">DABS Today</a>
+    <a href="https://notaminfo.com/switzerlandmap" target="_blank">NOTAM</a>
+    <a href="https://www.skybriefing.com/restricted-area-chart-ch" target="_blank">Restricted area chart</a>
+  </div>
+  <div class="atis-t">ATIS · tocca il numero per chiamare</div>
   <div class="atis">   <!-- in ordine di distanza da Locarno; Genève e St. Gallen penultimi, Zürich per ultimo -->
-    <span class="an">ATIS Locarno:</span><a href="tel:+41918161744" target="_blank">+41 91 816 17 44</a>
-    <span class="an">ATIS Lugano:</span><a href="tel:+41224174088" target="_blank">+41 22 417 40 88</a>
-    <span class="an">ATIS Samedan:</span><a href="tel:+41818349324" target="_blank">+41 81 834 93 24</a>
-    <span class="an">ATIS Sion:</span><a href="tel:+41224174080" target="_blank">+41 22 417 40 80</a>
-    <span class="an">ATIS Bern:</span><a href="tel:+41224174076" target="_blank">+41 22 417 40 76</a>
-    <span class="an">ATIS Grenchen:</span><a href="tel:+41323969633" target="_blank">+41 32 396 96 33</a>
-    <span class="an">ATIS Genève:</span><a href="tel:+41227615610" target="_blank">+41 22 761 56 10</a>
-    <span class="an">ATIS St. Gallen-Altenrhein:</span><a href="tel:+41434881955" target="_blank">+41 43 488 19 55</a>
-    <span class="an">ATIS Zürich ARR:</span><a href="tel:+41434881950" target="_blank">+41 43 488 19 50</a>
-    <span class="an">ATIS Zürich DEP (VFR):</span><a href="tel:+41434881951" target="_blank">+41 43 488 19 51</a>
+    <div class="ai"><span>Locarno</span><a href="tel:+41918161744">+41 91 816 17 44</a></div>
+    <div class="ai"><span>Lugano</span><a href="tel:+41224174088">+41 22 417 40 88</a></div>
+    <div class="ai"><span>Samedan</span><a href="tel:+41818349324">+41 81 834 93 24</a></div>
+    <div class="ai"><span>Sion</span><a href="tel:+41224174080">+41 22 417 40 80</a></div>
+    <div class="ai"><span>Bern</span><a href="tel:+41224174076">+41 22 417 40 76</a></div>
+    <div class="ai"><span>Grenchen</span><a href="tel:+41323969633">+41 32 396 96 33</a></div>
+    <div class="ai"><span>Genève</span><a href="tel:+41227615610">+41 22 761 56 10</a></div>
+    <div class="ai"><span>St. Gallen-Altenrhein</span><a href="tel:+41434881955">+41 43 488 19 55</a></div>
+    <div class="ai"><span>Zürich ARR</span><a href="tel:+41434881950">+41 43 488 19 50</a></div>
+    <div class="ai"><span>Zürich DEP (VFR)</span><a href="tel:+41434881951">+41 43 488 19 51</a></div>
   </div>
 </div>
 
