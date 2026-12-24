@@ -289,6 +289,10 @@ body.flying #dock{display:none !important}
 body.flying #flybtns{display:block}
 body.flying #flygear,body.flying #flypg{position:fixed;z-index:1004;bottom:calc(10px + env(safe-area-inset-bottom));width:74px;height:58px;border:0;border-radius:14px;background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);box-shadow:0 1px 6px rgba(0,0,0,.18);color:#000;font:700 26px/1 sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;cursor:pointer}
 body.flying #flygear{left:10px} body.flying #flypg{display:none !important}
+#flyab{display:none}
+body.flying #flyab{display:flex;flex-direction:column;align-items:center;justify-content:center;position:fixed;z-index:1004;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));width:74px;height:58px;border:0;border-radius:14px;background:rgba(255,255,255,.85);box-shadow:0 2px 8px rgba(0,0,0,.25);font:700 22px/1 sans-serif;color:#222}
+body.flying #flyab small{font:600 11px/1 "Barlow Condensed",sans-serif;margin-top:3px}
+body.flying #flyab.on{background:#2f9e44;color:#fff}
 body.flying #flygear small,body.flying #flypg small{font:600 11px/1 "Barlow Condensed",sans-serif;margin-top:3px}
 body.flying .leaflet-bottom.leaflet-right{margin-bottom:calc(74px + env(safe-area-inset-bottom))}
 #timebar #flygear,#timebar #flypg{flex:none;height:40px;min-width:46px;padding:0 6px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:700 20px/1 sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center}
@@ -329,6 +333,8 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </style>
 </head>
 <body>
+<button id="flyab" type="button" aria-pressed="false" aria-label="Aeroporto automatico">🎯<small>Auto</small></button>
+
 <div id="map" role="application" aria-label="Mappa del traffico aereo"></div>
 
 <div class="top">
@@ -433,7 +439,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.4</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.5</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -449,7 +455,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '20.4';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '20.5';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -2842,11 +2848,11 @@ const FLY = {on:false, aps:null, dest:null, auto:false, line:null, mk:null, rmk:
   ac:'DG-300', mass:null, mc:1.5, bugs:0, mg:0, rg:150, wm:'auto', wd:0, ws:0, wind:null, wbuf:[], turn:0, pol:null, terr:null, terrAt:0, terrKey:'',
   t0:null, home:null, maxAlt:null, base:null, peak:null, agl:null, aglAt:0, last:null};
 try { const s = JSON.parse(localStorage.getItem('voliamo-volo') || '{}');
-  if (s.def === 3 || s.def === 4) { for (const k of ['ac','mass','mc','bugs','mg','rg','wm','wd','ws']) if (s[k] != null) FLY[k] = s[k]; }
+  if (s.def === 3 || s.def === 4 || s.def === 5) { for (const k of ['ac','mass','mc','bugs','mg','rg','wm','wd','ws']) if (s[k] != null) FLY[k] = s[k]; }
   if (s.def === 3 && s.rg === 200) FLY.rg = 150;   // nuovo predefinito: 150 m sopra le creste
-  FLY.auto = !!s.auto; FLY.destId = s.dest || null;
+  FLY.auto = s.def >= 5 ? !!s.auto : false; FLY.destId = s.dest || null;
   if (s.wind && Date.now() - s.wind.at < 3 * 3600e3) FLY.wind = s.wind; } catch (e) {}
-const flySave = () => { try { localStorage.setItem('voliamo-volo', JSON.stringify({def:4, ac:FLY.ac, mass:FLY.mass, mc:FLY.mc, bugs:FLY.bugs, mg:FLY.mg, rg:FLY.rg, wm:FLY.wm, wd:FLY.wd, ws:FLY.ws, wind:FLY.wind, auto:FLY.auto, dest:FLY.dest && FLY.dest.id})); } catch (e) {} };
+const flySave = () => { if (typeof flyAbSync === 'function') flyAbSync(); try { localStorage.setItem('voliamo-volo', JSON.stringify({def:5, ac:FLY.ac, mass:FLY.mass, mc:FLY.mc, bugs:FLY.bugs, mg:FLY.mg, rg:FLY.rg, wm:FLY.wm, wd:FLY.wd, ws:FLY.ws, wind:FLY.wind, auto:FLY.auto, dest:FLY.dest && FLY.dest.id})); } catch (e) {} };
 let POLARI = null;
 async function flyPolars(){ if (!POLARI) { try { POLARI = await (await fetch('polari.json')).json(); } catch (e) { POLARI = []; } } return POLARI; }
 const isPG = n => /^(Para|Delta|Swift)/.test(n);
@@ -3019,14 +3025,14 @@ function flyBest(lat, lon, alt){
     const g = glideTo(lat, lon, a.la, a.lo); if (!g) continue;
     let sc = alt - ((a.e || 0) + FLY.mg + dd * g.lpm);
     if (/Air Base|Militär|militare/i.test(a.n)) sc -= 400;    // militare: solo se proprio non c'è altro
-    if (isAvio(a)) sc -= 50;                                   // a parità, meglio un aeroporto
     if (FLY.dest && a.id === FLY.dest.id) sc += 60;            // non saltare avanti e indietro per pochi metri
     if (sc > bs) { bs = sc; best = a; }
   }
   return best || FLY.dest;
 }
+function flyAbSync(){ const b = $('flyab'); if (!b) return; b.classList.toggle('on', !!FLY.auto); b.setAttribute('aria-pressed', FLY.auto ? 'true' : 'false'); }
 function flyOn(){
-  FLY.on = true; FLY.auto = true; FLY.bestAt = 0; map.doubleClickZoom.disable();   // in volo parte sempre con il campo migliore automatico
+  FLY.on = true; FLY.bestAt = 0; flyAbSync(); map.doubleClickZoom.disable();
   $('flybtns').append($('flygear'), $('flypg'));
   if (mode !== 'live') goLive(); FLY.t0 = null; FLY.home = null; FLY.maxAlt = null; FLY.base = null; FLY.peak = null;
   document.body.classList.add('flying'); $('fly').hidden = false; $('flybar').hidden = false;
@@ -3279,6 +3285,9 @@ const flyNum = (id, k, lo, hi) => $(id).addEventListener('change', () => { const
 $('flyac').addEventListener('change', () => { FLY.ac = $('flyac').value; FLY.mass = null; FLY.terrKey = ''; FLY.terrAt = 0; flySave(); flySetShow(); flyDraw(); });
 flyNum('flymass', 'mass', 60, 950); flyNum('flymc', 'mc', 0, 5); flyNum('flybugs', 'bugs', 0, 30); flyNum('flymg', 'mg', 0, 1000); flyNum('flyrg', 'rg', 0, 600);
 flyNum('flywd', 'wd', 0, 359); flyNum('flyws', 'ws', 0, 150);
+$('flyab').addEventListener('click', ev => { ev.stopPropagation(); FLY.auto = !FLY.auto; FLY.bestAt = 0;
+  if (FLY.auto && FLY.last) { FLY.dest = flyBest(FLY.last.lat, FLY.last.lon, FLY.last.alt); flyApStyle(); }
+  flyAbSync(); flySave(); flyDraw(); });
 $('flybest').addEventListener('change', () => { FLY.auto = $('flybest').checked; FLY.bestAt = 0; if (FLY.auto && FLY.last) { FLY.dest = flyBest(FLY.last.lat, FLY.last.lon, FLY.last.alt); flyApStyle(); } flySave(); flyDraw(); });
 $('flywm').addEventListener('change', () => { FLY.wm = $('flywm').value; FLY.terrKey = ''; FLY.terrAt = 0; flySave(); flySetShow(); flyDraw(); });
 $('flyauto').addEventListener('change', () => { FLY.auto = $('flyauto').checked; if (FLY.auto && FLY.last) FLY.dest = flyNearest(FLY.last.lat, FLY.last.lon); flySave(); flyList(); flyDraw(); });
