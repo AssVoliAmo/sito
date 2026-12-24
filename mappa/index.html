@@ -433,6 +433,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
     <div class="riga"><input id="flybugs" type="number" min="0" max="30" step="1" inputmode="numeric" style="width:90px"> % di discesa in più</div>
     <label for="flybase">Carta</label>
     <div class="riga"><select id="flybase" style="font-size:16px;padding:6px"><option value="rel">Rilievo</option><option value="osm">OpenStreetMap</option></select></div>
+    <label style="display:flex;align-items:center;gap:8px;margin:4px 0 8px"><input id="flyasp" type="checkbox" style="width:22px;height:22px"> Spazi aerei (solo i contorni, dati openAIP)</label>
     <label for="flyid">Il mio FLARM / transponder (codice ICAO, 6 caratteri)</label>
     <div class="riga"><input id="flyid" type="text" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="es. 4B1A2C" style="width:110px;text-transform:uppercase"> così non ti vedi doppio né ti dai l'allarme da solo</div>
     <label style="display:flex;align-items:center;gap:8px;margin:4px 0 2px"><input id="flyogn" type="checkbox" style="width:22px;height:22px"> Live: invia la mia posizione a OGN (si spegne a ogni apertura)</label>
@@ -462,7 +463,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.28</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.29</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -478,7 +479,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '20.28';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '20.29';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -727,11 +728,59 @@ function waterDraw(){
   if (!map.hasLayer(waterLayer)) waterLayer.addTo(map);
 }
 map.on('zoomend', waterDraw);
+map.createPane('aspPane'); map.getPane('aspPane').style.zIndex = 370;
 map.createPane('peaks'); map.getPane('peaks').style.zIndex = 380; map.getPane('peaks').style.pointerEvents = 'none';
 const peakLayer = L.layerGroup().addTo(map);
 const baseToastEl = document.createElement('div'); baseToastEl.className = 'miltoast'; baseToastEl.hidden = true; document.body.appendChild(baseToastEl);
 let baseToastT = null;
 function baseToast(){ baseToastEl.textContent = 'Carta: ' + (BASES[S.map] || BASES.osm).n; baseToastEl.hidden = false; clearTimeout(baseToastT); baseToastT = setTimeout(() => { baseToastEl.hidden = true; }, 1800); }
+/* ===== SPAZI AEREI (openAIP, tramite il worker che tiene la chiave) =====
+   Solo i contorni: CTR/TMA/CTA e classi A–D in blu, zone R/P/D in rosso, il resto grigio.
+   Niente FIR, settori ACC/FIS né spazi sopra FL195. Tocca un contorno per nome e limiti. */
+let aspLayer = null, aspData = null, aspLoading = false;
+const ASP_SKIP = new Set([10, 11, 12, 15, 16, 27, 33, 35]);
+function aspLim(l){
+  if (!l || l.value == null) return '?';
+  if (l.unit === 6) return 'FL' + String(l.value).padStart(3, '0');
+  if (l.value === 0 && l.referenceDatum === 0) return 'GND';
+  const m = l.unit === 1 ? Math.round(l.value * 0.3048) : l.value;
+  return (l.unit === 1 ? l.value + ' ft' : m + ' m') + (l.referenceDatum === 0 ? ' AGL' : l.referenceDatum === 2 ? ' STD' : ' AMSL');
+}
+function aspFt(l){ if (!l || l.value == null) return 0; return l.unit === 6 ? l.value * 100 : l.unit === 1 ? l.value : l.value / 0.3048; }
+const ASP_TYPE = {1:'Zona R', 2:'Zona D', 3:'Zona P', 4:'CTR', 5:'TMZ', 6:'RMZ', 7:'TMA', 8:'TRA', 9:'TSA', 13:'ATZ', 21:'Settore volo a vela', 26:'CTA', 28:'Sport aerei', 31:'TFR', 36:'MCTR'};
+const ASP_CLS = ['A','B','C','D','E','F','G'];
+function aspStyle(a){
+  const t = a.type, c = a.icaoClass;
+  if (t === 1 || t === 2 || t === 3 || t === 31) return {color:'#dc2626', weight:1.4, dashArray:'5 4'};
+  if (t === 4 || t === 7 || t === 26 || t === 36 || (c != null && c <= 3)) return {color:'#1d4ed8', weight:1.4};
+  return {color:'#64748b', weight:1, dashArray:'2 4'};
+}
+async function aspLoad(){
+  if (aspData || aspLoading || !proxyBase()) return; aspLoading = true;
+  try {
+    const all = [];
+    for (let page = 1; page <= 6; page++) {
+      const r = await fetch(`${proxyBase()}/aip/spazi?bbox=5.3,45.2,11.2,48.3&limit=1000&page=${page}`);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json(), it = j.items || [];
+      all.push(...it);
+      if (!j.totalPages || page >= j.totalPages || !it.length) break;
+    }
+    aspData = all.filter(a => a.geometry && !ASP_SKIP.has(a.type) && aspFt(a.lowerLimit) < 19500);
+  } catch (e) { baseToastEl.textContent = 'Spazi aerei non disponibili (' + (e.message || e) + ')'; baseToastEl.hidden = false; clearTimeout(baseToastT); baseToastT = setTimeout(() => { baseToastEl.hidden = true; }, 3500); }
+  aspLoading = false;
+}
+async function aspSync(){
+  if (aspLayer) { map.removeLayer(aspLayer); aspLayer = null; }
+  if (!S.asp) return;
+  await aspLoad(); if (!aspData || !S.asp || aspLayer) return;
+  aspLayer = L.geoJSON({type:'FeatureCollection', features: aspData.map(a => ({type:'Feature', geometry:a.geometry, properties:a}))}, {
+    pane: 'aspPane', interactive: true,
+    style: f => Object.assign({fill:false, opacity:.9}, aspStyle(f.properties)),
+    onEachFeature: (f, l) => { const a = f.properties;
+      l.bindPopup(`<b>${esc(a.name || '')}</b><br>${ASP_TYPE[a.type] || 'Spazio aereo'}${a.icaoClass != null && a.icaoClass < 7 ? ' · classe ' + ASP_CLS[a.icaoClass] : ''}<br>${aspLim(a.lowerLimit)} – ${aspLim(a.upperLimit)}`); }
+  }).addTo(map);
+}
 function setBase(k){
   const b = BASES[k] || BASES.osm; S.map = BASES[k] ? k : 'osm';
   [baseLayer, overLayer, shadeLayer].forEach(l => { if (l) map.removeLayer(l); }); overLayer = shadeLayer = null;
@@ -848,7 +897,7 @@ async function peaksDraw(){
   }
 }
 map.on('moveend', () => peaksDraw());
-setBase(S.map);
+setBase(S.map); setTimeout(aspSync, 1500);
 // toccando la scritta VoliAmo si passa da OpenStreetMap a satellite e viceversa
 $('brand').addEventListener('click', () => { setBase(S.map === 'rel' ? 'osm' : 'rel');   // OpenStreetMap ↔ rilievo
   baseToast(); save(); render(); if (sel) drawSel(); });   // VoliAmo: cambia carta
@@ -3391,7 +3440,7 @@ function flySetShow(){
     + `con MC ${FLY.mc}: <b>1:${(mcs.V / mcs.sk).toFixed(0)}</b> a ${Math.round(mcs.V * 3.6)} km/h → da 1000 m circa <b>${(mcs.V / mcs.sk).toFixed(0)} km</b><br>`
     + `vento: <b>${w.src === 'non ancora stimato' ? 'non ancora stimato (fai un giro completo in termica)' : windTxt(w) + ' km/h'}</b>${w.src === 'stimato' && FLY.wind ? ` · ${Math.round((Date.now() - FLY.wind.at) / 60000)} min fa` : ''}`;
 }
-$('flygear').addEventListener('click', async () => { await flyFillAc(); $('flybase').value = S.map; $('flyid').value = FLY.myid || ''; $('flyogn').checked = !!FLY.ogn; ognCheck(); $('flybest').checked = FLY.auto; $('flyac').value = FLY.ac; $('flymc').value = FLY.mc; $('flybugs').value = FLY.bugs; $('flymg').value = FLY.mg; $('flyrg').value = FLY.rg; $('flywm').value = FLY.wm; flySetShow(); $('flyset').hidden = false; });
+$('flygear').addEventListener('click', async () => { await flyFillAc(); $('flybase').value = S.map; $('flyasp').checked = !!S.asp; $('flyid').value = FLY.myid || ''; $('flyogn').checked = !!FLY.ogn; ognCheck(); $('flybest').checked = FLY.auto; $('flyac').value = FLY.ac; $('flymc').value = FLY.mc; $('flybugs').value = FLY.bugs; $('flymg').value = FLY.mg; $('flyrg').value = FLY.rg; $('flywm').value = FLY.wm; flySetShow(); $('flyset').hidden = false; });
 $('flysetx').addEventListener('click', () => { $('flyset').hidden = true; });
 $('flyexit').addEventListener('click', () => { $('flyset').hidden = true; flyOff(); });
 $('flyset').addEventListener('click', e => { if (e.target.id === 'flyset') $('flyset').hidden = true; });
@@ -3404,6 +3453,7 @@ $('flyab').addEventListener('click', ev => { ev.stopPropagation(); FLY.auto = !F
   if (FLY.auto && FLY.last) { FLY.dest = flyBest(FLY.last.lat, FLY.last.lon, FLY.last.alt); flyApStyle(); }
   flyAbSync(); flySave(); flyDraw(); });
 $('flybest').addEventListener('change', () => { FLY.auto = $('flybest').checked; FLY.bestAt = 0; if (FLY.auto && FLY.last) { FLY.dest = flyBest(FLY.last.lat, FLY.last.lon, FLY.last.alt); flyApStyle(); } flySave(); flyDraw(); });
+$('flyasp').addEventListener('change', () => { S.asp = $('flyasp').checked; save(); aspSync(); });
 $('flybase').addEventListener('change', () => { setBase($('flybase').value); save(); render(); if (sel) drawSel(); });
 $('flyid').addEventListener('change', () => { const h = $('flyid').value.trim().toUpperCase().replace(/^(FLR|ICA|OGN)/, ''); $('flyid').value = h;
   if (h && !/^[0-9A-F]{6}$/.test(h)) { alert('Il codice ICAO/FLARM ha 6 caratteri: cifre 0–9 e lettere A–F (es. 4B1A2C).'); return; }
