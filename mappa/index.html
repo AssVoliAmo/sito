@@ -420,6 +420,8 @@ body.attr-open .leaflet-control-attribution::before{content:""}
     <div class="riga"><input id="flymc" type="number" min="0" max="5" step="0.1" inputmode="decimal" style="width:90px"> m/s</div>
     <label for="flybugs">Ala sporca (moscerini, pioggia)</label>
     <div class="riga"><input id="flybugs" type="number" min="0" max="30" step="1" inputmode="numeric" style="width:90px"> % di discesa in più</div>
+    <label for="flyid">Il mio FLARM / transponder (codice ICAO, 6 caratteri)</label>
+    <div class="riga"><input id="flyid" type="text" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="es. 4B1A2C" style="width:110px;text-transform:uppercase"> così non ti vedi doppio né ti dai l'allarme da solo</div>
     <label for="flymg">Quota di sicurezza sul campo</label>
     <div class="riga"><input id="flymg" type="number" min="0" max="1000" step="50" inputmode="numeric" style="width:90px"> m sopra il campo di atterraggio</div>
     <label for="flyrg">Margine sopra le creste lungo la rotta</label>
@@ -445,7 +447,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.13</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.14</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -461,7 +463,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '20.13';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '20.14';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -2182,7 +2184,7 @@ function freeSync(){ const b = $('recentre'); if (b) b.hidden = !(follow && free
 map.on('dragstart', () => { if (follow) { free = true; freeSync(); } });
 function locOn(){
   if (!navigator.geolocation) { alert('Il telefono non permette la localizzazione.'); return; }
-  follow = true; free = false; freeSync(); lastUser = 0; myHist = []; selfIds.clear(); audioInit(); $('locme').classList.add('on', 'wait'); $('locme').setAttribute('aria-pressed', 'true');
+  follow = true; free = false; freeSync(); lastUser = 0; myHist = []; selfIds.clear(); selfMine(); audioInit(); $('locme').classList.add('on', 'wait'); $('locme').setAttribute('aria-pressed', 'true');
   keepAwake(true);
   watchId = navigator.geolocation.watchPosition(p => {
     $('locme').classList.remove('wait');
@@ -2341,6 +2343,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && fo
    NON sostituisce FLARM: i dati arrivano con qualche secondo di ritardo e non tutti sono visibili. */
 let myHist = [], audioCtx = null, lastBeep = 0, prevAlert = new Set();
 const selfIds = new Set();
+function selfMine(){ const h = (FLY.myid || '').toUpperCase(); if (/^[0-9A-F]{6}$/.test(h)) { selfIds.add(h); selfIds.add(h.toLowerCase()); selfIds.add('o' + h); selfIds.add('a' + h.toLowerCase()); } }
 const ANDROID = /Android/i.test(navigator.userAgent);
 function myPoint(p){
   const c = p.coords, t = Date.now();
@@ -2881,9 +2884,9 @@ const FLY = {on:false, aps:null, dest:null, auto:false, line:null, mk:null, rmk:
 try { const s = JSON.parse(localStorage.getItem('voliamo-volo') || '{}');
   if (s.def === 3 || s.def === 4 || s.def === 5) { for (const k of ['ac','mass','mc','bugs','mg','rg','wm','wd','ws']) if (s[k] != null) FLY[k] = s[k]; }
   if (s.def === 3 && s.rg === 200) FLY.rg = 150;   // nuovo predefinito: 150 m sopra le creste
-  FLY.auto = s.def >= 5 ? !!s.auto : false; FLY.destId = s.dest || null;
+  FLY.auto = s.def >= 5 ? !!s.auto : false; FLY.myid = s.myid || ''; FLY.destId = s.dest || null;
   if (s.wind && Date.now() - s.wind.at < 3 * 3600e3) FLY.wind = s.wind; } catch (e) {}
-const flySave = () => { if (typeof flyAbSync === 'function') flyAbSync(); try { localStorage.setItem('voliamo-volo', JSON.stringify({def:5, ac:FLY.ac, mass:FLY.mass, mc:FLY.mc, bugs:FLY.bugs, mg:FLY.mg, rg:FLY.rg, wm:FLY.wm, wd:FLY.wd, ws:FLY.ws, wind:FLY.wind, auto:FLY.auto, dest:FLY.dest && FLY.dest.id})); } catch (e) {} };
+const flySave = () => { if (typeof flyAbSync === 'function') flyAbSync(); try { localStorage.setItem('voliamo-volo', JSON.stringify({def:5, myid:FLY.myid || '', ac:FLY.ac, mass:FLY.mass, mc:FLY.mc, bugs:FLY.bugs, mg:FLY.mg, rg:FLY.rg, wm:FLY.wm, wd:FLY.wd, ws:FLY.ws, wind:FLY.wind, auto:FLY.auto, dest:FLY.dest && FLY.dest.id})); } catch (e) {} };
 let POLARI = null;
 async function flyPolars(){ if (!POLARI) { try { POLARI = await (await fetch('polari.json')).json(); } catch (e) { POLARI = []; } } return POLARI; }
 const isPG = n => /^(Para|Delta|Swift)/.test(n);
@@ -3309,7 +3312,7 @@ function flySetShow(){
     + `con MC ${FLY.mc}: <b>1:${(mcs.V / mcs.sk).toFixed(0)}</b> a ${Math.round(mcs.V * 3.6)} km/h → da 1000 m circa <b>${(mcs.V / mcs.sk).toFixed(0)} km</b><br>`
     + `vento: <b>${w.src === 'non ancora stimato' ? 'non ancora stimato (fai un giro completo in termica)' : windTxt(w) + ' km/h'}</b>${w.src === 'stimato' && FLY.wind ? ` · ${Math.round((Date.now() - FLY.wind.at) / 60000)} min fa` : ''}`;
 }
-$('flygear').addEventListener('click', async () => { await flyFillAc(); $('flybest').checked = FLY.auto; $('flyac').value = FLY.ac; $('flymc').value = FLY.mc; $('flybugs').value = FLY.bugs; $('flymg').value = FLY.mg; $('flyrg').value = FLY.rg; $('flywm').value = FLY.wm; flySetShow(); $('flyset').hidden = false; });
+$('flygear').addEventListener('click', async () => { await flyFillAc(); $('flyid').value = FLY.myid || ''; $('flybest').checked = FLY.auto; $('flyac').value = FLY.ac; $('flymc').value = FLY.mc; $('flybugs').value = FLY.bugs; $('flymg').value = FLY.mg; $('flyrg').value = FLY.rg; $('flywm').value = FLY.wm; flySetShow(); $('flyset').hidden = false; });
 $('flysetx').addEventListener('click', () => { $('flyset').hidden = true; });
 $('flyexit').addEventListener('click', () => { $('flyset').hidden = true; flyOff(); });
 $('flyset').addEventListener('click', e => { if (e.target.id === 'flyset') $('flyset').hidden = true; });
@@ -3322,6 +3325,9 @@ $('flyab').addEventListener('click', ev => { ev.stopPropagation(); FLY.auto = !F
   if (FLY.auto && FLY.last) { FLY.dest = flyBest(FLY.last.lat, FLY.last.lon, FLY.last.alt); flyApStyle(); }
   flyAbSync(); flySave(); flyDraw(); });
 $('flybest').addEventListener('change', () => { FLY.auto = $('flybest').checked; FLY.bestAt = 0; if (FLY.auto && FLY.last) { FLY.dest = flyBest(FLY.last.lat, FLY.last.lon, FLY.last.alt); flyApStyle(); } flySave(); flyDraw(); });
+$('flyid').addEventListener('change', () => { const h = $('flyid').value.trim().toUpperCase().replace(/^(FLR|ICA|OGN)/, ''); $('flyid').value = h;
+  if (h && !/^[0-9A-F]{6}$/.test(h)) { alert('Il codice ICAO/FLARM ha 6 caratteri: cifre 0–9 e lettere A–F (es. 4B1A2C).'); return; }
+  FLY.myid = h; selfIds.clear(); selfMine(); flySave(); });
 $('flywm').addEventListener('change', () => { FLY.wm = $('flywm').value; FLY.terrKey = ''; FLY.terrAt = 0; flySave(); flySetShow(); flyDraw(); });
 $('flyauto').addEventListener('change', () => { FLY.auto = $('flyauto').checked; if (FLY.auto && FLY.last) FLY.dest = flyNearest(FLY.last.lat, FLY.last.lon); flySave(); flyList(); flyDraw(); });
 
