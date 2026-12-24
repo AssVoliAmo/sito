@@ -15,7 +15,7 @@ const WEBCAM = [
   // in questo ordine compaiono sulla pagina: da nord a sud delle Alpi
   { zona: 'Panorami 360°', nome: 'Berna-Belp (LSZB)', tipo: 'panorama', src: 'https://bernairport.roundshot.com/' },
   { zona: 'Svizzera centrale e Vallese', nome: 'Pilatus – Lucerna', dir: 'nord', tipo: 'foto', src: windy(1445250653), ogni: 300 },
-  { zona: 'Svizzera centrale e Vallese', nome: 'Wolfenschiessen – Nidvaldo', dir: 'est', tipo: 'foto', src: windy(1356083123), ogni: 300 },
+  { zona: 'Svizzera centrale e Vallese', nome: 'Wolfenschiessen – Nidvaldo', dir: 'nord-est', tipo: 'foto', src: windy(1356083123), ogni: 300 },
   { zona: 'Svizzera centrale e Vallese', nome: "Konkordiahütte – Aletsch", tipo: 'foto', src: windy(1371735012), ogni: 300 },
   { zona: 'Panorami 360°', nome: 'Eggishorn – Aletsch Arena', tipo: 'panorama', src: 'https://aletschbahnen.roundshot.com/eggishorn/' },
   { zona: 'Svizzera centrale e Vallese', nome: 'Glacier Paradise – Zermatt', tipo: 'panorama', src: 'https://zbag.roundshot.com/matterhornglacierparadise/' },
