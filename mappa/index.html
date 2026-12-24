@@ -453,7 +453,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.23</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.24</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -469,7 +469,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '20.23';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '20.24';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -3128,7 +3128,6 @@ function flyOff(){
 $('flybtn').addEventListener('click', () => FLY.on ? flyOff() : flyOn());
 // dentro voliamo.ch il tasto VOLO non c'è: in volo si entra toccando VoliAmo sul sito (mappa/?volo=1)
 { let inSite = false; try { inSite = window.top !== window && /voliamo\.ch$/i.test(window.top.location.hostname); } catch (e) {}
-  if (inSite) $('flybtn').style.display = 'none';
   if (/[?&]volo=1/.test(location.search)) setTimeout(() => { if (!FLY.on) flyOn(); }, 300); }
 /* ogni posizione GPS (chiamata da Localizzami) */
 function flyFix(p){

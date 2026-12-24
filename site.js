@@ -19,9 +19,7 @@
     testata.className = 'testata-sito';
     testata.innerHTML =
       '<div class="contenitore">' +
-        (qui === 'track'
-          ? '<a class="logo" href="index.html" title="Torna al sito">VoliAmo' + ala + '</a>'                       // nella mappa: il logo riporta al sito
-          : '<a class="logo" href="track.html?volo=1" title="Apri la mappa in modalità volo">VoliAmo' + ala + '</a>') +
+        '<a class="logo" href="index.html" title="Torna alla home">VoliAmo' + ala + '</a>' +
         (qui === 'track' ? '<span class="orologio" aria-label="Ora"></span>' : '') +
         '<button class="apri-menu" aria-label="Apri il menu" aria-expanded="false">☰</button>' +
         '<ul class="menu">' +
