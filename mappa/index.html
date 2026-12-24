@@ -439,7 +439,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.6</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.7</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -455,7 +455,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '20.6';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '20.7';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -3165,9 +3165,9 @@ function flyApLayer(){
   flyApStyle();
 }
 // scheda dell'aeroporto toccato: piste, quota, frequenza
-const SURF = {ASP:'asfalto', ASPH:'asfalto', ASPHALT:'asfalto', CON:'cemento', CONC:'cemento', GRS:'erba', GRASS:'erba', TURF:'erba', GRE:'ghiaia', GRAVEL:'ghiaia', GVL:'ghiaia', 'ASP-GRS':'asfalto/erba', WATER:'acqua'};
+const SURF = {ASP:'concrete', ASPH:'concrete', ASPHALT:'concrete', CON:'concrete', CONC:'concrete', BIT:'concrete', PEM:'concrete', GRS:'grass', GRASS:'grass', TURF:'grass', G:'grass', CONCRETE:'concrete', PAVED:'concrete', ASHP:'concrete', ASFALT:'concrete', EARTH:'grass', DIRT:'grass', UNPAVED:'grass', 'GRASS/ASPHALT':'grass/concrete', 'GRASS/SNOW':'grass', SNO:'snow', UNK:'', GRE:'gravel', GRAVEL:'gravel', GVL:'gravel', 'ASP-GRS':'concrete/grass', WATER:'water'};
 function flyApPop(a, mil, avio){
-  const sfc = t => { const u = String(t || '').toUpperCase(); return u ? (SURF[u] || esc(String(t).toLowerCase())) : ''; };
+  const sfc = t => { const u = String(t || '').toUpperCase(); return u ? (SURF[u] ?? esc(String(t).toLowerCase())) : ''; };
   const g3 = h => String(Math.round(h) % 360).padStart(3, '0') + '°';
   const piste = a.rr && a.rr.length
     ? a.rr.map(([id, sf, ln]) => `<b>${esc(id)}</b>${ln ? ` · ${ln} m` : ''}${sf ? ' · ' + sfc(sf) : ''}`)
