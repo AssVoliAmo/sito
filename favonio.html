@@ -82,6 +82,11 @@
   .chip.q{padding:6px 10px;font-size:12px}
   .tlabel{font-size:12px;font-weight:600;color:#3e4c59;font-variant-numeric:tabular-nums;margin-left:4px}
   .ruler{position:relative;height:40px;margin-top:6px;cursor:pointer;touch-action:none;user-select:none}
+  /* ruota orizzontale: la scala scorre sotto il cursore fisso al centro, sfumata ai bordi come un rullo */
+  .ruler.wheel{overflow:hidden;cursor:grab;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 18%,#000 82%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 18%,#000 82%,transparent 100%)}
+  .ruler.wheel:active{cursor:grabbing}
+  .ruler.wheel .strip{position:absolute;left:0;top:0;height:100%;will-change:transform}
+  .ruler.wheel .cursor{left:50% !important}
   .ruler .past{position:absolute;left:0;top:6px;height:16px;background:rgba(148,160,175,.12);border-radius:4px}
   .tick{position:absolute;top:10px;width:1px;background:#b8c0ca}
   .tick.h6{top:8px;height:11px;background:#9aa5b1}
@@ -131,10 +136,8 @@
     <select class="qsel" id="lvls" aria-label="Quota del vento"></select>
     <span class="tlabel" id="tlabel">–</span>
   </div>
-  <div class="ruler" id="ruler">
-    <div class="past" id="past"></div>
-    <div id="ticks"></div>
-    <div class="livemark" id="livemark"></div>
+  <div class="ruler wheel" id="ruler" title="Trascina a destra o a sinistra per scorrere le ore">
+    <div class="strip" id="strip"><div class="past" id="past"></div><div id="ticks"></div><div class="livemark" id="livemark"></div></div>
     <div class="cursor" id="cursor"></div>
   </div>
   <div class="gleg" id="gleg"></div>
@@ -1464,7 +1467,8 @@
   var DAYS=['Dom','Lun','Mar','Mer','Gio','Ven','Sab'];
   var ruler=document.getElementById('ruler'), tlabel=document.getElementById('tlabel');
   function zDate(ts){return new Date(new Date(ts*1000).toLocaleString('en-US',{timeZone:'Europe/Zurich'}));}
-  function pct(i){return(i/Math.max(1,times.length-1)*100)+'%';}
+  var PXH=14;   // pixel per ora sulla ruota
+  function pct(i){return(i*PXH)+'px';}
   function buildTimeline(){
     var ticks=document.getElementById('ticks'),html='';
     times.forEach(function(ts,i){
@@ -1476,20 +1480,44 @@
     ticks.innerHTML=html;
     document.getElementById('past').style.width=pct(liveIdx);
     document.getElementById('livemark').style.left=pct(liveIdx);
+    document.getElementById('strip').style.width=(times.length*PXH)+'px';
   }
+  var strip=document.getElementById('strip'), wPos=0;   // wPos: ora (anche frazionaria) sotto il cursore
+  function wPlace(x){wPos=Math.max(0,Math.min(times.length-1,x)); strip.style.transform='translateX('+(ruler.clientWidth/2-wPos*PXH)+'px)';}
+  window.addEventListener('resize',function(){wPlace(wPos);});
+  function setLabel(i){var d=zDate(times[i]); tlabel.textContent=DAYS[d.getDay()]+' '+d.getDate()+'.'+(d.getMonth()+1)+' · '+('0'+d.getHours()).slice(-2)+':00';}
   function setTime(i){
     tIdx=Math.max(0,Math.min(times.length-1,i));
-    document.getElementById('cursor').style.left=pct(tIdx);
+    if(!wDrag&&!wAnim)wPlace(tIdx);
     var d=zDate(times[tIdx]);
     tlabel.textContent=DAYS[d.getDay()]+' '+d.getDate()+'.'+(d.getMonth()+1)+' · '+('0'+d.getHours()).slice(-2)+':00';
     document.getElementById('live').classList.toggle('on',tIdx===liveIdx);
     buildField(); updateArrows(); updatePairs(); updateValleys(); updateObs(); drawProfile(); drawFD(); if(W){buildWind();drawHeat();gBias();}
   }
-  function fromX(e){var r=ruler.getBoundingClientRect();return Math.round(Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*(times.length-1));}
-  var drag=false;
-  ruler.addEventListener('pointerdown',function(e){if(!times.length)return;drag=true;ruler.setPointerCapture(e.pointerId);stop();setTime(fromX(e));});
-  ruler.addEventListener('pointermove',function(e){if(drag){var i=fromX(e);if(i!==tIdx)setTime(i);}});
-  ruler.addEventListener('pointerup',function(){drag=false;});
+  /* ruota: trascini la scala (a sinistra = avanti nel tempo), al rilascio continua per inerzia e si ferma su un'ora intera.
+     L'etichetta cambia subito; la carta si ricalcola al massimo ~6 volte al secondo mentre gira e sempre all'arrivo. */
+  var wDrag=false, wAnim=0, wX0=0, wP0=0, wLx=0, wLt=0, wVel=0, wDown=0, wMoved=false, wLastSet=0, wPend=-1;
+  function wSet(i,force){i=Math.round(Math.max(0,Math.min(times.length-1,i))); setLabel(i);
+    if(i===tIdx&&!force)return; var now=performance.now(); if(force||now-wLastSet>160){wLastSet=now;wPend=-1;setTime(i);} else wPend=i;}
+  setInterval(function(){if(wPend>=0&&!wDrag&&!wAnim){var p=wPend;wPend=-1;setTime(p);}},200);
+  ruler.addEventListener('pointerdown',function(e){if(!times.length)return; stop(); cancelAnimationFrame(wAnim); wAnim=0;
+    wDrag=true; wMoved=false; ruler.setPointerCapture(e.pointerId); wX0=wLx=e.clientX; wLt=wDown=performance.now(); wP0=wPos; wVel=0;});
+  ruler.addEventListener('pointermove',function(e){if(!wDrag)return; var now=performance.now(), dx=e.clientX-wLx;
+    if(Math.abs(e.clientX-wX0)>4)wMoved=true;
+    if(now>wLt)wVel=0.8*(-dx/PXH)/(now-wLt)+0.2*wVel;  wLx=e.clientX; wLt=now;
+    wPlace(wP0-(e.clientX-wX0)/PXH); wSet(wPos);});
+  function wEnd(e){if(!wDrag)return; wDrag=false;
+    if(!wMoved){var r=ruler.getBoundingClientRect(); var tgt=Math.round(wPos+(e.clientX-(r.left+r.width/2))/PXH); wGlide(tgt); return;}   // tocco: va a quell'ora
+    if(performance.now()-wLt>80)wVel=0;
+    var tgt=Math.round(wPos+wVel*260); wGlide(tgt);}
+  function wGlide(tgt){tgt=Math.max(0,Math.min(times.length-1,tgt)); var from=wPos, t0=performance.now(), dur=Math.min(700,180+Math.abs(tgt-from)*25);
+    (function step(){var k=Math.min(1,(performance.now()-t0)/dur), e2=1-Math.pow(1-k,3); wPlace(from+(tgt-from)*e2); wSet(wPos);
+      if(k<1)wAnim=requestAnimationFrame(step); else {wAnim=0; wPlace(tgt); wSet(tgt,true);}})();}
+  ruler.addEventListener('pointerup',wEnd); ruler.addEventListener('pointercancel',wEnd);
+  // rotellina / trackpad (anche orizzontale) sul computer
+  ruler.addEventListener('wheel',function(e){if(!times.length)return; e.preventDefault(); stop(); cancelAnimationFrame(wAnim); wAnim=0;
+    var d=(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY); wPlace(wPos+d/PXH*0.6); wSet(wPos);
+    clearTimeout(ruler._wt); ruler._wt=setTimeout(function(){wGlide(Math.round(wPos));},140);},{passive:false});
   document.addEventListener('keydown',function(e){if(!times.length)return;
     if(e.key==='ArrowRight'){stop();setTime(tIdx+1);}else if(e.key==='ArrowLeft'){stop();setTime(tIdx-1);}});
   document.getElementById('live').onclick=function(){stop();setTime(liveIdx);};
