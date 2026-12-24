@@ -610,6 +610,11 @@
   }
   /* --- vento in ogni punto della vista (rifatto a ogni cambio di ora, quota o misure) --- */
   var FU=null, FV=null, FM=null, FT=null, bias=null;   // FT: brezza di valle termica (km/h, + risale / − scende)   // bias: scarto medio modello–misure nella vista
+  // diagnosi (console): __fav(lat,lon) → valori della cella
+  window.__fav=function(lat,lon){var p=map.latLngToContainerPoint([lat,lon]),c=Math.round(p.x/S),r=Math.round(p.y/S),i=r*GC+c; if(!FU||c<0||r<0||c>=GC||r>=GR)return null;
+    var f=function(x){return x==null?null:Math.round(x*100)/100;}, sp=Math.sqrt(FU[i]*FU[i]+FV[i]*FV[i]);
+    return {dirDa:f((Math.atan2(-FU[i],-FV[i])*180/Math.PI+360)%360), kmh:f(sp), FD:f(FD&&FD[i]), FE:f(FE&&FE[i]), FQ:f(FQ&&FQ[i]), FP:f(FP&&FP[i]), FT:f(FT&&FT[i]), side:GSd[i], cs:f(GCs[i]), up:[f(GUx[i]),f(GUy[i])], ax:[f(GCx[i]),f(GCy[i])], h:GH[i], hm:GHm[i],
+      pairs:pairState.map(function(q,k){return q?[PAIRS[k].s.n||PAIRS[k].s.id,PAIRS[k].n.n||PAIRS[k].n.id,f(q.dm),f(q.d8),f(q.dT),f(q.adv),q.w7?f(q.w7.comp):null]:null;})};};
   function buildWind(){
     if(!GC||!U)return; var n=GC*GR, i, ground=level==='10m', zl=ZL[level]||0;
     buildFohn();
