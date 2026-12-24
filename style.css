@@ -62,6 +62,12 @@ p { max-width: 70ch; }
 @media (max-width: 600px) { .orologio { font-size: 19px; } }
 @media (min-width: 901px) { .orologio { display: none; } }   /* al computer l'ora c'è già sullo schermo */
 
+/* al computer: testata un po' più raccolta verso il centro */
+@media (min-width: 901px) {
+  .testata-sito .contenitore { max-width: 1120px; padding: 0 48px; }
+  .testata-sito .menu { max-width: 780px; margin-left: 48px; }
+}
+
 /* Titolo di pagina */
 .intestazione { background: #fff; color: #000; padding: 48px 0 16px; text-align: center; }
 .intestazione p { color: var(--tenue); margin: 0 auto; }
