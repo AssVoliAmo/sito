@@ -453,7 +453,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.21</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.22</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -469,7 +469,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '20.21';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '20.22';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -3074,6 +3074,27 @@ function flyBest(lat, lon, alt){
 }
 setInterval(() => { const c = $('flyclock'); if (c && FLY.on) { const d = new Date(); c.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); } }, 5000);
 function flyAbSync(){ const b = $('flyab'); if (!b) return; b.classList.toggle('on', !!FLY.auto); b.setAttribute('aria-pressed', FLY.auto ? 'true' : 'false'); }
+/* prua: planando dritto davanti a me (miglior planata, MC 0, con il vento), fin dove la planata incontra il terreno */
+function flyReach(){
+  const s = FLY.last;
+  const ok = FLY.on && s && s.at && Date.now() - s.at < 15000 && s.alt != null && s.trk != null && (s.spd || 0) > 4 && FLY.pol;   // spd in m/s: sopra ~15 km/h
+  if (!ok) { if (FLY.reachL) { map.removeLayer(FLY.reachL); map.removeLayer(FLY.reachM); FLY.reachL = FLY.reachM = null; } return; }
+  const a = s.trk * Math.PI / 180, ux = Math.sin(a), uy = Math.cos(a), w = windVec();
+  const g = glideSolve(FLY.pol, 0, w.vx * ux + w.vy * uy, Math.abs(w.vx * uy - w.vy * ux)); if (!g) return;
+  const cl = Math.cos(s.lat * Math.PI / 180), step = 200;
+  let la = s.lat, lo = s.lon, d = 0, end = null;
+  while (d < 150000) {
+    d += step; const h = s.alt - d * g.lpm;
+    const nla = s.lat + uy * d / 110574, nlo = s.lon + ux * d / (111320 * cl);
+    const t = elevSync(nla, nlo);
+    if ((t != null && h <= t) || h <= -400) { end = [nla, nlo]; break; }
+    la = nla; lo = nlo;
+  }
+  if (!end) end = [la, lo];
+  const ll = [[s.lat, s.lon], end];
+  if (!FLY.reachL) { FLY.reachL = L.polyline(ll, {color:'#000', weight:3, interactive:false}).addTo(map); FLY.reachM = L.circleMarker(end, {radius:5, color:'#000', fillColor:'#000', fillOpacity:1, weight:1, interactive:false}).addTo(map); }
+  else { FLY.reachL.setLatLngs(ll); FLY.reachM.setLatLng(end); }
+}
 function flyOn(){
   { const d = new Date(), c = $('flyclock'); if (c) c.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
   FLY.on = true; FLY.bestAt = 0; flyAbSync(); freeSync(); try { parent.postMessage({voliamo:'volo', on:true}, '*'); } catch (e) {} map.doubleClickZoom.disable();
@@ -3095,6 +3116,7 @@ function flyFit(){
 }
 addEventListener('resize', () => { if (FLY.on) flyFit(); });
 function flyOff(){
+  if (FLY.reachL) { map.removeLayer(FLY.reachL); map.removeLayer(FLY.reachM); FLY.reachL = FLY.reachM = null; }
   FLY.on = false; freeSync(); try { parent.postMessage({voliamo:'volo', on:false}, '*'); } catch (e) {} map.doubleClickZoom.enable(); document.body.classList.remove('attr-open');
   $('flybar').append($('flygear'), $('flypg')); document.body.classList.remove('flying'); $('fly').hidden = true; $('flybar').hidden = true; $('flynear').hidden = true;
   $('flybtn').classList.remove('on'); $('flybtn').setAttribute('aria-pressed', 'false');
@@ -3125,6 +3147,7 @@ function flyFix(p){
     if (Date.now() - FLY.aglAt > 3000) { FLY.aglAt = Date.now(); elevAt(ms.lat, ms.lon, 12).then(h => { if (h != null && isFinite(h)) { FLY.agl = alt - h; flyDraw(); } }).catch(() => {}); }
   }
   FLY.last = {at:Date.now(), lat:ms.lat, lon:ms.lon, alt, spd, vz:ms.vz, trk:c.heading != null && isFinite(c.heading) && spd > 1 ? c.heading : (Math.hypot(ms.vx, ms.vy) > 1 ? (Math.atan2(ms.vx, ms.vy) * 180 / Math.PI + 360) % 360 : null)};
+  flyReach();
   if (spd > 3 && FLY.last.trk != null) windLearn(Date.now(), spd * Math.sin(FLY.last.trk * Math.PI / 180), spd * Math.cos(FLY.last.trk * Math.PI / 180), FLY.last.trk);
   if (FLY.auto && FLY.aps && (!FLY.bestAt || Date.now() - FLY.bestAt > 8000)) { FLY.bestAt = Date.now(); const b = flyBest(ms.lat, ms.lon, alt); if (b !== FLY.dest) { FLY.dest = b; flyApStyle(); } }
   flyDraw();
@@ -3189,12 +3212,12 @@ function flyDraw(){
   // linea sulla carta
   if (d && s.lat != null) {
     const ll = [[s.lat, s.lon], [d.la, d.lo]];
-    const lc = viaValli ? '#868e96' : lineCol, lw = viaValli ? 2 : 5;
-    if (!FLY.line) FLY.line = L.polyline(ll, {color:lc, weight:lw, dashArray:viaValli ? '6 8' : null, interactive:false}).addTo(map); else { FLY.line.setLatLngs(ll); FLY.line.setStyle({color:lc, weight:lw, dashArray:viaValli ? '6 8' : null}); }
+    const grey = viaValli || !gpsOk, lc = viaValli ? '#868e96' : lineCol, lw = viaValli ? 2 : 5, da = grey ? (viaValli ? '6 8' : '10 9') : null;   // grigia = tratteggiata
+    if (!FLY.line) FLY.line = L.polyline(ll, {color:lc, weight:lw, dashArray:da, interactive:false}).addTo(map); else { FLY.line.setLatLngs(ll); FLY.line.setStyle({color:lc, weight:lw, dashArray:da}); }
     if (!FLY.mk) FLY.mk = L.marker([d.la, d.lo], {icon:L.divIcon({className:'', html:'<div class="fdest"></div>', iconSize:[14, 14], iconAnchor:[7, 7]}), interactive:false}).addTo(map); else FLY.mk.setLatLng([d.la, d.lo]);
   } else { if (FLY.line) { map.removeLayer(FLY.line); FLY.line = null; } if (FLY.mk) { map.removeLayer(FLY.mk); FLY.mk = null; } }
 }
-setInterval(() => { if (FLY.on) flyDraw(); }, 5000);
+setInterval(() => { if (FLY.on) { flyDraw(); flyReach(); } }, 5000);
 /* aeroporti ufficiali (sigla ICAO) sulla carta in modalità volo: tocca per sceglierlo come destinazione */
 const isOfficial = a => /^(LS|LI|LF|LO|ED|ET|LJ)[A-Z]{2}$/.test(a.id) && !/Mountain Landing Site|Heli|Altiport|Altisurface|Glacier|Gletscher|firn\b/i.test(a.n);
 const NOAP = /Mountain Landing Site|Heli|Eli(porto|superficie)|Hélistation|Hubschrauber|Altiport|Altisurface|Glacier|Gletscher|firn\b/i;   // elicotteri e atterraggi in montagna/ghiacciaio: fuori
