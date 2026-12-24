@@ -15,8 +15,9 @@
   .box-tma .links { display: flex; flex-wrap: wrap; gap: 6px; }
   .box-tma .links a { background: #fff6d6; border: 1px solid #e0a030; border-radius: 14px; padding: 3px 11px; font-size: 13px; font-weight: bold; color: #006400; text-decoration: none; }
   .atis-t { font-size: 11px; color: #7a5a10; margin: 8px 0 3px; }
-  .atis { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); column-gap: 18px; }
-  .atis .ai { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; border-bottom: 1px dotted #e3b55a; font-size: 13px; }
+  .atis { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; }   /* due colonne ordinate, una riga per aeroporto */
+  .atis .ai { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 3px 0; border-bottom: 1px dotted #e3b55a; font-size: 13px; }
+  .atis .ai span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .atis .ai a { color: #00e; white-space: nowrap; text-decoration: none; font-variant-numeric: tabular-nums; }
   .small { font-size: 11px; margin-bottom: 2px; }
   .sect { margin-top: 18px; }
@@ -103,7 +104,7 @@
     <div class="ai"><span>Bern</span><a href="tel:+41224174076">+41 22 417 40 76</a></div>
     <div class="ai"><span>Grenchen</span><a href="tel:+41323969633">+41 32 396 96 33</a></div>
     <div class="ai"><span>Genève</span><a href="tel:+41227615610">+41 22 761 56 10</a></div>
-    <div class="ai"><span>St. Gallen-Altenrhein</span><a href="tel:+41434881955">+41 43 488 19 55</a></div>
+    <div class="ai"><span>St. Gallen</span><a href="tel:+41434881955">+41 43 488 19 55</a></div>
     <div class="ai"><span>Zürich ARR</span><a href="tel:+41434881950">+41 43 488 19 50</a></div>
     <div class="ai"><span>Zürich DEP (VFR)</span><a href="tel:+41434881951">+41 43 488 19 51</a></div>
   </div>
