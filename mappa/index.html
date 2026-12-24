@@ -432,7 +432,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.0</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.1</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -448,7 +448,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '20.0';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '20.1';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -2837,13 +2837,14 @@ setInterval(checkHistory, 5 * 60 * 1000);
    arrivo sulla destinazione, quota sul terreno (AGL), guadagno in termica. Pagina 2: vario, rotta, tempo di volo, ecc. */
 /* ---------- planata finale (v18): polare vera (XCSoar), MacCready, massa, ala sporca, vento, terreno ---------- */
 const FLY = {on:false, aps:null, dest:null, auto:false, line:null, mk:null, rmk:null,
-  ac:'DG-300', mass:null, mc:1.5, bugs:0, mg:0, rg:200, wm:'auto', wd:0, ws:0, wind:null, wbuf:[], turn:0, pol:null, terr:null, terrAt:0, terrKey:'',
+  ac:'DG-300', mass:null, mc:1.5, bugs:0, mg:0, rg:150, wm:'auto', wd:0, ws:0, wind:null, wbuf:[], turn:0, pol:null, terr:null, terrAt:0, terrKey:'',
   t0:null, home:null, maxAlt:null, base:null, peak:null, agl:null, aglAt:0, last:null};
 try { const s = JSON.parse(localStorage.getItem('voliamo-volo') || '{}');
-  if (s.def === 3) { for (const k of ['ac','mass','mc','bugs','mg','rg','wm','wd','ws']) if (s[k] != null) FLY[k] = s[k]; }   // def 3: nuovi predefiniti
+  if (s.def === 3 || s.def === 4) { for (const k of ['ac','mass','mc','bugs','mg','rg','wm','wd','ws']) if (s[k] != null) FLY[k] = s[k]; }
+  if (s.def === 3 && s.rg === 200) FLY.rg = 150;   // nuovo predefinito: 150 m sopra le creste
   FLY.auto = !!s.auto; FLY.destId = s.dest || null;
   if (s.wind && Date.now() - s.wind.at < 3 * 3600e3) FLY.wind = s.wind; } catch (e) {}
-const flySave = () => { try { localStorage.setItem('voliamo-volo', JSON.stringify({def:3, ac:FLY.ac, mass:FLY.mass, mc:FLY.mc, bugs:FLY.bugs, mg:FLY.mg, rg:FLY.rg, wm:FLY.wm, wd:FLY.wd, ws:FLY.ws, wind:FLY.wind, auto:FLY.auto, dest:FLY.dest && FLY.dest.id})); } catch (e) {} };
+const flySave = () => { try { localStorage.setItem('voliamo-volo', JSON.stringify({def:4, ac:FLY.ac, mass:FLY.mass, mc:FLY.mc, bugs:FLY.bugs, mg:FLY.mg, rg:FLY.rg, wm:FLY.wm, wd:FLY.wd, ws:FLY.ws, wind:FLY.wind, auto:FLY.auto, dest:FLY.dest && FLY.dest.id})); } catch (e) {} };
 let POLARI = null;
 async function flyPolars(){ if (!POLARI) { try { POLARI = await (await fetch('polari.json')).json(); } catch (e) { POLARI = []; } } return POLARI; }
 const isPG = n => /^(Para|Delta|Swift)/.test(n);
