@@ -19,7 +19,10 @@
     testata.className = 'testata-sito';
     testata.innerHTML =
       '<div class="contenitore">' +
-        '<a class="logo" href="track.html?volo=1" title="Apri la mappa in modalità volo">VoliAmo' + ala + '</a>' +
+        (qui === 'track'
+          ? '<a class="logo" href="index.html" title="Torna al sito">VoliAmo' + ala + '</a>'                       // nella mappa: il logo riporta al sito
+          : '<a class="logo" href="track.html?volo=1" title="Apri la mappa in modalità volo">VoliAmo' + ala + '</a>') +
+        (qui === 'track' ? '<span class="orologio" aria-label="Ora"></span>' : '') +
         '<button class="apri-menu" aria-label="Apri il menu" aria-expanded="false">☰</button>' +
         '<ul class="menu">' +
           PAGINE.map(([url, nome]) => {
@@ -28,6 +31,8 @@
           }).join('') +
         '</ul>' +
       '</div>';
+    const oro = testata.querySelector('.orologio');
+    if (oro) { const t = () => { const d = new Date(); oro.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }; t(); setInterval(t, 10000); }
     const bottone = testata.querySelector('.apri-menu');
     const menu = testata.querySelector('.menu');
     bottone.addEventListener('click', () => {

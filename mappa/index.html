@@ -297,6 +297,8 @@ body.flying #flygear{left:4px} body.flying #flypg{display:none !important}
 #recentre{position:fixed;z-index:1005;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));border:0;border-radius:22px;padding:11px 18px;background:#0a6ed1;color:#fff;font:700 17px/1 "Barlow Condensed",sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3)}
 #recentre[hidden]{display:none}
 body.flying #recentre{bottom:max(14px, calc(env(safe-area-inset-bottom) - 2px))}
+#flyclock{display:none}
+body.flying #flyclock{display:block;position:fixed;z-index:1003;right:6px;top:calc(var(--flyt, 0px) + 6px);padding:2px 8px;border-radius:8px;background:rgba(255,255,255,.8);font:700 17px/1.2 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;color:#000;pointer-events:none}
 #flyab{display:none}
 body.flying #flyab{display:flex;flex-direction:column;align-items:center;justify-content:center;position:fixed;z-index:1004;right:4px;bottom:max(4px, calc(env(safe-area-inset-bottom) - 12px));width:74px;height:58px;border:0;border-radius:14px;background:rgba(255,255,255,.85);box-shadow:0 2px 8px rgba(0,0,0,.25);font:700 22px/1 sans-serif;color:#222}
 body.flying #flyab small{font:600 11px/1 "Barlow Condensed",sans-serif;margin-top:3px}
@@ -342,6 +344,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </head>
 <body>
 <button id="recentre" type="button" hidden aria-label="Torna alla mia posizione">📍 Centra su di me</button>
+<div id="flyclock" aria-label="Ora"></div>
 <button id="flyab" type="button" aria-pressed="false" aria-label="Aeroporto automatico">🛬<small>Auto</small></button>
 
 <div id="map" role="application" aria-label="Mappa del traffico aereo"></div>
@@ -450,7 +453,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.20</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.21</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -466,7 +469,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '20.20';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '20.21';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -3069,9 +3072,11 @@ function flyBest(lat, lon, alt){
   }
   return best || FLY.dest;
 }
+setInterval(() => { const c = $('flyclock'); if (c && FLY.on) { const d = new Date(); c.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); } }, 5000);
 function flyAbSync(){ const b = $('flyab'); if (!b) return; b.classList.toggle('on', !!FLY.auto); b.setAttribute('aria-pressed', FLY.auto ? 'true' : 'false'); }
 function flyOn(){
-  FLY.on = true; FLY.bestAt = 0; flyAbSync(); freeSync(); map.doubleClickZoom.disable();
+  { const d = new Date(), c = $('flyclock'); if (c) c.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+  FLY.on = true; FLY.bestAt = 0; flyAbSync(); freeSync(); try { parent.postMessage({voliamo:'volo', on:true}, '*'); } catch (e) {} map.doubleClickZoom.disable();
   $('flybtns').append($('flygear'), $('flypg'));
   if (mode !== 'live') goLive(); FLY.t0 = null; FLY.home = null; FLY.maxAlt = null; FLY.base = null; FLY.peak = null;
   document.body.classList.add('flying'); $('fly').hidden = false; $('flybar').hidden = false;
@@ -3090,7 +3095,7 @@ function flyFit(){
 }
 addEventListener('resize', () => { if (FLY.on) flyFit(); });
 function flyOff(){
-  FLY.on = false; freeSync(); map.doubleClickZoom.enable(); document.body.classList.remove('attr-open');
+  FLY.on = false; freeSync(); try { parent.postMessage({voliamo:'volo', on:false}, '*'); } catch (e) {} map.doubleClickZoom.enable(); document.body.classList.remove('attr-open');
   $('flybar').append($('flygear'), $('flypg')); document.body.classList.remove('flying'); $('fly').hidden = true; $('flybar').hidden = true; $('flynear').hidden = true;
   $('flybtn').classList.remove('on'); $('flybtn').setAttribute('aria-pressed', 'false');
   if (FLY.line) { map.removeLayer(FLY.line); FLY.line = null; } if (FLY.mk) { map.removeLayer(FLY.mk); FLY.mk = null; } if (FLY.rmk) { map.removeLayer(FLY.rmk); FLY.rmk = null; }
