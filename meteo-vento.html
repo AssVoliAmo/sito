@@ -14,7 +14,7 @@
   .box-tma { border: 1px solid #f0a040; background: #ffe7a3; border-radius: 10px; padding: 8px 10px; text-align: left; max-width: 760px; margin: 0 auto; }
   .box-tma .links { display: flex; flex-wrap: wrap; gap: 6px; }
   .box-tma .links a { background: #fff6d6; border: 1px solid #e0a030; border-radius: 14px; padding: 3px 11px; font-size: 13px; font-weight: bold; color: #006400; text-decoration: none; }
-  .atis-t { font-size: 11px; color: #7a5a10; margin: 8px 0 3px; }
+  .atis-t { font-size: 11px; color: #7a5a10; margin: 0 0 3px; }
   .atis { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; }   /* due colonne ordinate, una riga per aeroporto */
   .atis .ai { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 3px 0; border-bottom: 1px dotted #e3b55a; font-size: 13px; }
   .atis .ai span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -59,7 +59,7 @@
     table.dati.lk td { padding: 2px 1px; }             /* telefono: un filo meno spazio ai lati, la data ci sta tutta */
   }
 
-  .pwbox { margin-top: 32px; }            /* una riga di spazio in più tra le immagini */
+  .pwbox, .box-tma.pwbox { margin-top: 32px; }            /* una riga di spazio in più tra le immagini */
   img.pw { width: 100% !important; max-width: 760px !important; height: auto; margin: 0 auto; box-sizing: border-box; }   /* larghi come il riquadro arancione dei numeri ATIS */
 
   .z1 { color: #e00000; }          /* rosso */
@@ -95,19 +95,6 @@
     <a href="https://notaminfo.com/switzerlandmap" target="_blank">NOTAM</a>
     <a href="https://www.skybriefing.com/restricted-area-chart-ch" target="_blank">Restricted area chart</a>
   </div>
-  <div class="atis-t">ATIS · tocca il numero per chiamare</div>
-  <div class="atis">   <!-- in ordine di distanza da Locarno; Genève e St. Gallen penultimi, Zürich per ultimo -->
-    <div class="ai"><span>Locarno</span><a href="tel:+41918161744">+41 91 816 17 44</a></div>
-    <div class="ai"><span>Lugano</span><a href="tel:+41224174088">+41 22 417 40 88</a></div>
-    <div class="ai"><span>Samedan</span><a href="tel:+41818349324">+41 81 834 93 24</a></div>
-    <div class="ai"><span>Sion</span><a href="tel:+41224174080">+41 22 417 40 80</a></div>
-    <div class="ai"><span>Bern</span><a href="tel:+41224174076">+41 22 417 40 76</a></div>
-    <div class="ai"><span>Grenchen</span><a href="tel:+41323969633">+41 32 396 96 33</a></div>
-    <div class="ai"><span>Genève</span><a href="tel:+41227615610">+41 22 761 56 10</a></div>
-    <div class="ai"><span>St. Gallen</span><a href="tel:+41434881955">+41 43 488 19 55</a></div>
-    <div class="ai"><span>Zürich ARR</span><a href="tel:+41434881950">+41 43 488 19 50</a></div>
-    <div class="ai"><span>Zürich DEP (VFR)</span><a href="tel:+41434881951">+41 43 488 19 51</a></div>
-  </div>
 </div>
 
 <div class="sect">
@@ -140,6 +127,23 @@ Sono disponibili su MeteoSvizzera:
   <a href="https://profiwetter.ch/hochnebel_it.png" target="_blank">
     <img class="pw" data-src="https://profiwetter.ch/hochnebel_it.png" decoding="async" alt="Nebbia alta" style="display:block;border:1px solid #aaa">
   </a>
+</div>
+
+<!-- numeri ATIS: sotto il grafico blu della nebbia alta -->
+<div class="box-tma pwbox">
+  <div class="atis-t">ATIS · tocca il numero per chiamare</div>
+  <div class="atis">   <!-- in ordine di distanza da Locarno; Genève e St. Gallen penultimi, Zürich per ultimo -->
+    <div class="ai"><span>Locarno</span><a href="tel:+41918161744">+41 91 816 17 44</a></div>
+    <div class="ai"><span>Lugano</span><a href="tel:+41224174088">+41 22 417 40 88</a></div>
+    <div class="ai"><span>Samedan</span><a href="tel:+41818349324">+41 81 834 93 24</a></div>
+    <div class="ai"><span>Sion</span><a href="tel:+41224174080">+41 22 417 40 80</a></div>
+    <div class="ai"><span>Bern</span><a href="tel:+41224174076">+41 22 417 40 76</a></div>
+    <div class="ai"><span>Grenchen</span><a href="tel:+41323969633">+41 32 396 96 33</a></div>
+    <div class="ai"><span>Genève</span><a href="tel:+41227615610">+41 22 761 56 10</a></div>
+    <div class="ai"><span>St. Gallen</span><a href="tel:+41434881955">+41 43 488 19 55</a></div>
+    <div class="ai"><span>Zürich ARR</span><a href="tel:+41434881950">+41 43 488 19 50</a></div>
+    <div class="ai"><span>Zürich DEP (VFR)</span><a href="tel:+41434881951">+41 43 488 19 51</a></div>
+  </div>
 </div>
 
 <div class="legenda">
