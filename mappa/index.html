@@ -347,7 +347,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 <div id="map" role="application" aria-label="Mappa del traffico aereo"></div>
 
 <div class="top">
-  <button class="brand" id="brand" type="button" aria-label="VoliAmo: torna al sito (tieni premuto per cambiare carta)" title="Tocca: torna al sito · Tieni premuto: cambia carta"><span class="wm">VoliAmo</span><img src="logo.png" alt="" onerror="this.remove()"></button>
+  <button class="brand" id="brand" type="button" aria-label="VoliAmo: cambia carta (OpenStreetMap / rilievo)" title="Tocca per cambiare carta"><span class="wm">VoliAmo</span><img src="logo.png" alt="" onerror="this.remove()"></button>
   <div class="pill" id="pill-ogn" title="Open Glider Network: FLARM, FANET, OGN tracker"><span class="dot" id="st-ogn"></span><span class="lbl">OGN</span> <span id="n-ogn">–</span></div>
   <div class="pill" id="pill-adsb" title="ADS-B / Mode-S"><span class="dot" id="st-adsb"></span><span class="lbl">ADS-B</span> <span id="n-adsb">–</span></div>
 </div>
@@ -450,7 +450,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.19</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.20</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -466,7 +466,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '20.19';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '20.20';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -829,16 +829,7 @@ async function peaksDraw(){
 map.on('moveend', () => peaksDraw());
 setBase(S.map);
 // toccando la scritta VoliAmo si passa da OpenStreetMap a satellite e viceversa
-// VoliAmo: tocco breve = torna al sito (home); tocco prolungato = cambia carta (OpenStreetMap / rilievo)
-{ const b = $('brand'); let tm = null, long = false;
-  const swap = () => { setBase(S.map === 'rel' ? 'osm' : 'rel'); save(); render(); if (sel) drawSel(); try { navigator.vibrate?.(30); } catch (e) {} };
-  b.addEventListener('pointerdown', () => { long = false; clearTimeout(tm); tm = setTimeout(() => { long = true; swap(); }, 550); });
-  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, () => clearTimeout(tm)));
-  b.addEventListener('contextmenu', e => e.preventDefault());
-  b.addEventListener('click', e => { e.preventDefault(); if (long) { long = false; return; }
-    const home = /voliamo\.ch$/i.test(location.hostname) ? '/' : 'http://www.voliamo.ch/';
-    try { (window.top || window).location.href = home; } catch (err) { location.href = home; } });
-}
+$('brand').addEventListener('click', () => { setBase(S.map === 'rel' ? 'osm' : 'rel'); save(); render(); if (sel) drawSel(); });   // VoliAmo: cambia carta
 
 /* ---------- traffico ---------- */
 map.createPane('thermals'); map.getPane('thermals').style.zIndex = 390;
