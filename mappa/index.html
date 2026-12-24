@@ -288,7 +288,7 @@ body.flying #dock{display:none !important}
 #flybtns{display:none}
 body.flying #flybtns{display:block}
 body.flying #flygear,body.flying #flypg{position:fixed;z-index:1004;bottom:calc(10px + env(safe-area-inset-bottom));width:74px;height:58px;border:0;border-radius:14px;background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);box-shadow:0 1px 6px rgba(0,0,0,.18);color:#000;font:700 26px/1 sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;cursor:pointer}
-body.flying #flygear{left:10px} body.flying #flypg{right:10px}
+body.flying #flygear{left:10px} body.flying #flypg{display:none !important}
 body.flying #flygear small,body.flying #flypg small{font:600 11px/1 "Barlow Condensed",sans-serif;margin-top:3px}
 body.flying .leaflet-bottom.leaflet-right{margin-bottom:calc(74px + env(safe-area-inset-bottom))}
 #timebar #flygear,#timebar #flypg{flex:none;height:40px;min-width:46px;padding:0 6px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:700 20px/1 sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center}
@@ -400,6 +400,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 <div id="flyset" class="flydlgs" hidden role="dialog" aria-modal="true" aria-labelledby="flyset-t">
   <div class="box">
     <h2 id="flyset-t">Impostazioni volo <button class="x" id="flysetx" type="button" aria-label="Chiudi">×</button></h2>
+    <label style="display:flex;align-items:center;gap:8px;margin:4px 0 6px"><input id="flybest" type="checkbox" style="width:22px;height:22px"> Campo automatico: il migliore dove arrivo più alto</label>
     <label for="flyac">Con che cosa voli?</label>
     <select id="flyac" style="width:100%"></select>
     <div class="riga" id="flymassrow"><label for="flymass" style="margin:8px 0">Massa in volo</label><input id="flymass" type="number" min="60" max="950" step="5" inputmode="numeric" style="width:90px"> kg <small id="flymassref" style="color:var(--mute)"></small></div>
@@ -432,7 +433,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.3</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.4</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -448,7 +449,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '20.3';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '20.4';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -3008,8 +3009,24 @@ function flyNearest(lat, lon){
   for (const a of FLY.aps || []) { const d = distM(lat, lon, a.la, a.lo); if (d < bd) { bd = d; best = a; } }
   return best;
 }
+// il campo migliore: quello dove arrivi più alto (planata con polare, MC e vento); i militari solo se non c'è altro
+function flyBest(lat, lon, alt){
+  if (!FLY.aps || !FLY.pol || alt == null) return FLY.dest;
+  let best = null, bs = -1e9;
+  for (const a of FLY.aps) {
+    if (!(isOfficial(a) || isAvio(a))) continue;
+    const dd = distM(lat, lon, a.la, a.lo); if (dd > 120000) continue;
+    const g = glideTo(lat, lon, a.la, a.lo); if (!g) continue;
+    let sc = alt - ((a.e || 0) + FLY.mg + dd * g.lpm);
+    if (/Air Base|Militär|militare/i.test(a.n)) sc -= 400;    // militare: solo se proprio non c'è altro
+    if (isAvio(a)) sc -= 50;                                   // a parità, meglio un aeroporto
+    if (FLY.dest && a.id === FLY.dest.id) sc += 60;            // non saltare avanti e indietro per pochi metri
+    if (sc > bs) { bs = sc; best = a; }
+  }
+  return best || FLY.dest;
+}
 function flyOn(){
-  FLY.on = true; map.doubleClickZoom.disable();
+  FLY.on = true; FLY.auto = true; FLY.bestAt = 0; map.doubleClickZoom.disable();   // in volo parte sempre con il campo migliore automatico
   $('flybtns').append($('flygear'), $('flypg'));
   if (mode !== 'live') goLive(); FLY.t0 = null; FLY.home = null; FLY.maxAlt = null; FLY.base = null; FLY.peak = null;
   document.body.classList.add('flying'); $('fly').hidden = false; $('flybar').hidden = false;
@@ -3055,7 +3072,7 @@ function flyFix(p){
   }
   FLY.last = {lat:ms.lat, lon:ms.lon, alt, spd, vz:ms.vz, trk:c.heading != null && isFinite(c.heading) && spd > 1 ? c.heading : (Math.hypot(ms.vx, ms.vy) > 1 ? (Math.atan2(ms.vx, ms.vy) * 180 / Math.PI + 360) % 360 : null)};
   if (spd > 3 && FLY.last.trk != null) windLearn(Date.now(), spd * Math.sin(FLY.last.trk * Math.PI / 180), spd * Math.cos(FLY.last.trk * Math.PI / 180), FLY.last.trk);
-  if (FLY.auto && FLY.aps) FLY.dest = flyNearest(ms.lat, ms.lon);
+  if (FLY.auto && FLY.aps && (!FLY.bestAt || Date.now() - FLY.bestAt > 8000)) { FLY.bestAt = Date.now(); const b = flyBest(ms.lat, ms.lon, alt); if (b !== FLY.dest) { FLY.dest = b; flyApStyle(); } }
   flyDraw();
 }
 const cell = (v, u, l, cls = '') => `<div class="c ${cls}"><div class="v">${v}${u ? `<small>${u}</small>` : ''}</div><div class="l">${l}</div></div>`;
@@ -3085,12 +3102,14 @@ function flyDraw(){
   const miss = Math.max(T && T.deficit > 0 ? T.deficit : 0, arr0 != null && arr0 < 0 ? -arr0 : 0);
   const short = (noRoute || ridge) && arr0 != null;
   const arrV = d && dist != null && !sol ? 'no' : short ? '−' + Math.round(miss || 0) : arr == null ? '–' : (arr > 0 ? '+' : '') + Math.round(arr);
+  const dn = d ? (/^[A-Z]{4}$/.test(d.id) ? d.id : apName(d).slice(0, 14)) + (FLY.auto ? ' (auto)' : '') : '';
   const arrL = !d ? 'Arrivo' : !sol && dist != null ? 'Arrivo · vento troppo forte'
-    : short ? (T && T.deficit > 0 && T.deficit >= (arr0 < 0 ? -arr0 : 0) ? 'Cresta in mezzo: mancano circa' : 'Arriveresti sotto il campo di circa')
-    : viaValli ? `Arrivo · per le valli ${(RT.plen / 1000).toFixed(0)} km` : `Arrivo${ldn ? ' · E nec. ' + Math.round(ldn) : ''}`;
+    : short ? (T && T.deficit > 0 && T.deficit >= (arr0 < 0 ? -arr0 : 0) ? `${dn}: cresta, mancano circa` : `${dn}: arriveresti sotto di circa`)
+    : viaValli ? `${dn} · per le valli ${(RT.plen / 1000).toFixed(0)} km` : `${dn}${ldn ? ' · E nec. ' + Math.round(ldn) : ''}`;
   const arrCell = cell(arrV, arrV === 'no' || arrV === '–' ? '' : 'm', arrL, d && dist != null && !sol ? 'ridge' : short ? 'bad' : arr == null ? '' : arr >= 0 ? 'ok' : 'bad');
   // rotta per le valli e area raggiungibile sulla carta
-  if (RT && RT.path && viaValli) { if (!FLY.rline) FLY.rline = L.polyline(RT.path, {color:'#d6008f', weight:4, interactive:false}).addTo(map); else FLY.rline.setLatLngs(RT.path); }
+  const lineCol = (short || (arr != null && arr < 0) || (d && dist != null && !sol)) ? '#f08c00' : '#2f9e44';
+  if (RT && RT.path && viaValli) { if (!FLY.rline) FLY.rline = L.polyline(RT.path, {color:lineCol, weight:5, interactive:false}).addTo(map); else { FLY.rline.setLatLngs(RT.path); FLY.rline.setStyle({color:lineCol}); } }
   else if (FLY.rline) { map.removeLayer(FLY.rline); FLY.rline = null; }
   if (RT && RT.img) { if (!FLY.reach) FLY.reach = L.imageOverlay(RT.img, RT.bounds, {interactive:false, opacity:1}).addTo(map); else if (FLY.reachKey !== RT.key) { FLY.reach.setUrl(RT.img); FLY.reach.setBounds(L.latLngBounds(RT.bounds)); } FLY.reachKey = RT.key; }
   else if (FLY.reach) { map.removeLayer(FLY.reach); FLY.reach = null; }
@@ -3115,7 +3134,8 @@ function flyDraw(){
   // linea sulla carta
   if (d && s.lat != null) {
     const ll = [[s.lat, s.lon], [d.la, d.lo]];
-    if (!FLY.line) FLY.line = L.polyline(ll, {color:'#d6008f', weight:3, dashArray:'8 7', interactive:false}).addTo(map); else FLY.line.setLatLngs(ll);
+    const lc = viaValli ? '#868e96' : lineCol, lw = viaValli ? 2 : 5;
+    if (!FLY.line) FLY.line = L.polyline(ll, {color:lc, weight:lw, dashArray:viaValli ? '6 8' : null, interactive:false}).addTo(map); else { FLY.line.setLatLngs(ll); FLY.line.setStyle({color:lc, weight:lw, dashArray:viaValli ? '6 8' : null}); }
     if (!FLY.mk) FLY.mk = L.marker([d.la, d.lo], {icon:L.divIcon({className:'', html:'<div class="fdest"></div>', iconSize:[14, 14], iconAnchor:[7, 7]}), interactive:false}).addTo(map); else FLY.mk.setLatLng([d.la, d.lo]);
   } else { if (FLY.line) { map.removeLayer(FLY.line); FLY.line = null; } if (FLY.mk) { map.removeLayer(FLY.mk); FLY.mk = null; } }
 }
@@ -3251,7 +3271,7 @@ function flySetShow(){
     + `con MC ${FLY.mc}: <b>1:${(mcs.V / mcs.sk).toFixed(0)}</b> a ${Math.round(mcs.V * 3.6)} km/h → da 1000 m circa <b>${(mcs.V / mcs.sk).toFixed(0)} km</b><br>`
     + `vento: <b>${w.src === 'non ancora stimato' ? 'non ancora stimato (fai un giro completo in termica)' : windTxt(w) + ' km/h'}</b>${w.src === 'stimato' && FLY.wind ? ` · ${Math.round((Date.now() - FLY.wind.at) / 60000)} min fa` : ''}`;
 }
-$('flygear').addEventListener('click', async () => { await flyFillAc(); $('flyac').value = FLY.ac; $('flymc').value = FLY.mc; $('flybugs').value = FLY.bugs; $('flymg').value = FLY.mg; $('flyrg').value = FLY.rg; $('flywm').value = FLY.wm; flySetShow(); $('flyset').hidden = false; });
+$('flygear').addEventListener('click', async () => { await flyFillAc(); $('flybest').checked = FLY.auto; $('flyac').value = FLY.ac; $('flymc').value = FLY.mc; $('flybugs').value = FLY.bugs; $('flymg').value = FLY.mg; $('flyrg').value = FLY.rg; $('flywm').value = FLY.wm; flySetShow(); $('flyset').hidden = false; });
 $('flysetx').addEventListener('click', () => { $('flyset').hidden = true; });
 $('flyexit').addEventListener('click', () => { $('flyset').hidden = true; flyOff(); });
 $('flyset').addEventListener('click', e => { if (e.target.id === 'flyset') $('flyset').hidden = true; });
@@ -3259,6 +3279,7 @@ const flyNum = (id, k, lo, hi) => $(id).addEventListener('change', () => { const
 $('flyac').addEventListener('change', () => { FLY.ac = $('flyac').value; FLY.mass = null; FLY.terrKey = ''; FLY.terrAt = 0; flySave(); flySetShow(); flyDraw(); });
 flyNum('flymass', 'mass', 60, 950); flyNum('flymc', 'mc', 0, 5); flyNum('flybugs', 'bugs', 0, 30); flyNum('flymg', 'mg', 0, 1000); flyNum('flyrg', 'rg', 0, 600);
 flyNum('flywd', 'wd', 0, 359); flyNum('flyws', 'ws', 0, 150);
+$('flybest').addEventListener('change', () => { FLY.auto = $('flybest').checked; FLY.bestAt = 0; if (FLY.auto && FLY.last) { FLY.dest = flyBest(FLY.last.lat, FLY.last.lon, FLY.last.alt); flyApStyle(); } flySave(); flyDraw(); });
 $('flywm').addEventListener('change', () => { FLY.wm = $('flywm').value; FLY.terrKey = ''; FLY.terrAt = 0; flySave(); flySetShow(); flyDraw(); });
 $('flyauto').addEventListener('change', () => { FLY.auto = $('flyauto').checked; if (FLY.auto && FLY.last) FLY.dest = flyNearest(FLY.last.lat, FLY.last.lon); flySave(); flyList(); flyDraw(); });
 
