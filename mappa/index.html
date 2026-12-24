@@ -232,8 +232,10 @@ body.flying #tcas.info{background:rgba(255,255,255,.92);border-left:6px solid va
 #setp .sub{color:var(--mute);margin:6px 0}
 @media (max-width:600px){
   #bfig{height:90px}
-  .brand .wm{font-size:20px}
-  .pill{padding:6px 8px;font-size:12.5px}
+  .brand{height:32px;gap:6px;padding:3px 8px 3px 10px}
+  .brand .wm{font-size:17px}
+  .brand img{width:22px;height:23px}
+  .pill{padding:5px 8px;font-size:12px;height:32px;box-sizing:border-box}
 }
 @media (max-width:360px){ .pill .lbl{display:none} .tl{min-width:64px} }
 .liftleg{margin:0 6px 4px 0 !important;display:flex;align-items:center;gap:6px;padding:4px 8px;border-radius:8px;background:rgba(255,255,255,.88);font:600 11px Barlow,system-ui,sans-serif;color:#1f2d3a;pointer-events:none}
@@ -448,7 +450,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.17</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.18</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -464,7 +466,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '20.17';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '20.18';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -1094,7 +1096,7 @@ async function browserFi(lat, lon, nm, full){
     const extra = (d.ac || d.aircraft || []).filter(x => { const v = ac.get('a' + x.hex); return !v || (now - v.seenAt) / 1000 > (x.seen_pos || 0) + 2; });
     if (mode !== 'live') return;
     const n = parseADSB({ac:extra}); fiState = ' + ' + name + ' (browser)';
-    if (full) { status('adsb', 'ok', (d.ac || d.aircraft || []).length); $('st-adsb').parentElement.title = 'ADS-B · fonte: ' + name + ' (dal browser: il worker non riceve dati)'; }
+    if (full) { status('adsb', 'ok', (d.ac || d.aircraft || []).length); $('st-adsb').parentElement.title = 'ADS-B: aerei con transponder'; }
     render();
     return;
   } catch (e) { /* si prova la fonte successiva */ }
@@ -1128,11 +1130,11 @@ async function tick2(){
   }
   if (!o) [o, a] = await Promise.allSettled([loadOGN(b), loadADSB(c, radKm)]);
   o.status === 'fulfilled' ? status('ogn','ok',o.value) : streamLive() ? status('ogn','ok','') : status('ogn','err','✕');
-  if (streamLive()) $('n-ogn').textContent = ($('n-ogn').textContent ? $('n-ogn').textContent + ' · ' : '') + '1 s';
+
   a.status === 'fulfilled' ? status('adsb','ok',a.value) : status('adsb','err','✕');
   if (o.status === 'rejected' && !proxyBase()) $('st-ogn').parentElement.title = 'OGN non raggiungibile direttamente: imposta il proxy (Impostazioni)';
-  $('st-ogn').parentElement.title = o.status === 'fulfilled' ? 'Open Glider Network (FLARM, FANET, OGN tracker) · fonte: ' + (lastErr.src || 'live.glidernet.org') : 'OGN non risponde: ' + (lastErr.ogn || 'errore');
-  $('st-adsb').parentElement.title = a.status === 'fulfilled' ? 'ADS-B · fonte: ' + (lastErr.asrc || 'adsb.lol') + fiState : 'ADS-B non risponde: ' + (lastErr.adsb || 'errore');
+  $('st-ogn').parentElement.title = o.status === 'fulfilled' ? 'OGN: alianti, parapendii e altri velivoli con FLARM' : 'OGN: nessun dato al momento';
+  $('st-adsb').parentElement.title = a.status === 'fulfilled' ? 'ADS-B: aerei con transponder' : 'ADS-B: nessun dato al momento';
   for (const [k, v] of ac) if (Date.now() - v.seenAt > (KEEPLOST.includes(v.cat) ? LOST_MS : 5*60*1000)) ac.delete(k);
   render();
   if (sel) selRefresh();
@@ -1352,7 +1354,7 @@ function render(){
     if (S.altmax < 13000 && v.alt > S.altmax) continue;
     if (!v.mil && (milSeen.has(v.hex) || swissMil(v.hex, v.regLbl || v.reg))) v.mil = true;
     if (v.mil && v.hex) milSeen.add(v.hex);
-    if (S.mil === 'only' && !v.mil) continue;
+    if (S.mil === 'only' && !v.mil && !FLY.on) continue;   // in volo si vedono sempre tutti
     const al = alerts.get(v.id), cat = v.towing ? 'tow' : v.cat, color = al ? css(al.lvl === 2 ? '--c-ra' : '--c-ta') : css(TYPES[cat].c);
     const rot = ['para','drone','other'].includes(cat) ? 0 : v.trk;   // gli elicotteri ora hanno muso e coda: si girano
     const html = `<div class="ac ${sz}${lost ? ' lost' : ''}${gnd && !al ? ' gnd' : ''}${al ? ' al' + al.lvl : ''}"><div style="transform:rotate(${rot}deg)">${svgFor(cat, color, shapeOf(v, cat))}</div>` +
@@ -2105,7 +2107,7 @@ $('tlabel').addEventListener('click', () => {
 $('tgo').addEventListener('click', () => { setT(pickedT(), true); openPick(false); });
 $('tm10').addEventListener('click', () => { const t = (mode === 'live' ? nowS() : replayT) - 600; setT(t, true); syncPick(replayT || t); });
 $('tp10').addEventListener('click', () => { if (mode === 'live') return; const t = replayT + 600; setT(t, true); if (mode === 'replay') syncPick(replayT); else openPick(false); });
-$('baltb').addEventListener('click', () => { const h = !$('altrow').hidden; $('altrow').hidden = h; $('tpick').hidden = true; });   // la riga "Militari" non si mostra più
+$('baltb').addEventListener('click', () => { if (S.mil === 'only') { toggleMil(); return; } const h = !$('altrow').hidden; $('altrow').hidden = h; $('tpick').hidden = true; });   // la riga "Militari" non si mostra più
 /* scorciatoia nascosta: tenere premuto ~1 secondo su "ADS-B" in alto (o il tasto M sul computer) accende/spegne "solo militari".
    Quando è accesa, il bottone in basso a destra mostra MIL. */
 const milToast = document.createElement('div'); milToast.className = 'miltoast'; milToast.hidden = true; document.body.appendChild(milToast);
@@ -2162,7 +2164,7 @@ setInterval(() => { setWin(); if (mode === 'replay') $('trange').value = Math.ma
 /* ---------- interfaccia ---------- */
 const altLbl = () => {
   $('altmax-v').textContent = S.altmax >= 13000 ? 'tutte' : fmtAlt(S.altmax);
-  $('baltb').textContent = S.mil === 'only' ? 'MIL' : S.altmax >= 13000 ? '⇕' : '≤' + Math.round(S.altmax / 100) / 10 + 'k';
+  $('baltb').textContent = S.mil === 'only' ? 'MIL ✕' : S.altmax >= 13000 ? '⇕' : '≤' + Math.round(S.altmax / 100) / 10 + 'k';
   $('baltb').classList.toggle('on', S.altmax < 13000 || S.mil !== 'all');
   document.querySelectorAll('#milseg button').forEach(b => b.classList.toggle('on', b.dataset.m === S.mil));
 };
