@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>VoliAmo</title>
 <meta name="theme-color" content="#0f2233">
 <!-- app sul telefono: Aggiungi a schermata Home -->
@@ -345,6 +345,10 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 .apmk.nolbl b{display:none}
 .fdest{width:14px;height:14px;border-radius:50%;background:#d6008f;border:2px solid #fff;box-shadow:0 0 0 1px #d6008f}
 </style>
+<script>
+// iPhone: niente zoom della PAGINA (pizzico o doppio tocco fuori dalla carta): sposterebbe la barra in basso e i pulsanti
+['gesturestart','gesturechange','gestureend'].forEach(function(t){document.addEventListener(t,function(e){e.preventDefault();},{passive:false});});
+</script>
 </head>
 <body>
 <button id="recentre" type="button" hidden aria-label="Torna alla mia posizione">📍 Centra su di me</button>
@@ -463,7 +467,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.31</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.32</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -479,7 +483,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '20.31';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '20.32';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -511,10 +515,11 @@ function fixCat(cat, spd, alt, icaoType){
 const OGN_T = {1:'glider',2:'tow',3:'heli',4:'other',5:'power',6:'hang',7:'para',8:'power',9:'jet',11:'other',12:'other',13:'drone'}; // 0,10 sconosciuto · 14 veicolo a terra · 15 ostacolo
 const store = (() => { try { return window.localStorage; } catch (e) { return null; } })();
 const DEFAULT_PROXY = 'https://voliamo.matthews-pellegrini.workers.dev'; // il tuo worker: già inserito per tutti
-const S = Object.assign({proxy:DEFAULT_PROXY, every:3, unit:'m', trails:true, labels:true, altmax:13000, hideground:true, lowonly:false, ver:3,
+const S = Object.assign({asp:true, proxy:DEFAULT_PROXY, every:3, unit:'m', trails:true, labels:true, altmax:13000, hideground:true, lowonly:false, ver:4,
   show:Object.fromEntries(Object.keys(TYPES).map(k=>[k,true])), base:'ch.swisstopo.pixelkarte-farbe',
   fade:0.55, view:[46.75,8.3,8]}, (()=>{try{return JSON.parse(store?.getItem('vv')||'{}')}catch(e){return {}}})());
 if ((S.ver||1) < 3) { S.altmax = 13000; S.ver = 3; }
+if ((S.ver||1) < 4) { S.asp = true; S.ver = 4; }   // spazi aerei accesi di default
 S.hideground = false;   // si vedono anche i velivoli fermi a terra (es. elicotteri sulla piazzola), sbiaditi
 S.proxy = DEFAULT_PROXY; // sempre il tuo worker
 S.lowonly = false; S.trails = true; S.labels = true; // scie e scritte sempre attive S.show = Object.fromEntries(Object.keys(TYPES).map(k => [k, true])); // sempre tutti gli utenti dello spazio aereo
