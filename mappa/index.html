@@ -3170,8 +3170,8 @@ function flyApPop(a, mil, avio){
   const sfc = t => { const u = String(t || '').toUpperCase(); return u ? (SURF[u] ?? esc(String(t).toLowerCase())) : ''; };
   const g3 = h => String(Math.round(h) % 360).padStart(3, '0') + '°';
   const piste = a.rr && a.rr.length
-    ? a.rr.map(([id, sf, ln]) => `<b>${esc(id)}</b>${ln ? ` · ${ln} m` : ''}${sf ? ' · ' + sfc(sf) : ''}`)
-    : (a.r || []).map(r => { const [id, ...sf] = r.split(' '); return `<b>${esc(id)}</b>${sf.length ? ' · ' + sfc(sf.join(' ')) : ''}`; });
+    ? a.rr.map(([id, sf, ln]) => `<b>${esc(id)}</b>${ln ? ` · ${ln} m` : ''}${sf && sfc(sf) ? ' · ' + sfc(sf) : ''}`)
+    : (a.r || []).map(r => { const [id, ...sf] = r.split(' '); return `<b>${esc(id)}</b>${sf.length && sfc(sf.join(' ')) ? ' · ' + sfc(sf.join(' ')) : ''}`; });
   const html = `<div style="font:500 14px/1.35 Barlow,sans-serif;min-width:170px"><div style="font:700 16px 'Barlow Condensed',sans-serif">${avio ? '' : esc(a.id) + ' · '}${esc(apName(a))}</div>`
     + `${piste.length ? piste.map(x => 'Pista ' + x).join('<br>') : 'Piste: non indicate'}<br>`
     + `${a.e != null ? 'Quota ' + a.e + ' m' : ''}${a.f ? ' · <b>' + esc(a.f) + '</b>' : ''}`
