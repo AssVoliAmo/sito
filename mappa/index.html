@@ -428,6 +428,8 @@ body.attr-open .leaflet-control-attribution::before{content:""}
     <div class="riga"><input id="flybugs" type="number" min="0" max="30" step="1" inputmode="numeric" style="width:90px"> % di discesa in più</div>
     <label for="flyid">Il mio FLARM / transponder (codice ICAO, 6 caratteri)</label>
     <div class="riga"><input id="flyid" type="text" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="es. 4B1A2C" style="width:110px;text-transform:uppercase"> così non ti vedi doppio né ti dai l'allarme da solo</div>
+    <label style="display:flex;align-items:center;gap:8px;margin:4px 0 2px"><input id="flyogn" type="checkbox" style="width:22px;height:22px"> In volo invia la mia posizione a OGN</label>
+    <div class="sub" id="flyognst" style="margin:0 0 8px">Solo se il codice è registrato su ddb.glidernet.org.</div>
     <label for="flymg">Quota di sicurezza sul campo</label>
     <div class="riga"><input id="flymg" type="number" min="0" max="1000" step="50" inputmode="numeric" style="width:90px"> m sopra il campo di atterraggio</div>
     <label for="flyrg">Margine sopra le creste lungo la rotta</label>
@@ -453,7 +455,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.24</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.25</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -469,7 +471,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '20.24';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '20.25';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -2892,9 +2894,9 @@ const FLY = {on:false, aps:null, dest:null, auto:false, line:null, mk:null, rmk:
 try { const s = JSON.parse(localStorage.getItem('voliamo-volo') || '{}');
   if (s.def === 3 || s.def === 4 || s.def === 5) { for (const k of ['ac','mass','mc','bugs','mg','rg','wm','wd','ws']) if (s[k] != null) FLY[k] = s[k]; }
   if (s.def === 3 && s.rg === 200) FLY.rg = 150;   // nuovo predefinito: 150 m sopra le creste
-  FLY.auto = s.def >= 5 ? !!s.auto : false; FLY.myid = s.myid || ''; FLY.destId = s.dest || null;
+  FLY.auto = s.def >= 5 ? !!s.auto : false; FLY.myid = s.myid || ''; FLY.ogn = !!s.ogn; FLY.destId = s.dest || null;
   if (s.wind && Date.now() - s.wind.at < 3 * 3600e3) FLY.wind = s.wind; } catch (e) {}
-const flySave = () => { if (typeof flyAbSync === 'function') flyAbSync(); try { localStorage.setItem('voliamo-volo', JSON.stringify({def:5, myid:FLY.myid || '', ac:FLY.ac, mass:FLY.mass, mc:FLY.mc, bugs:FLY.bugs, mg:FLY.mg, rg:FLY.rg, wm:FLY.wm, wd:FLY.wd, ws:FLY.ws, wind:FLY.wind, auto:FLY.auto, dest:FLY.dest && FLY.dest.id})); } catch (e) {} };
+const flySave = () => { if (typeof flyAbSync === 'function') flyAbSync(); try { localStorage.setItem('voliamo-volo', JSON.stringify({def:5, myid:FLY.myid || '', ogn:!!FLY.ogn, ac:FLY.ac, mass:FLY.mass, mc:FLY.mc, bugs:FLY.bugs, mg:FLY.mg, rg:FLY.rg, wm:FLY.wm, wd:FLY.wd, ws:FLY.ws, wind:FLY.wind, auto:FLY.auto, dest:FLY.dest && FLY.dest.id})); } catch (e) {} };
 let POLARI = null;
 async function flyPolars(){ if (!POLARI) { try { POLARI = await (await fetch('polari.json')).json(); } catch (e) { POLARI = []; } } return POLARI; }
 const isPG = n => /^(Para|Delta|Swift)/.test(n);
@@ -3073,6 +3075,28 @@ function flyBest(lat, lon, alt){
   return best || FLY.dest;
 }
 setInterval(() => { const c = $('flyclock'); if (c && FLY.on) { const d = new Date(); c.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); } }, 5000);
+// ---- posizione a OGN (tramite il worker, solo con codice registrato su ddb.glidernet.org) ----
+async function ognCheck(){
+  const st = $('flyognst'); if (!st) return;
+  if (!FLY.myid) { st.textContent = 'Scrivi prima il codice FLARM/ICAO qui sopra.'; return; }
+  if (!proxyBase()) { st.textContent = 'Servizio non disponibile.'; return; }
+  st.textContent = 'Controllo il registro OGN…';
+  try {
+    const j = await (await fetch(proxyBase() + '/ddbcheck?id=' + FLY.myid, {cache:'no-store'})).json();
+    FLY.ognReg = j.registered && j.tracked;
+    st.textContent = j.error ? 'Registro OGN non raggiungibile: riprovo in volo.' : !j.registered ? '✗ Codice ' + FLY.myid + ' non registrato su ddb.glidernet.org: non invio niente.'
+      : !j.tracked ? '✗ Nel registro OGN il codice è «non tracciare»: non invio niente.'
+      : '✓ Registrato' + (j.reg ? ' (' + j.reg + (j.model ? ', ' + j.model : '') + ')' : '') + (FLY.ogn ? ': in volo invio la posizione ogni 5 s.' : '.');
+  } catch (e) { st.textContent = 'Registro OGN non raggiungibile: riprovo in volo.'; }
+}
+function ognSend(){
+  const s = FLY.last;
+  if (!FLY.on || !FLY.ogn || !FLY.myid || FLY.ognReg === false || !s || s.alt == null || (s.spd || 0) < 6 || !proxyBase()) return;
+  if (FLY.ognAt && Date.now() - FLY.ognAt < 5000) return;
+  FLY.ognAt = Date.now();
+  const u = proxyBase() + '/pos?id=' + FLY.myid + '&lat=' + s.lat.toFixed(5) + '&lon=' + s.lon.toFixed(5) + '&alt=' + Math.round(s.alt) + '&trk=' + Math.round(s.trk || 0) + '&spd=' + Math.round(s.spd * 3.6) + '&vz=' + (s.vz || 0).toFixed(1);
+  fetch(u, {cache:'no-store'}).then(r => r.json()).then(j => { if (j && /non registrato|non tracciare/.test(j.error || '')) FLY.ognReg = false; }).catch(() => {});
+}
 function flyAbSync(){ const b = $('flyab'); if (!b) return; b.classList.toggle('on', !!FLY.auto); b.setAttribute('aria-pressed', FLY.auto ? 'true' : 'false'); }
 /* prua: planando dritto davanti a me (miglior planata, MC 0, con il vento), fin dove la planata incontra il terreno */
 function flyReach(){
@@ -3146,7 +3170,7 @@ function flyFix(p){
     if (Date.now() - FLY.aglAt > 3000) { FLY.aglAt = Date.now(); elevAt(ms.lat, ms.lon, 12).then(h => { if (h != null && isFinite(h)) { FLY.agl = alt - h; flyDraw(); } }).catch(() => {}); }
   }
   FLY.last = {at:Date.now(), lat:ms.lat, lon:ms.lon, alt, spd, vz:ms.vz, trk:c.heading != null && isFinite(c.heading) && spd > 1 ? c.heading : (Math.hypot(ms.vx, ms.vy) > 1 ? (Math.atan2(ms.vx, ms.vy) * 180 / Math.PI + 360) % 360 : null)};
-  flyReach();
+  flyReach(); ognSend();
   if (spd > 3 && FLY.last.trk != null) windLearn(Date.now(), spd * Math.sin(FLY.last.trk * Math.PI / 180), spd * Math.cos(FLY.last.trk * Math.PI / 180), FLY.last.trk);
   if (FLY.auto && FLY.aps && (!FLY.bestAt || Date.now() - FLY.bestAt > 8000)) { FLY.bestAt = Date.now(); const b = flyBest(ms.lat, ms.lon, alt); if (b !== FLY.dest) { FLY.dest = b; flyApStyle(); } }
   flyDraw();
@@ -3348,7 +3372,7 @@ function flySetShow(){
     + `con MC ${FLY.mc}: <b>1:${(mcs.V / mcs.sk).toFixed(0)}</b> a ${Math.round(mcs.V * 3.6)} km/h → da 1000 m circa <b>${(mcs.V / mcs.sk).toFixed(0)} km</b><br>`
     + `vento: <b>${w.src === 'non ancora stimato' ? 'non ancora stimato (fai un giro completo in termica)' : windTxt(w) + ' km/h'}</b>${w.src === 'stimato' && FLY.wind ? ` · ${Math.round((Date.now() - FLY.wind.at) / 60000)} min fa` : ''}`;
 }
-$('flygear').addEventListener('click', async () => { await flyFillAc(); $('flyid').value = FLY.myid || ''; $('flybest').checked = FLY.auto; $('flyac').value = FLY.ac; $('flymc').value = FLY.mc; $('flybugs').value = FLY.bugs; $('flymg').value = FLY.mg; $('flyrg').value = FLY.rg; $('flywm').value = FLY.wm; flySetShow(); $('flyset').hidden = false; });
+$('flygear').addEventListener('click', async () => { await flyFillAc(); $('flyid').value = FLY.myid || ''; $('flyogn').checked = !!FLY.ogn; ognCheck(); $('flybest').checked = FLY.auto; $('flyac').value = FLY.ac; $('flymc').value = FLY.mc; $('flybugs').value = FLY.bugs; $('flymg').value = FLY.mg; $('flyrg').value = FLY.rg; $('flywm').value = FLY.wm; flySetShow(); $('flyset').hidden = false; });
 $('flysetx').addEventListener('click', () => { $('flyset').hidden = true; });
 $('flyexit').addEventListener('click', () => { $('flyset').hidden = true; flyOff(); });
 $('flyset').addEventListener('click', e => { if (e.target.id === 'flyset') $('flyset').hidden = true; });
@@ -3363,7 +3387,8 @@ $('flyab').addEventListener('click', ev => { ev.stopPropagation(); FLY.auto = !F
 $('flybest').addEventListener('change', () => { FLY.auto = $('flybest').checked; FLY.bestAt = 0; if (FLY.auto && FLY.last) { FLY.dest = flyBest(FLY.last.lat, FLY.last.lon, FLY.last.alt); flyApStyle(); } flySave(); flyDraw(); });
 $('flyid').addEventListener('change', () => { const h = $('flyid').value.trim().toUpperCase().replace(/^(FLR|ICA|OGN)/, ''); $('flyid').value = h;
   if (h && !/^[0-9A-F]{6}$/.test(h)) { alert('Il codice ICAO/FLARM ha 6 caratteri: cifre 0–9 e lettere A–F (es. 4B1A2C).'); return; }
-  FLY.myid = h; selfIds.clear(); selfMine(); flySave(); });
+  FLY.myid = h; selfIds.clear(); selfMine(); flySave(); FLY.ognReg = null; ognCheck(); });
+$('flyogn').addEventListener('change', () => { FLY.ogn = $('flyogn').checked; flySave(); ognCheck(); });
 $('flywm').addEventListener('change', () => { FLY.wm = $('flywm').value; FLY.terrKey = ''; FLY.terrAt = 0; flySave(); flySetShow(); flyDraw(); });
 $('flyauto').addEventListener('change', () => { FLY.auto = $('flyauto').checked; if (FLY.auto && FLY.last) FLY.dest = flyNearest(FLY.last.lat, FLY.last.lon); flySave(); flyList(); flyDraw(); });
 
