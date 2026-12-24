@@ -445,7 +445,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.12</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.13</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -461,7 +461,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '20.12';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '20.13';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -1645,9 +1645,21 @@ async function fullFlight(v){
   if (!sel.cur) $('btip').textContent = 'volo intero dal decollo · ' + src;
 }
 // unisce lo storico del server con le posizioni viste da quando la pagina è aperta, e tiene solo l'ultimo volo
+// mostra tutta la traccia nella parte di carta libera (sopra il pannello in basso)
+function fitSel(pts){
+  if (!sel || FLY.on || mode !== 'live' && mode !== 'replay') return;
+  const n = pts.length; if (n < 2 || (sel.fitN && n < sel.fitN * 1.3) || (sel.fits || 0) >= 2) return;
+  sel.fitN = n; sel.fits = (sel.fits || 0) + 1;
+  const b = L.latLngBounds(pts.map(p => [p[1], p[2]])); if (sel.v && isFinite(sel.v.lat)) b.extend([sel.v.lat, sel.v.lon]);
+  const top = (document.querySelector('.top')?.getBoundingClientRect().bottom || 60) + 10;
+  const dk = $('dock').getBoundingClientRect(), bot = Math.max(20, innerHeight - dk.top + 14);
+  if (follow) { free = true; freeSync(); }   // non tornare su di me mentre guardi la traccia
+  map.fitBounds(b, {paddingTopLeft:[24, top], paddingBottomRight:[24, bot], maxZoom:12, animate:true});
+}
 function selRefresh(){
   if (!sel) return;
   const v = sel.v, pts = sel.hist.slice();
+  setTimeout(() => fitSel(pts), 60);
   const loc = ac.get(sel.id) || [...ac.values()].find(x => sel.hex && x.hex === sel.hex);
   for (const h of (loc?.hist || [])) pts.push([Math.round(h[2] / 1000), h[0], h[1], h[3] ?? v.alt]);
   if (mode === 'live' && loc) pts.push([Math.round(loc.seenAt / 1000), loc.lat, loc.lon, loc.alt]);
@@ -2166,7 +2178,7 @@ async function keepAwake(on){
   } catch (e) { wakeLock = null; }
 }
 const recenter = () => { if (follow && me && !free) map.panTo(me, {animate:true, duration:.6}); };
-function freeSync(){ const b = $('recentre'); if (b) b.hidden = !(follow && free); }
+function freeSync(){ const b = $('recentre'); if (b) b.hidden = !(follow && free && FLY.on); }
 map.on('dragstart', () => { if (follow) { free = true; freeSync(); } });
 function locOn(){
   if (!navigator.geolocation) { alert('Il telefono non permette la localizzazione.'); return; }
@@ -2201,7 +2213,8 @@ function locOff(){
   me = null; myHist = []; keepAwake(false); alerts.clear(); $('tcas').hidden = true; render();
   $('locme').classList.remove('on', 'wait'); $('locme').setAttribute('aria-pressed', 'false');
 }
-$('locme').addEventListener('click', () => {
+$('locme').addEventListener('click', ev => {
+  if (follow && free && me) { free = false; freeSync(); lastUser = 0; map.setView(me, Math.max(map.getZoom(), 9), {animate:true}); return; }   // carta spostata: il primo tocco ti ricentra
   const off = follow; off ? locOff() : locOn();
   try { localStorage.setItem('voliamo-autoloc', off ? '0' : '1'); } catch (e) {}   // se la spegni tu, la prossima volta non parte da sola
 });
@@ -3050,7 +3063,7 @@ function flyBest(lat, lon, alt){
 }
 function flyAbSync(){ const b = $('flyab'); if (!b) return; b.classList.toggle('on', !!FLY.auto); b.setAttribute('aria-pressed', FLY.auto ? 'true' : 'false'); }
 function flyOn(){
-  FLY.on = true; FLY.bestAt = 0; flyAbSync(); map.doubleClickZoom.disable();
+  FLY.on = true; FLY.bestAt = 0; flyAbSync(); freeSync(); map.doubleClickZoom.disable();
   $('flybtns').append($('flygear'), $('flypg'));
   if (mode !== 'live') goLive(); FLY.t0 = null; FLY.home = null; FLY.maxAlt = null; FLY.base = null; FLY.peak = null;
   document.body.classList.add('flying'); $('fly').hidden = false; $('flybar').hidden = false;
@@ -3069,7 +3082,7 @@ function flyFit(){
 }
 addEventListener('resize', () => { if (FLY.on) flyFit(); });
 function flyOff(){
-  FLY.on = false; map.doubleClickZoom.enable(); document.body.classList.remove('attr-open');
+  FLY.on = false; freeSync(); map.doubleClickZoom.enable(); document.body.classList.remove('attr-open');
   $('flybar').append($('flygear'), $('flypg')); document.body.classList.remove('flying'); $('fly').hidden = true; $('flybar').hidden = true; $('flynear').hidden = true;
   $('flybtn').classList.remove('on'); $('flybtn').setAttribute('aria-pressed', 'false');
   if (FLY.line) { map.removeLayer(FLY.line); FLY.line = null; } if (FLY.mk) { map.removeLayer(FLY.mk); FLY.mk = null; } if (FLY.rmk) { map.removeLayer(FLY.rmk); FLY.rmk = null; }
