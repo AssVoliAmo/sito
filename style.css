@@ -75,5 +75,8 @@ p { max-width: 70ch; }
   .logo { font-size: 26px; gap: 8px; }
   .logo img { height: 40px; }
   .menu { top: 64px; }
+  .contenitore { padding: 0 14px; }
+  main p, main li { text-align: justify; hyphens: auto; -webkit-hyphens: auto; }   /* testo a filo su entrambi i lati */
+  main img { max-width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
