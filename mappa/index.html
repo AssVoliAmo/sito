@@ -432,7 +432,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v19.9</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.0</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -448,7 +448,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '19.9';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '20.0';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -3075,12 +3075,18 @@ function flyDraw(){
   const RT = FLY.route && d && FLY.route.dest === d.id && Date.now() - FLY.route.at < 120000 ? FLY.route : null;
   const T = FLY.terr && d && FLY.terr.key && FLY.terr.key.startsWith(d.id + ':') ? FLY.terr : null;
   const viaValli = RT && RT.path && RT.plen > RT.straight * 1.04;
+  const arr0 = arr;   // arrivo in linea retta, senza creste
   if (RT && arr != null) { if (RT.arr == null) arr = null; else if (viaValli || (T && T.deficit > 0)) arr = RT.arr; }
   const noRoute = RT && RT.arr == null && dist != null;
   const ridge = !RT && T && T.deficit > 0 && arr != null;
-  const arrV = d && dist != null && !sol ? 'no' : noRoute ? 'no' : arr == null ? '–' : ridge ? '−' + Math.round(T.deficit) : (arr > 0 ? '+' : '') + Math.round(arr);
-  const arrL = !d ? 'Arrivo' : !sol && dist != null ? 'Arrivo · vento troppo forte' : noRoute ? 'non raggiungibile: creste' : ridge ? 'Arrivo · cresta in mezzo!' : viaValli ? `Arrivo · per le valli ${(RT.plen / 1000).toFixed(0)} km` : `Arrivo${ldn ? ' · E nec. ' + Math.round(ldn) : ''}`;
-  const arrCell = cell(arrV, arrV === 'no' || arrV === '–' ? '' : 'm', arrL, noRoute || ridge || (d && dist != null && !sol) ? 'ridge' : arr == null ? '' : arr >= 0 ? 'ok' : 'bad');
+  // quanti metri mancano: il più grande tra la cresta sulla linea diritta e la quota che manca per arrivare sul campo
+  const miss = Math.max(T && T.deficit > 0 ? T.deficit : 0, arr0 != null && arr0 < 0 ? -arr0 : 0);
+  const short = (noRoute || ridge) && arr0 != null;
+  const arrV = d && dist != null && !sol ? 'no' : short ? '−' + Math.round(miss || 0) : arr == null ? '–' : (arr > 0 ? '+' : '') + Math.round(arr);
+  const arrL = !d ? 'Arrivo' : !sol && dist != null ? 'Arrivo · vento troppo forte'
+    : short ? (T && T.deficit > 0 && T.deficit >= (arr0 < 0 ? -arr0 : 0) ? 'Cresta in mezzo: mancano circa' : 'Arriveresti sotto il campo di circa')
+    : viaValli ? `Arrivo · per le valli ${(RT.plen / 1000).toFixed(0)} km` : `Arrivo${ldn ? ' · E nec. ' + Math.round(ldn) : ''}`;
+  const arrCell = cell(arrV, arrV === 'no' || arrV === '–' ? '' : 'm', arrL, d && dist != null && !sol ? 'ridge' : short ? 'bad' : arr == null ? '' : arr >= 0 ? 'ok' : 'bad');
   // rotta per le valli e area raggiungibile sulla carta
   if (RT && RT.path && viaValli) { if (!FLY.rline) FLY.rline = L.polyline(RT.path, {color:'#d6008f', weight:4, interactive:false}).addTo(map); else FLY.rline.setLatLngs(RT.path); }
   else if (FLY.rline) { map.removeLayer(FLY.rline); FLY.rline = null; }
