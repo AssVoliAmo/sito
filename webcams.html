@@ -59,6 +59,7 @@
   .lente .barra { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 16px; color: #fff; }
   .lente .barra strong { font-size: 17px; }
   .lente .corpo { flex: 1; position: relative; }
+  .lente img { cursor: zoom-out; }
   .lente img, .lente video, .lente iframe { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; border: 0; }
   .lente .chiudi { background: none; border: 1px solid #fff; color: #fff; min-height: 40px; padding: 0 16px; cursor: pointer; font-size: 14px; }
   .lente .barra a { color: #fff; font-size: 14px; }
@@ -213,7 +214,8 @@
   }
   $('elenco').addEventListener('click', e => { const b = e.target.closest('button.vista'); if (b) apri(+b.dataset.i); });
   $('chiudi').addEventListener('click', chiudi);
-  lente.addEventListener('click', e => { if (e.target === lente || e.target === corpo) chiudi(); });
+  // un tocco sull'immagine (o fuori) chiude e torna alle webcam; video e panorami 360° restano usabili
+  lente.addEventListener('click', e => { if (e.target === lente || e.target === corpo || (e.target.tagName === 'IMG' && corpo.contains(e.target))) chiudi(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !lente.hidden) chiudi(); });
 }
 </script>
