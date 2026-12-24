@@ -480,7 +480,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.38</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.39</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -496,7 +496,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '20.38';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '20.39';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -876,22 +876,24 @@ async function aspSync(){
   aspLayer.addTo(map);
   aspEtichette();
 }
-/* etichette sulla carta (come sulle carte aeronautiche): tipo e nome, quota da–a. Da zoom 9, solo per gli spazi abbastanza grandi
+/* etichette sulla carta (come sulle carte aeronautiche): tipo e nome, quota da–a. CTR da zoom 10, le altre da zoom 11, solo per gli spazi abbastanza grandi
    da contenerle, così la carta resta leggibile. */
 let aspLab = null;
 function aspEtichette(){
   if (aspLab) { map.removeLayer(aspLab); aspLab = null; }
-  if (!S.asp || !aspData || !aspLayer || map.getZoom() < 9) return;
+  if (!S.asp || !aspData || !aspLayer || map.getZoom() < 10) return;   // da lontano solo le linee: le scritte compaiono zoomando
   const vb = map.getBounds().pad(0.1), z = map.getZoom(); aspLab = L.layerGroup(); let n = 0;
   for (const a of aspData) {
     if (!a._bb) { a._bb = L.geoJSON(a.geometry).getBounds(); a._pt = aspPunto(a.geometry); }
     if (!a._pt || !vb.intersects(a._bb) || !vb.contains(a._pt)) continue;
     const w = map.latLngToContainerPoint(a._bb.getNorthEast()).x - map.latLngToContainerPoint(a._bb.getSouthWest()).x;
-    if (w < (z >= 11 ? 50 : 90)) continue;
-    const ctr = ASP_CTR.has(a.type), tipo = ASP_TYPE[a.type] || '', nome = aspNome(a).replace(new RegExp('^' + tipo + '\\s+', 'i'), '');
+    const ctr = ASP_CTR.has(a.type);
+    if (!ctr && z < 11) continue;                                  // zoom 10: solo le CTR · da zoom 11 anche TMA, CTA e le altre
+    if (w < (z >= 12 ? 60 : 110)) continue;
+    const tipo = ASP_TYPE[a.type] || '', nome = aspNome(a).replace(new RegExp('^' + tipo + '\\s+', 'i'), '');
     const html = `<div class="asplab${ctr ? ' ctr' : ''}"><b>${esc(tipo)} ${esc(nome)}</b><br>${esc(aspLim(a.lowerLimit))} – ${esc(aspLim(a.upperLimit))}</div>`;
     L.marker(a._pt, {pane:'aspPane', interactive:false, keyboard:false, icon:L.divIcon({className:'asplab-w', html, iconSize:null})}).addTo(aspLab);
-    if (++n > 60) break;
+    if (++n > 35) break;
   }
   aspLab.addTo(map);
 }
