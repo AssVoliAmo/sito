@@ -43,10 +43,11 @@
     .atis { grid-template-columns: 1fr; }
     .atis .ai { font-size: 11.5px; padding: 1px 0; }
     .small { font-size: 9.5px; }
-    img.pw { max-width: 100% !important; height: auto !important; }
+    img.pw { width: 100% !important; max-width: 100% !important; height: auto !important; }
     table.dati.lk td, table.dati.lk th { font-size: 10px; padding: 1px 2px; }
     table.lk { max-width: 100%; }
     table.dati { font-size: 12px; }
+    table.st { width: 100%; }   /* telefono: la tabella sta nello schermo, colonne strette */
     table.dati.st td { font-size: 10.5px; padding: 1px 2px; height: 17px; line-height: 1.1; }
     .arrow { width: 14px; height: 14px; }
     table.dati.st th { font-size: 9.5px; padding: 1px 2px; }
@@ -56,7 +57,7 @@
   }
 
   .pwbox { margin-top: 32px; }            /* una riga di spazio in più tra le immagini */
-  img.pw { width: 83.33% !important; max-width: 100% !important; height: auto; margin: 0 auto; box-sizing: border-box; }   /* 1/6 più bassi, proporzioni mantenute */
+  img.pw { width: 100% !important; max-width: 760px !important; height: auto; margin: 0 auto; box-sizing: border-box; }   /* larghi come il riquadro arancione dei numeri ATIS */
 
   .z1 { color: #e00000; }          /* rosso */
   .z2 { color: #f08000; }          /* arancione */
@@ -308,7 +309,7 @@ function renderTable(rows) {
   rows.sort((a, b) => (b.chx || 0) - (a.chx || 0));                      // da nord a sud
   if (!rows.length) return '';
 
-  let h = '<table class="dati st"><colgroup><col style="width:41%"><col style="width:11%"><col style="width:21%"><col style="width:10%"><col style="width:17%"></colgroup>'
+  let h = '<table class="dati st"><colgroup><col style="width:44%"><col style="width:10%"><col style="width:20%"><col style="width:10%"><col style="width:16%"></colgroup>'
         + '<tr><th>Stazione</th><th>Direzione vento</th><th>Vento medio – raffica (km/h)</th><th>Temp.</th><th>Last update</th></tr>';
   for (const s of rows) {
     const v = s.vel || 0, g = s.gust || 0, dir = s.dir;
