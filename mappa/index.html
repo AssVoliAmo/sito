@@ -808,7 +808,7 @@ const dabsBtn = document.createElement('button'); dabsBtn.type = 'button'; dabsB
 const dabsBox = document.createElement('div'); dabsBox.id = 'dabsbox'; dabsBox.hidden = true; document.body.appendChild(dabsBox);
 const dabsOra = t => new Date(t).toLocaleTimeString('it-CH', {hour:'2-digit', minute:'2-digit', timeZone:'Europe/Zurich'});
 const dabsSigla = s => { const m = /^\s*(?:LS-?)?([RDP])-?\s*(\d+[A-Z]*)\b/.exec(String(s || '').toUpperCase()); return m ? 'LS' + m[1] + m[2] : null; };
-function dabsOggi(){ const d = new Date().toISOString().slice(0, 10); return ((dabsJ && dabsJ.giorni) || []).find(g => g.data === d) || null; }
+function dabsOggi(){ const d = new Date().toLocaleDateString('sv-SE', {timeZone:'Europe/Zurich'}); /* data svizzera, non UTC */ return ((dabsJ && dabsJ.giorni) || []).find(g => g.data === d) || null; }
 function dabsPeriodi(z, data){
   const t0 = Date.parse(data + 'T00:00:00Z'), ms = s => t0 + (+s.slice(0, 2) * 60 + +s.slice(2)) * 60000;
   return z.orari.map(([a, b]) => { const x = ms(a); let y = ms(b); if (b.slice(2) === '59') y += 60000; if (y <= x) y += 864e5; return [x, y]; }).sort((p, q) => p[0] - q[0]);
