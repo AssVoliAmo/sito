@@ -447,7 +447,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.14</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.15</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -463,7 +463,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '20.14';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '20.15';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -1593,6 +1593,7 @@ async function select(v){
   showPhoto(v);
   if (cursorMk) { map.removeLayer(cursorMk); cursorMk = null; }
   sel = {id:v.id, hex:v.hex || '', v, pts:[], hist:[]};
+  if (follow && !FLY.on) { free = true; freeSync(); }   // la carta resta com'è: niente zoom né ritorno su di me
   $('baro').hidden = false;
   selInfo(); $('btip').textContent = 'carico la traccia…';
   drawSel();
@@ -1661,7 +1662,6 @@ function fitSel(pts){
 function selRefresh(){
   if (!sel) return;
   const v = sel.v, pts = sel.hist.slice();
-  setTimeout(() => fitSel(pts), 60);
   const loc = ac.get(sel.id) || [...ac.values()].find(x => sel.hex && x.hex === sel.hex);
   for (const h of (loc?.hist || [])) pts.push([Math.round(h[2] / 1000), h[0], h[1], h[3] ?? v.alt]);
   if (mode === 'live' && loc) pts.push([Math.round(loc.seenAt / 1000), loc.lat, loc.lon, loc.alt]);
