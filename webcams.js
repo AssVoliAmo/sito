@@ -20,7 +20,6 @@ const WEBCAM = [
   { zona: 'Panorami 360°', nome: 'Eggishorn – Aletsch Arena', tipo: 'panorama', src: 'https://aletschbahnen.roundshot.com/eggishorn/' },
   { zona: 'Svizzera centrale e Vallese', nome: 'Glacier Paradise – Zermatt', tipo: 'panorama', src: 'https://zbag.roundshot.com/matterhornglacierparadise/' },
   { zona: 'Gottardo, Uri e Grigioni', nome: 'Nätschen – Andermatt', tipo: 'foto', src: 'https://webcam.skiarena.ch/naetschen/image.jpg' },
-  { zona: 'Gottardo, Uri e Grigioni', nome: "Passo dell'Oberalp", tipo: 'foto', src: 'https://webcam.skiarena.ch/oberalppass/image.jpg' },
   { zona: 'Panorami 360°', nome: 'Gütsch – Andermatt', tipo: 'panorama', src: 'https://andermatt-sedrun-disentis.roundshot.com/guetsch/' },
   { zona: 'Gottardo, Uri e Grigioni', nome: 'Gurschen – Andermatt', dir: 'nord', tipo: 'foto', src: 'https://www.sky-cam.ch/skiarena/gurschen_N/gurschen_N.jpg' },
   { zona: 'Panorami 360°', nome: 'Gemsstock – Andermatt', tipo: 'panorama', src: 'https://andermatt-sedrun-disentis.roundshot.com/gemsstock/' },
