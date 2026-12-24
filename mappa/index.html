@@ -245,6 +245,14 @@ body.flying #tcas.info{background:rgba(255,255,255,.92);border-left:6px solid va
 #brand,#pill-adsb{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 .miltoast{position:fixed;left:50%;top:76px;transform:translateX(-50%);z-index:900;padding:7px 14px;border-radius:10px;background:rgba(31,45,58,.92);color:#fff;font:600 14px Barlow,system-ui,sans-serif;pointer-events:none}
 .miltoast[hidden]{display:none}
+#dabsbtn{position:fixed;z-index:1000;left:10px;top:calc(max(10px,env(safe-area-inset-top)) + 40px);border:0;color:var(--ink);font-family:inherit;font-weight:600;cursor:pointer}
+#dabsbox{position:fixed;z-index:1100;left:10px;top:calc(max(10px,env(safe-area-inset-top)) + 80px);width:min(340px,calc(100vw - 20px));max-height:60vh;overflow:auto;box-sizing:border-box;background:var(--panel);color:var(--ink);border-radius:14px;padding:12px 14px;box-shadow:0 6px 24px rgba(0,0,0,.3);font:500 14px/1.4 Barlow,system-ui,sans-serif}
+#dabsbox[hidden]{display:none}
+body.flying #dabsbtn{left:6px;top:calc(var(--flyt,0px) + 6px);z-index:999} body.flying #dabsbox{left:6px;top:calc(var(--flyt,0px) + 44px);max-height:50vh}
+#dabsbox .dh{display:flex;justify-content:space-between;align-items:center;font-size:17px}
+#dabsbox p{margin:6px 0} #dabsbox .sub{font-size:12px;color:var(--mute)} #dabsbox .att{color:#b91c1c;font-weight:700}
+#dabsbox .dz{border-top:1px solid rgba(128,128,128,.35);padding:7px 0}
+#dabsbox label{display:flex;align-items:center;gap:8px;margin:8px 0} #dabsbox input{width:20px;height:20px} #dabsbox a{color:inherit}
 .lwbox{margin:10px 0;padding:8px 10px;border:1px solid #e3e6ea;border-radius:10px;font:500 14px Barlow,system-ui,sans-serif}
 .lwbtn{display:inline-block;margin:6px 6px 0 0;padding:5px 10px;border:1px solid #c9ced6;border-radius:8px;background:#fff;font:600 13px Barlow,system-ui,sans-serif;cursor:pointer}
 .lw{width:14px;height:5px;border-radius:2px;border:1px solid #fff;box-sizing:content-box}
@@ -467,7 +475,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.32</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.33</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -483,7 +491,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '20.32';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '20.33';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -786,6 +794,97 @@ async function aspSync(){
       l.bindPopup(`<b>${esc(a.name || '')}</b><br>${ASP_TYPE[a.type] || 'Spazio aereo'}${a.icaoClass != null && a.icaoClass < 7 ? ' · classe ' + ASP_CLS[a.icaoClass] : ''}<br>${aspLim(a.lowerLimit)} – ${aspLim(a.upperLimit)}`); }
   }).addTo(map);
 }
+/* ===== DABS (zone attive oggi, skyguide) =====
+   Il PDF viene letto ogni 20 minuti da GitHub (strumenti/dabs.py) e messo nel ramo "dati".
+   Rosso = attiva adesso, arancione = si attiva più tardi oggi, finita = sparisce. Orari del DABS in UTC.
+   Contorno vero da openAIP se la sigla corrisponde (es. LSR9), altrimenti il cerchio indicato dal DABS.
+   Se i dati mancano o sono vecchi il pulsante diventa grigio con "!": mai far credere che non ci sia nulla.
+   Le CTR/TMA HX non sono nel DABS. */
+const DABS_URL = 'https://raw.githubusercontent.com/AssVoliAmo/sito/dati/dabs.json';
+let dabsJ = null, dabsErr = '', dabsLayer = null, dabsKey = '', aspTutti = null;
+map.createPane('dabsPane'); map.getPane('dabsPane').style.zIndex = 375;
+const dabsBtn = document.createElement('button'); dabsBtn.type = 'button'; dabsBtn.id = 'dabsbtn'; dabsBtn.className = 'pill'; document.body.appendChild(dabsBtn);
+const dabsBox = document.createElement('div'); dabsBox.id = 'dabsbox'; dabsBox.hidden = true; document.body.appendChild(dabsBox);
+const dabsOra = t => new Date(t).toLocaleTimeString('it-CH', {hour:'2-digit', minute:'2-digit', timeZone:'Europe/Zurich'});
+const dabsSigla = s => { const m = /^\s*(?:LS-?)?([RDP])-?\s*(\d+[A-Z]*)\b/.exec(String(s || '').toUpperCase()); return m ? 'LS' + m[1] + m[2] : null; };
+function dabsOggi(){ const d = new Date().toISOString().slice(0, 10); return ((dabsJ && dabsJ.giorni) || []).find(g => g.data === d) || null; }
+function dabsPeriodi(z, data){
+  const t0 = Date.parse(data + 'T00:00:00Z'), ms = s => t0 + (+s.slice(0, 2) * 60 + +s.slice(2)) * 60000;
+  return z.orari.map(([a, b]) => { const x = ms(a); let y = ms(b); if (b.slice(2) === '59') y += 60000; if (y <= x) y += 864e5; return [x, y]; }).sort((p, q) => p[0] - q[0]);
+}
+function dabsStato(z, data){ const n = Date.now(), p = dabsPeriodi(z, data); return p.some(([a, b]) => n >= a && n < b) ? 2 : p.some(([a]) => a > n) ? 1 : 0; }
+/* perché i dati non sono sicuri ('' = tutto a posto) */
+function dabsProblema(){
+  if (!dabsJ) return dabsErr || 'non ancora caricato';
+  const g = dabsOggi(); if (!g) return 'manca il bollettino di oggi';
+  if (g.errore) return 'il bollettino di oggi non si è letto bene';
+  // le versioni nuove escono alle 9, 13 e 16 (ora svizzera): dopo 75 minuti deve esserci
+  const hm = +new Date().toLocaleTimeString('de-CH', {hour:'2-digit', minute:'2-digit', timeZone:'Europe/Zurich', hour12:false}).replace(':', '');
+  const uscita = hm >= 1715 ? 16 : hm >= 1415 ? 13 : hm >= 1015 ? 9 : 0;
+  if (uscita) {
+    const l = new Date(g.generato).toLocaleString('sv-SE', {timeZone:'Europe/Zurich'}), h = +l.slice(11, 13) + +l.slice(14, 16) / 60;
+    if (l.slice(0, 10) < g.data || h < uscita - 1.5) return 'potrebbe mancare l’ultimo aggiornamento';
+  }
+  return '';
+}
+function dabsLim(s){ return String(s || '?').replace(/\s*\/\s*/, ' / '); }
+function dabsInfo(z, g){
+  const st = dabsStato(z, g.data), n = Date.now();
+  return `<b style="color:${st === 2 ? '#dc2626' : '#c2610c'}">${st === 2 ? 'ATTIVA ADESSO' : st === 1 ? 'Si attiva più tardi' : 'Finita per oggi'}</b><br><b>${esc(z.id)}</b>${z.notam && z.notam !== z.id ? ' · ' + esc(z.notam) : ''}`
+    + `<br>${dabsPeriodi(z, g.data).map(([a, b]) => `<span style="${b <= n ? 'opacity:.5;text-decoration:line-through' : ''}">${dabsOra(a)}–${dabsOra(b)}</span>`).join(', ')} (ora svizzera)<br>${esc(dabsLim(z.basso))} – ${esc(dabsLim(z.alto))}<br><small>${esc(z.testo)}</small>`;
+}
+async function dabsForme(){   // contorni veri, una volta sola
+  if (aspTutti || !proxyBase()) return;
+  try {
+    const r = await fetch(`${proxyBase()}/aip/alpi`); let a = null;
+    if (r.ok) a = ((await r.json()).items || []).map(x => ({n:x.n, g:x.g}));
+    else { const r2 = await fetch(`${proxyBase()}/aip/spazi?country=CH&limit=1000`); if (r2.ok) a = ((await r2.json()).items || []).map(x => ({n:x.name, g:x.geometry})); }
+    if (a) { aspTutti = new Map(); a.forEach(x => { const s = /^LS/i.test(x.n || '') && dabsSigla(x.n); if (s && x.g) (aspTutti.get(s) || aspTutti.set(s, []).get(s)).push(x.g); }); }
+  } catch (e) {}
+}
+function dabsDraw(){
+  const g = dabsOggi(), pr = dabsProblema(), zone = g && g.zone || [], st = zone.map(z => dabsStato(z, g.data));
+  const ora = st.filter(s => s === 2).length, poi = st.filter(s => s === 1).length;
+  dabsBtn.innerHTML = `<span class="dot" style="background:${pr ? '#64748b' : ora ? '#dc2626' : poi ? '#f08000' : '#94a3b8'}"></span> DABS ${pr ? '!' : S.dabs === false ? 'spento' : ora + poi}`;
+  dabsBtn.setAttribute('aria-label', 'DABS: ' + (pr || ora + ' zone attive, ' + poi + ' più tardi'));
+  const key = [S.dabs, g && g.generato, st.join(''), aspTutti ? 1 : 0].join('|');
+  if (key !== dabsKey) {
+    dabsKey = key; if (dabsLayer) { map.removeLayer(dabsLayer); dabsLayer = null; }
+    if (S.dabs !== false) {
+      dabsLayer = L.layerGroup();
+      zone.map((z, i) => [z, st[i]]).filter(x => x[1]).sort((a, b) => a[1] - b[1]).forEach(([z, s]) => {
+        const stile = {pane:'dabsPane', color: s === 2 ? '#dc2626' : '#f08000', weight:2.5, fillOpacity: s === 2 ? .28 : .18};
+        const f = aspTutti && aspTutti.get(dabsSigla(z.id));
+        const nota = f ? '' : '<br><small><i>Cerchio del DABS: contiene la zona, il contorno esatto è nel NOTAM</i></small>';
+        (f ? f.map(q => L.geoJSON(q, {pane:'dabsPane', style:() => stile})) : [L.circle([z.lat, z.lon], Object.assign({radius: z.km * 1000}, stile))])
+          .forEach(l => l.bindPopup(() => dabsInfo(z, g) + nota).addTo(dabsLayer));
+      });
+      dabsLayer.addTo(map);
+    }
+  }
+  if (!dabsBox.hidden) dabsPannello();
+}
+function dabsPannello(){
+  const g = dabsOggi(), pr = dabsProblema(), zone = (g && g.zone || []).filter(z => dabsStato(z, g.data)).sort((a, b) => dabsStato(b, g.data) - dabsStato(a, g.data));
+  dabsBox.innerHTML = `<div class="dh"><b>DABS di oggi</b><button type="button" class="x" aria-label="Chiudi">×</button></div>`
+    + (pr ? `<p class="att">⚠ Attenzione: ${esc(pr)}. Controlla il DABS ufficiale.</p>` : '')
+    + (g ? `<p class="sub">Versione ${g.versione}, preparata alle ${dabsOra(g.generato)}</p>` : '')
+    + (zone.length ? zone.map(z => `<div class="dz">${dabsInfo(z, g)}</div>`).join('') : g && !g.errore ? '<p>Nessuna zona attiva o in arrivo nel bollettino.</p>' : '')
+    + (g && g.avvisi && g.avvisi.length ? '<p class="sub"><b>Avvisi generali (non disegnati)</b></p>' + g.avvisi.map(z => `<div class="dz"><b>${esc(z.id)}</b> ${dabsPeriodi(z, g.data).map(([a, b]) => b - a >= 864e5 ? 'tutto il giorno' : dabsOra(a) + '–' + dabsOra(b)).join(', ')} · ${esc(dabsLim(z.basso))} – ${esc(dabsLim(z.alto))}<br><small>${esc(z.testo)}</small></div>`).join('') : '')
+    + `<label><input type="checkbox" ${S.dabs === false ? '' : 'checked'}> Mostra le zone sulla mappa</label>`
+    + `<p class="sub">Le CTR e TMA HX non sono nel DABS: ascolta l’ATIS. Solo informativo, fanno fede <a href="https://www.skybriefing.com/o/dabs?today" target="_blank" rel="noopener">DABS</a> e NOTAM ufficiali.</p>`;
+  dabsBox.querySelector('.x').onclick = () => { dabsBox.hidden = true; };
+  dabsBox.querySelector('input').onchange = e => { S.dabs = e.target.checked; save(); dabsDraw(); };
+}
+dabsBtn.onclick = () => { dabsBox.hidden = !dabsBox.hidden; if (!dabsBox.hidden) dabsPannello(); };
+async function dabsLoad(){
+  try { const r = await fetch(DABS_URL + '?t=' + Math.floor(Date.now() / 3e5), {cache:'no-store'}); if (!r.ok) throw new Error('HTTP ' + r.status); dabsJ = await r.json(); dabsErr = ''; }
+  catch (e) { dabsErr = 'bollettino non raggiungibile'; }   // resta l'ultimo letto, con i controlli di data
+  const g = dabsOggi(); if (g && (g.zone || []).length) await dabsForme();
+  dabsDraw();
+}
+dabsDraw(); setTimeout(dabsLoad, 1200); setInterval(dabsLoad, 5 * 60000); setInterval(dabsDraw, 20000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { dabsDraw(); dabsLoad(); } });
 function setBase(k){
   const b = BASES[k] || BASES.osm; S.map = BASES[k] ? k : 'osm';
   [baseLayer, overLayer, shadeLayer].forEach(l => { if (l) map.removeLayer(l); }); overLayer = shadeLayer = null;
