@@ -61,6 +61,7 @@
   .obs b{position:absolute;left:9px;top:-7px;font:800 10px Inter,sans-serif;color:#0f172a;background:rgba(255,255,255,.85);border-radius:4px;padding:0 3px;white-space:nowrap}
   .pop{font:12px Inter,sans-serif;line-height:1.45}.pop table{margin:4px 0;border-collapse:collapse}.pop td{padding:1px 8px 1px 0}.pop small{color:#64748b}
   .leaflet-popup-content-wrapper{border-radius:12px}
+  .leaflet-container a.leaflet-popup-close-button{width:36px;height:36px;font:400 26px/34px Inter,sans-serif;right:0;top:0;color:#475569}   /* X grande, facile da toccare col dito */
   .pin{width:14px;height:14px;border-radius:50%;background:#1f2933;border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.35);transform:translate(-50%,-50%)}
   /* Barra temporale */
   .bar{left:50%;bottom:0;transform:translateX(-50%);width:min(940px,100%);padding:8px 12px calc(4px + env(safe-area-inset-bottom));box-sizing:border-box;border-radius:16px 16px 0 0}
@@ -615,7 +616,7 @@
       GUx[i]=GCx[i]*sg2*mg; GUy[i]=GCy[i]*sg2*mg;}
   }
   /* --- vento in ogni punto della vista (rifatto a ogni cambio di ora, quota o misure) --- */
-  var FU=null, FV=null, FM=null, FT=null, bias=null;   // FT: brezza di valle termica (km/h, + risale / − scende)   // bias: scarto medio modello–misure nella vista
+  var FU=null, FV=null, FM=null, FT=null, bias=null, FLR=null;   // FT: brezza di valle termica (km/h, + risale / − scende)   // bias: scarto medio modello–misure nella vista
   // diagnosi (console): __fav(lat,lon) → valori della cella
   window.__fav=function(lat,lon){var p=map.latLngToContainerPoint([lat,lon]),c=Math.round(p.x/S),r=Math.round(p.y/S),i=r*GC+c; if(!FU||c<0||r<0||c>=GC||r>=GR)return null;
     var f=function(x){return x==null?null:Math.round(x*100)/100;}, sp=Math.sqrt(FU[i]*FU[i]+FV[i]*FV[i]);
@@ -686,9 +687,9 @@
     // Prima annoto per ogni stazione quanto dava il modello lì (si vede nel popup e nella legenda), senza deformare la carta lontano dalle stazioni.
     // In QUOTA le stazioni non modificano la carta: anche a 2000–3000 m misurano a pochi metri dal suolo,
     // dove l'attrito del terreno rallenta il vento (o lo accelera su una cresta). La carta in quota mostra il vento libero.
-    bias=null;
+    bias=null; FLR=null;
     if(showO&&obs&&tIdx===liveIdx){
-      var SU=new Float32Array(n),SV=new Float32Array(n),SW=new Float32Array(n),Rp=12000/mpp, eS=0, eN=0;
+      var SU=new Float32Array(n),SV=new Float32Array(n),SW=new Float32Array(n),Rp=12000/mpp, eS=0, eN=0; FLR=ground?new Float32Array(n):null;
       obs.forEach(function(o){
         o._m=null;
         if(o.d==null||isNaN(o.d)||o.v==null)return; if(!ground&&!obsVisible(o))return;
@@ -700,6 +701,7 @@
         for(var rr=r0;rr<=r1;rr++)for(var cc=c0;cc<=c1;cc++){var ii=rr*GC+cc; if(!FM[ii])continue;
           var dk=Math.sqrt((cc*S-p.x)*(cc*S-p.x)+(rr*S-p.y)*(rr*S-p.y))*mpp/1000, w=Math.exp(-dk*dk/25);
           if(ground&&GOk[ii]&&o.h!=null){var dh=(GH[ii]-o.h)/500;w*=Math.exp(-dh*dh);}
+          if(FLR&&o.v>=8){var wf=Math.exp(-dk*dk/9)*(o.h!=null&&GOk[ii]?Math.exp(-Math.pow((GH[ii]-o.h)/400,2)):1), fl=o.v*Math.min(1,wf*1.25); if(fl>FLR[ii])FLR[ii]=fl;}
           if(rankOf(o)>=2)w*=0.5;
           if(ground)w*=Math.min(1,Math.max(0.15,o.v/10));   // vento debole (2–5 km/h): direzione incerta, pesa poco
           if(w<0.01)continue; SU[ii]+=ux*w;SV[ii]+=uy*w;SW[ii]+=w;}
@@ -716,6 +718,10 @@
       var s0=Math.sqrt(FU[i]*FU[i]+FV[i]*FV[i]); FU[i]-=exx*cu*k2; FV[i]-=eyy*cu*k2;
       var s1=Math.sqrt(FU[i]*FU[i]+FV[i]*FV[i]); if(s1>0.5){var m=Math.sqrt(s0/s1);FU[i]*=m;FV[i]*=m;}   // l'aria aggira l'ostacolo e accelera un po'
     }
+    // al suolo le stazioni misurano a pochi metri dal terreno, dove il vento è già frenato: intorno a una stazione (~3 km, quota simile)
+    // la carta non può mostrare meno vento di quello misurato → stesso colore tra la freccia della stazione e la carta
+    if(FLR)for(i=0;i<n;i++){if(!FLR[i]||!FM[i])continue; var s2=Math.sqrt(FU[i]*FU[i]+FV[i]*FV[i]);
+      if(s2<FLR[i]){if(s2>0.3){var k3=FLR[i]/s2;FU[i]*=k3;FV[i]*=k3;}}}
   }
   /* ===== PROBABILITÀ DI FAVONIO in ogni punto =====
      Dalle coppie sud–nord (Lugano–Zurigo, Locarno–Altdorf, Domodossola–Interlaken, Aosta–Sion, Chiavenna–Coira, Bolzano–Innsbruck):
@@ -1251,8 +1257,10 @@
   // quota delle stazioni da mostrare a ogni livello (± tolleranza): in quota solo le stazioni vicine a quella quota
   var SBAND={'925hPa':[350,1150],'850hPa':[1100,1950],'800hPa':[1600,2500],'700hPa':[2400,3500],'600hPa':[3300,5000]};
   function obsVisible(o){var b=SBAND[level]; if(!b)return true; return o.h!=null&&o.h>=b[0]&&o.h<=b[1];}
-  (function(){var el=document.getElementById('gleg'), h='<span style="margin-right:2px"><b>Raffiche</b></span>';
-    GCL.forEach(function(c){h+='<span><i style="background:'+c[1]+'"></i>'+c[2]+'</span>';}); el.innerHTML=h+'<span>km/h</span><span id="gbias"></span>';})();
+  // legenda: la stessa scala per la carta e per le frecce delle stazioni (vento medio)
+  (function(){var el=document.getElementById('gleg'), st=HCS.map(function(c){return 'rgb('+c[1].join(',')+') '+Math.round(c[0]/60*100)+'%';}).join(',');
+    el.innerHTML='<span style="margin-right:4px"><b>Vento</b></span><span style="display:inline-flex;flex-direction:column;min-width:170px;flex:1;max-width:260px"><i style="display:block;height:8px;border-radius:4px;background:linear-gradient(90deg,'+st+')"></i>'+
+      '<span style="display:flex;justify-content:space-between;font-size:10px">'+[0,10,20,30,40,50,'60+'].map(function(x){return '<span>'+x+'</span>';}).join('')+'</span></span><span>km/h</span><span id="gbias"></span>';})();
   function gBias(){var el=document.getElementById('gbias'); if(!el)return;
     el.textContent=bias?'· scarto medio modello–misure: '+Math.round(bias.e)+' km/h su '+bias.n+' stazioni'+(level==='10m'?'':' (in quota le stazioni misurano vicino al suolo: vento di solito più debole)'):'';}
   function updateObs(){
@@ -1267,7 +1275,7 @@
     list.forEach(function(it){
       var o=it.o, rk=rankOf(o); if((rk>=1&&z<8)||(rk>=2&&z<9.5))return;
       if(cs){var p=map.latLngToContainerPoint(o.ll), key=Math.floor(p.x/cs)+'_'+Math.floor(p.y/cs); if(used[key])return; used[key]=1;}
-      var mt=isMount(o), dk=danger(o.d,o.v,o.g,sideOf(o.ll),o.n), gv=it.gv, k=gcls(gv), c=GCL[k][1], sc=k?'#fff':'#334155', op=k?1:0.85, g='';
+      var mt=isMount(o), dk=danger(o.d,o.v,o.g,sideOf(o.ll),o.n), gv=it.gv, rg=hrgb(o.v||0), k=(o.v||0)>=12?1:0, c='rgb('+rg.join(',')+')', sc=k?'#fff':'#334155', op=1, g='';
       if(o.d!=null&&!isNaN(o.d)){
         // freccia a "dardo": coda sottile che si allarga verso la punta, bordo bianco e ombra leggera
         var L2=(18+Math.min(o.v,60)*0.45)/2, hd=7.5, hw=6.5, tw=1.3, bw=o.v>=30?3:2.4;
@@ -1345,7 +1353,11 @@
   var pcan=document.getElementById('pcan'), pctx=pcan.getContext('2d');
   // Clic sulla carta: perché (e con che probabilità) il favonio da nord o da sud arriva in quel punto
   function pctTxt(x){return Math.round(x*100)+' %';}
+  var popOpen=false, popClosedAt=0;
+  map.on('popupopen',function(){popOpen=true;});
+  map.on('popupclose',function(){popOpen=false; popClosedAt=Date.now();});
   map.on('click',function(e){
+    if(popOpen||Date.now()-popClosedAt<450){map.closePopup(); return;}   // con una scheda aperta il tocco sulla carta la chiude e basta
     if(!times.length)return;
     var ll=[e.latlng.lat,e.latlng.lng], bk=null, bd=1e9, cg=crestAt(ll);
     SN.forEach(function(k){if(!pairState[k])return; var d=Math.abs(parc(k)-cg.arc); if(d<bd){bd=d;bk=k;}});   // coppia più vicina LUNGO LA CATENA
