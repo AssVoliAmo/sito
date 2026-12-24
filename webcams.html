@@ -40,6 +40,8 @@
   .vista.pano { cursor: default; background: #f2f0f4; }
   .vista.pano { overflow: hidden; }
   .vista.pano iframe { position: absolute; top: 0; bottom: 0; left: -64px; width: calc(100% + 128px); height: 100%; border: 0; }   /* i pulsanti laterali del panorama restano fuori dal riquadro */
+  .vista.pano.carta { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; aspect-ratio: 16 / 6; text-decoration: none; color: #fff; background: linear-gradient(160deg, #6d8fb3, #2f4d6e 60%, #e9eef3); border-radius: 6px; }
+  .vista.pano.carta .ico { font-size: 34px; } .vista.pano.carta b { font-size: 18px; } .vista.pano.carta span:last-child { font-size: 13px; opacity: .9; }
   .vista.pano .tocco { position: absolute; inset: 0; z-index: 2; display: none; background: transparent; border: 0; cursor: pointer; }
   @media (pointer: coarse), (max-width: 700px) { .vista.pano .tocco { display: block; } }   /* telefono: un tocco apre il panorama a tutto schermo */
   .cam .apri { color: var(--malva-chiaro); text-decoration: underline; text-underline-offset: 3px; }
@@ -88,6 +90,8 @@
   const fonti = c => Array.isArray(c.src) ? c.src : [c.src];
   const conT = u => u + (u.includes('?') ? '&' : '?') + 't=' + Date.now();
 
+  // telefono: i panorami non si incorporano (la barra dell'ora e il banner dei cookie del sito della webcam coprirebbero tutto)
+  const TEL = matchMedia('(pointer: coarse), (max-width: 700px)').matches;
   // ── disegno l'elenco nell'ordine di webcams.js ──
   $('elenco').innerHTML = '<div class="cams">' +
     WEBCAM.map((c, i) =>
@@ -97,7 +101,8 @@
           ? '<a class="agg apri" href="' + esc(c.src) + '" target="_blank" rel="noopener">Apri a schermo intero ↗</a></div>'
           : '<span class="agg" id="agg' + i + '">' + (c.tipo === 'video' ? 'Video in diretta' : '') + '</span></div>') +
         (c.tipo === 'panorama'
-          ? '<div class="vista pano"><iframe src="' + esc(c.src) + '" title="Panorama 360° ' + esc(c.nome) + '" loading="lazy" allow="fullscreen" allowfullscreen></iframe><a class="tocco" href="' + esc(c.src) + '" aria-label="Apri a schermo intero ' + esc(c.nome) + '"></a></div>'
+          ? (TEL ? '<a class="vista pano carta" href="' + esc(c.src) + '"><span class="ico">🌄</span><b>Panorama 360°</b><span>tocca per aprire a schermo intero</span></a>'
+             : '<div class="vista pano"><iframe src="' + esc(c.src) + '" title="Panorama 360° ' + esc(c.nome) + '" loading="lazy" allow="fullscreen" allowfullscreen></iframe></div>')
           : '<button class="vista" data-i="' + i + '" aria-label="Ingrandisci ' + esc(c.nome) + '"><span class="msg" id="msg' + i + '">Caricamento…</span></button>') +
       '</article>'
     ).join('') + '</div>';
