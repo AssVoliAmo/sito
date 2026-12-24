@@ -432,7 +432,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.2</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.3</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -448,7 +448,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '20.2';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '20.3';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -1826,6 +1826,7 @@ const closeSel = () => { sel = null; drawSel(); if (cursorMk) { map.removeLayer(
 $('bclose').addEventListener('click', closeSel);
 // tocco sulla carta: se c'è un velivolo vicino al dito (entro ~32 px) lo apre, altrimenti chiude la scheda
 map.on('click', e => {
+  if (typeof flyApTap === 'function' && flyApTap(e)) return;   // in volo: vicino a un campo vince il campo, non gli aerei parcheggiati
   let best = null, bd = 32;
   for (const m of marks.values()) {
     if (!m.v) continue;
@@ -3131,7 +3132,7 @@ function flyApLayer(){
       const mil = /Air Base|Militär|militare/i.test(a.n), avio = isAvio(a), lbl = avio ? apName(a).replace(/^(Aviosuperficie|Campo di [Vv]olo|Flugplatz|Altiport|Aérodrome)\s+(d[ie]l?l?[a']?\s*)?/i, '').slice(0, 18) : a.id;
       const m = L.marker([a.la, a.lo], {icon:L.divIcon({className:'', html:`<div class="apmk${mil ? ' mil' : ''}${avio ? ' avio' : ''}"><i></i><b>${esc(lbl)}</b></div>`, iconSize:[90, 18], iconAnchor:[8, 9]}), keyboard:false, zIndexOffset:-500,
         title:`${avio ? '' : a.id + ' '}${apName(a)}${a.e != null ? ' · ' + a.e + ' m' : ''}${a.f ? ' · ' + a.f : ''}${mil ? ' · militare: solo emergenza' : ''}${avio ? ' · aviosuperficie: chiedi prima al gestore' : ''}`});
-      m.on('click', ev => { L.DomEvent.stopPropagation(ev); FLY.dest = a; FLY.auto = false; flySave(); flyApStyle(); flyDraw(); flyApPop(a, mil, avio); });
+      m.on('click', ev => { L.DomEvent.stopPropagation(ev); if (ev.containerPoint && flyApTap(ev)) return; FLY.dest = a; FLY.auto = false; flySave(); flyApStyle(); flyDraw(); flyApPop(a, mil, avio); });   // vince il punto più vicino al dito
       m.addTo(FLY.apL); FLY.apM.set(a.id, m);
     }
   }
@@ -3152,6 +3153,17 @@ function flyApPop(a, mil, avio){
     + `<br><span style="color:#d6008f;font-weight:600">✓ Destinazione scelta</span></div>`;
   L.popup({closeButton:true, autoClose:true, offset:[0, -6], maxWidth:260}).setLatLng([a.la, a.lo]).setContent(html).openOn(map);
 }
+// tocco vicino a un campo (entro ~36 px): lo sceglie, anche se sopra ci sono aerei
+function flyApTap(e){
+  if (!FLY.on || !FLY.apM || !map.hasLayer(FLY.apL)) return false;
+  let best = null, bd = 36;
+  for (const a of FLY.aps) { const m = FLY.apM.get(a.id); if (!m) continue; const el = m.getElement && m.getElement(); if (el && el.style.pointerEvents === 'none') continue;
+    const dd = map.latLngToContainerPoint([a.la, a.lo]).distanceTo(e.containerPoint); if (dd < bd) { bd = dd; best = a; } }
+  if (!best) return false;
+  FLY.apTapAt = Date.now(); FLY.dest = best; FLY.auto = false; flySave(); flyApStyle(); flyDraw();
+  flyApPop(best, /Air Base|Militär|militare/i.test(best.n), isAvio(best));
+  return true;
+}
 function flyApStyle(){
   if (!FLY.apM) return; const z = map.getZoom();
   for (const [id, m] of FLY.apM) { const el = m.getElement && m.getElement(); const d = el && el.firstChild; if (!d) continue;
@@ -3163,7 +3175,7 @@ map.on('zoomend', () => { if (FLY.on) flyApStyle(); });
 map.attributionControl.getContainer().addEventListener('click', e => { if (e.target.closest('a')) return; e.stopPropagation(); document.body.classList.toggle('attr-open'); });
 /* in volo: un tocco sulla carta (non sulle icone) → metà superiore ingrandisce, metà inferiore rimpicciolisce */
 map.on('click', e => {
-  if (!FLY.on) return;
+  if (!FLY.on || FLY.apTapAt && Date.now() - FLY.apTapAt < 400) return;
   for (const m of marks.values()) if (m.v && map.latLngToContainerPoint(m.mk.getLatLng()).distanceTo(e.containerPoint) < 32) return;   // tocco su un velivolo: lo seleziona, niente zoom
   const h = map.getSize().y, z = map.getZoom();
   const nz = e.containerPoint.y < h / 2 ? Math.min(map.getMaxZoom(), z + 1) : Math.max(map.getMinZoom(), z - 1);
