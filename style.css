@@ -60,6 +60,7 @@ p { max-width: 70ch; }
 .orologio { order: 5; margin-left: auto; font: 600 22px var(--font); font-variant-numeric: tabular-nums; color: #000; }
 .testata-sito .apri-menu { order: 6; }
 @media (max-width: 600px) { .orologio { font-size: 19px; } }
+@media (min-width: 901px) { .orologio { display: none; } }   /* al computer l'ora c'è già sullo schermo */
 
 /* Titolo di pagina */
 .intestazione { background: #fff; color: #000; padding: 48px 0 16px; text-align: center; }
