@@ -1361,6 +1361,36 @@
   var pcan=document.getElementById('pcan'), pctx=pcan.getContext('2d');
   // Clic sulla carta: perché (e con che probabilità) il favonio da nord o da sud arriva in quel punto
   function pctTxt(x){return Math.round(x*100)+' %';}
+  /* Didattica con i numeri veri del punto: prendo l'aria di favonio in quota (850 hPa ≈ 1500 m, o 700 hPa ≈ 3000 m
+     se il punto è alto), la "faccio scendere" fino alla quota del punto scaldandola di 1 °C ogni 100 m (adiabatica secca)
+     e la confronto con l'aria che c'è davvero qui a 2 m dal suolo. Se l'aria qui è più fredda, è più pesante:
+     il favonio le scivola sopra. È il confronto delle temperature potenziali, spiegato senza formule. */
+  function passoPasso(lat,lon,ts,dir){
+    var el=function(){return document.getElementById('ppp');};
+    var url=API+'?latitude='+lat.toFixed(3)+'&longitude='+lon.toFixed(3)+'&hourly=temperature_2m,relative_humidity_2m,wind_speed_10m,temperature_850hPa,geopotential_height_850hPa,wind_speed_850hPa,temperature_700hPa,geopotential_height_700hPa,wind_speed_700hPa&past_days=1&forecast_days=3&timeformat=unixtime&timezone=Europe%2FZurich&wind_speed_unit=kmh';
+    cached(url,60*60e3).then(function(d){
+      var H=d.hourly, k=0, bd=1e12; H.time.forEach(function(t,i){var x=Math.abs(t-ts); if(x<bd){bd=x;k=i;}});
+      var z=d.elevation, T=H.temperature_2m[k], RH=H.relative_humidity_2m[k], W=H.wind_speed_10m[k];
+      var alto=z>1100, Tq=alto?H.temperature_700hPa[k]:H.temperature_850hPa[k], Zq=alto?H.geopotential_height_700hPa[k]:H.geopotential_height_850hPa[k], Wq=alto?H.wind_speed_700hPa[k]:H.wind_speed_850hPa[k];
+      if(T==null||Tq==null||Zq==null){if(el())el().textContent='Temperature non disponibili per questo punto.';return;}
+      var dz=Zq-z, Td=Tq+9.8*dz/1000, diff=T-Td, r=function(x){return (Math.round(x*10)/10).toFixed(1).replace('.0','');};
+      var esito = diff>=-1.5 ? '<b style="color:#be185d">l\'aria qui è calda come quella di favonio (o più): niente la ferma, il favonio può arrivare fino al suolo.</b>'
+        : diff>=-4 ? '<b style="color:#c2410c">l\'aria qui è un po\' più fredda ('+r(-diff)+' °C): uno strato sottile e pesante. Il favonio lo erode poco per volta e arriva a tratti, a raffiche.</b>'
+        : '<b style="color:#1d4ed8">l\'aria qui è molto più fredda ('+r(-diff)+' °C): è un lago d\'aria fredda, più pesante. Il favonio non riesce a spingerlo via e gli scivola sopra.</b>';
+      var umid = RH==null?'' : RH<45?'L\'umidità qui è bassa ('+Math.round(RH)+' %): segno tipico che l\'aria di favonio, secca, è già arrivata.'
+        : RH>75?'L\'umidità qui è alta ('+Math.round(RH)+' %): l\'aria del fondovalle è ancora quella fredda e umida di prima, il favonio secco non è arrivato.'
+        : 'L\'umidità qui è media ('+Math.round(RH)+' %).';
+      var ven = (Wq!=null&&W!=null)?'Il vento: a '+Math.round(Zq)+' m circa <b>'+Math.round(Wq)+' km/h</b>, qui al suolo <b>'+Math.round(W)+' km/h</b>'+(Wq>2.5*Math.max(W,4)?' → il vento forte resta sopra lo strato fermo. Attenzione al <b>wind shear</b> salendo.':'.'):'';
+      if(!el())return;
+      el().innerHTML=
+        '<p><b>1. L\'aria di favonio in quota.</b> A circa '+Math.round(Zq)+' m sopra questo punto ci sono <b>'+r(Tq)+' °C</b>. È l\'aria che scavalca le Alpi '+dir+'.</p>'+
+        '<p><b>2. Se scendesse fino a qui.</b> Scendendo l\'aria si comprime e si scalda di 1 °C ogni 100 m. Per arrivare a questo punto ('+Math.round(z)+' m) deve scendere '+Math.round(dz)+' m: arriverebbe con circa <b>'+r(Td)+' °C</b>.</p>'+
+        '<p><b>3. L\'aria che c\'è qui adesso.</b> A 2 m dal suolo ci sono <b>'+r(T)+' °C</b>.</p>'+
+        '<p><b>4. Il confronto.</b> '+r(T)+' °C contro '+r(Td)+' °C: '+esito+'</p>'+
+        '<p>'+umid+(ven?'<br>'+ven:'')+'</p>'+
+        '<p style="color:#64748b">Questo confronto è il modo più semplice di usare la <i>temperatura potenziale</i>: due arie si confrontano portandole alla stessa quota. Valori dal modello per quest\'ora, non dalle stazioni.</p>';
+    }).catch(function(){if(el())el().textContent='Temperature non disponibili adesso.';});
+  }
   var popOpen=false, popClosedAt=0;
   map.on('popupopen',function(){popOpen=true;});
   map.on('popupclose',function(){popOpen=false; popClosedAt=Date.now();});
@@ -1400,6 +1430,7 @@
     var h='<div class="pop" style="max-width:310px;max-height:62vh;overflow:auto"><b style="font-size:14px">Favonio '+dir+'</b>'+
       '<br><span style="font-size:18px;font-weight:800;color:'+col+'">'+pctTxt(tot)+'</span> <small>probabilità qui '+(level==='10m'?'al suolo':'a '+lvlName())+'</small>'+wtxt+
       '<div style="margin:6px 0 4px;padding:7px 9px;background:#fdf2f8;border-radius:8px;line-height:1.35">'+verd+(motivo?'<br><span style="color:#475569">'+motivo+'</span>':'')+'</div>'+
+      (lee&&f.pf>=0.3?'<details class="spd" open><summary><b>🔎 Perché qui, passo per passo</b></summary><div id="ppp">Calcolo con le temperature di questo punto…</div></details>':'')+
       // ---- i dati di oggi, in breve ----
       '<details class="spd"><summary><b>I dati di oggi in questo punto</b></summary>'+
       '· <b>Pressione</b> '+o.s.n+' – '+o.n.n+': '+fmt(ps.dm)+(ps.meas!=null?' <small>(misurata QFF '+fmt(ps.meas)+')</small>':' <small>(modello)</small>')+
@@ -1430,6 +1461,7 @@
       '</details>'+
       '<small style="color:#64748b">Le zone tratteggiate (righe rosa e bianche) mostrano dove il favonio è più probabile.</small></div>';
     L.popup({maxWidth:330,autoPanPaddingTopLeft:[10,60]}).setLatLng(e.latlng).setContent(h).openOn(map);
+    if(lee&&f.pf>=0.3) passoPasso(ll[0],ll[1],times[tIdx],dir);
   });
   document.getElementById('pclose').onclick=function(){profEl.classList.remove('open');panelEl.style.display='';if(pin){map.removeLayer(pin);pin=null;}prof=null;};
   function openProfile(lat,lon){
