@@ -1393,7 +1393,7 @@
         else if(cg.dist>reach) motivo='Sei a <b>'+Math.round(cg.dist)+' km dalla cresta</b>: con questa spinta il favonio di solito si ferma prima (~'+reach+' km).';
         else if(mag<4) motivo='La <b>differenza di pressione</b> è piccola ('+fmt(ps.dm)+'): la spinta non basta a portare l\'aria fino in basso.';
         else if(f.cf<0.6) motivo='In cresta il vento <b>non attraversa bene</b> la catena: l\'aria scavalca poco.';
-        else motivo='L\'aria è <b>abbastanza stabile</b> e qui la valle si <b>allarga</b> (piano, lago): il vento si apre, rallenta e resta sopra lo strato freddo del fondo.';
+        else motivo=(GH[gi]<600?'L\'aria è <b>abbastanza stabile</b> e qui il fondovalle è <b>basso e largo</b> (piano, lago): il vento si apre, rallenta e resta sopra lo strato più freddo del fondo.':'L\'aria è <b>abbastanza stabile</b>: il vento di favonio scende solo in parte e qui arriva indebolito.');
         if(inverno&&notte) motivo+=' D\'inverno, '+(ora<9?'al mattino':'di sera')+', il fondovalle si raffredda ancora di più: lo strato freddo è più spesso.';
       }
     }
