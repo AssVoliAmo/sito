@@ -454,7 +454,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
     <div class="riga"><select id="flybase" style="font-size:16px;padding:6px"><option value="rel">Rilievo</option><option value="osm">OpenStreetMap</option></select></div>
     <label style="display:flex;align-items:center;gap:8px;margin:4px 0 8px"><input id="flyasp" type="checkbox" style="width:22px;height:22px"> Spazi aerei (solo i contorni, dati openAIP)</label>
     <label for="flyid">Il mio FLARM / transponder (codice ICAO, 6 caratteri)</label>
-    <div class="riga"><input id="flyid" type="text" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="4B4BC2 (HB-1819)" style="width:170px;text-transform:uppercase"> così non ti vedi doppio né ti dai l'allarme da solo</div>
+    <div class="riga"><input id="flyid" type="text" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="es. 4B4BC2" style="width:130px;text-transform:uppercase"> così non ti vedi doppio né ti dai l'allarme da solo</div>
     <label style="display:flex;align-items:center;gap:8px;margin:4px 0 2px"><input id="flyogn" type="checkbox" style="width:22px;height:22px"> Live: invia la mia posizione a OGN (si spegne a ogni apertura)</label>
     <div class="sub" id="flyognst" style="margin:0 0 8px">Solo se il codice è registrato su ddb.glidernet.org.</div>
     <label for="flymg">Quota di sicurezza sul campo</label>
@@ -482,7 +482,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.43</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.44</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -498,7 +498,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '20.43';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '20.44';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
