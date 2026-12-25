@@ -482,7 +482,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.42</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.43</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -498,7 +498,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '20.42';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '20.43';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -815,10 +815,57 @@ async function aspLoad(){
       if (!r2.ok) throw new Error('HTTP ' + r2.status);
       all = (await r2.json()).items || [];
     }
+    try { const rf = await fetch(`${proxyBase()}/aip/spazi?country=CH&type=10&limit=5`); if (rf.ok) { const f = ((await rf.json()).items || []).find(x => x.geometry && x.geometry.type === 'Polygon'); if (f) aspFir = f.geometry.coordinates[0]; } } catch (e) {}
     aspData = all.filter(a => a.geometry && !ASP_SKIP.has(a.type) && a.type !== 21 && a.type !== 28 && a.type !== 29 && aspFt(a.lowerLimit) < 19500
       && !((a.type === 1 || a.type === 2) && /^LS/i.test(a.name || '')));   // zone R e D svizzere: attivabili, le mostra il DABS solo quando sono attive
   } catch (e) { baseToastEl.textContent = 'Spazi aerei non disponibili (' + (e.message || e) + ')'; baseToastEl.hidden = false; clearTimeout(baseToastT); baseToastT = setTimeout(() => { baseToastEl.hidden = true; }, 3500); }
+  if (aspData && aspFir) aspAggancia(aspData, aspFir);
   aspLoading = false;
+}
+/* confine nazionale unico: gli spazi svizzeri e quelli dei paesi vicini seguono il confine con disegni diversi
+   (più o meno dettagliati, spostati di qualche centinaio di metri). I tratti di bordo che corrono lungo il confine
+   della FIR svizzera (entro ~1,5 km per almeno due vertici di fila) vengono sostituiti dal confine stesso:
+   così tutti gli spazi hanno la STESSA linea e se ne disegna una sola. */
+let aspFir = null;
+function aspAggancia(lista, F){
+  const KY = 111320, KX = 111320 * Math.cos(46.5 * Math.PI / 180), D = 1500, C = 2000, n = F.length - 1;
+  const g = new Map(), key = (x, y) => Math.floor(x * KX / C) + ':' + Math.floor(y * KY / C);
+  for (let i = 0; i < n; i++) { const [x0, y0] = F[i], [x1, y1] = F[i + 1];
+    const a = Math.floor(Math.min(x0, x1) * KX / C), b = Math.floor(Math.max(x0, x1) * KX / C), c = Math.floor(Math.min(y0, y1) * KY / C), d = Math.floor(Math.max(y0, y1) * KY / C);
+    for (let u = a; u <= b; u++) for (let v = c; v <= d; v++) { const k = u + ':' + v; (g.get(k) || g.set(k, []).get(k)).push(i); } }
+  const vicino = (x, y) => { let best = null; const u0 = Math.floor(x * KX / C), v0 = Math.floor(y * KY / C);
+    for (let du = -1; du <= 1; du++) for (let dv = -1; dv <= 1; dv++) for (const i of g.get((u0 + du) + ':' + (v0 + dv)) || []) {
+      const [x0, y0] = F[i], [x1, y1] = F[i + 1], ax = (x1 - x0) * KX, ay = (y1 - y0) * KY, px = (x - x0) * KX, py = (y - y0) * KY, l2 = ax * ax + ay * ay;
+      const t = l2 ? Math.max(0, Math.min(1, (px * ax + py * ay) / l2)) : 0, dx = px - t * ax, dy = py - t * ay, dd = Math.hypot(dx, dy);
+      if (dd < D && (!best || dd < best.d)) best = {d:dd, i, t, p:[x0 + (x1 - x0) * t, y0 + (y1 - y0) * t]}; }
+    return best; };
+  const passi = (a, b) => ((b - a) % n + n) % n;
+  for (const a of lista) {
+    const polys = a.geometry.type === 'Polygon' ? [a.geometry.coordinates] : a.geometry.type === 'MultiPolygon' ? a.geometry.coordinates : [];
+    for (const poly of polys) {
+      const r = poly[0], m = r.length - 1; if (m < 3) continue;
+      const pr = r.slice(0, m).map(([x, y]) => vicino(x, y));
+      if (pr.filter(Boolean).length < 2) continue;
+      let start = pr.findIndex(q => !q); if (start < 0) continue;        // tutto sul confine (es. la FIR stessa): lascia stare
+      const out = [];
+      for (let k = 0; k < m;) {
+        const i = (start + k) % m;
+        if (!pr[i]) { out.push(r[i]); k++; continue; }
+        let j = k; while (j < m && pr[(start + j) % m]) j++;
+        const run = []; for (let q = k; q < j; q++) run.push((start + q) % m);
+        if (run.length < 2) { out.push(r[i]); k = j; continue; }
+        const A = pr[run[0]], B = pr[run[run.length - 1]];
+        let propria = 0; for (let q = 1; q < run.length; q++) { const [x0, y0] = r[run[q - 1]], [x1, y1] = r[run[q]]; propria += Math.hypot((x1 - x0) * KX, (y1 - y0) * KY); }
+        const fw = passi(A.i, B.i), bw = passi(B.i, A.i), via = [];
+        if (fw <= bw) for (let q = 1; q <= fw; q++) via.push(F[(A.i + q) % n]); else for (let q = 0; q < bw; q++) via.push(F[(A.i - q + n) % n]);
+        let lung = 0, prev = A.p; for (const v of [...via, B.p]) { lung += Math.hypot((v[0] - prev[0]) * KX, (v[1] - prev[1]) * KY); prev = v; }
+        if (lung > propria * 2.5 + 3000) { for (const q of run) out.push(r[q]); k = j; continue; }   // il confine fa un giro diverso: meglio non toccare
+        out.push(A.p, ...via, B.p); k = j;
+      }
+      out.push(out[0]); poly[0] = out;
+    }
+    delete a._bb;
+  }
 }
 /* un solo confine dove più spazi si toccano: i bordi vengono campionati ogni ~250 m e un tratto già disegnato
    (entro ~350 m) da uno spazio precedente non si ridisegna. Prima le CTR, poi dal basso verso l'alto.
