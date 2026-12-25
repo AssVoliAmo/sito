@@ -204,7 +204,7 @@
   map.zoomControl.setPosition('topright');
   (function(){var last=0,acc=0,ht=null,zh=document.getElementById('zhint'),el=map.getContainer();
     el.addEventListener('wheel',function(e){
-      if(!e.altKey){zh.style.opacity=1;clearTimeout(ht);ht=setTimeout(function(){zh.style.opacity=0;},1200);return;}
+      // la rotella zooma direttamente, senza Alt
       e.preventDefault();zh.style.opacity=0;acc+=e.deltaY;var now=Date.now();
       if(now-last<90)return;last=now;
       var dz=acc<0?0.5:-0.5;acc=0;
