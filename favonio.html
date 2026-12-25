@@ -69,7 +69,7 @@
   .leaflet-container a.leaflet-popup-close-button{width:36px;height:36px;font:400 26px/34px Inter,sans-serif;right:0;top:0;color:#475569}   /* X grande, facile da toccare col dito */
   .pin{width:14px;height:14px;border-radius:50%;background:#1f2933;border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.35);transform:translate(-50%,-50%)}
   /* Barra temporale */
-  .bar{left:50%;bottom:0;transform:translateX(-50%);width:min(940px,100%);padding:8px 12px calc(4px + env(safe-area-inset-bottom));box-sizing:border-box;border-radius:16px 16px 0 0}
+  .bar{left:0;right:0;bottom:0;width:100%;padding:8px 12px calc(4px + env(safe-area-inset-bottom));box-sizing:border-box;border-radius:16px 16px 0 0}
   .qsel{border:0;border-radius:999px;padding:7px 10px;font:600 13px Inter,sans-serif;background:#ffedd5;color:#c2410c;cursor:pointer}
   #gbias{display:none}
   .leaflet-control-attribution{display:none}
@@ -135,7 +135,6 @@
   <div class="chips">
     <button class="chip icon" id="play" title="Riproduci">▶</button>
     <button class="chip live on" id="live">Live</button>
-    <button class="chip on" id="vchip" title="Zone tratteggiate: dove è probabile il favonio (clic sulla carta per la spiegazione)">Favonio</button>
     <button class="chip" id="bchip" title="Cambia la carta di base">Carta</button>
     <button class="chip on" id="ochip" title="Misure delle stazioni su tutte le Alpi (solo ora Live)">Misure</button>
     <select class="qsel" id="lvls" aria-label="Quota del vento"></select>
@@ -859,7 +858,7 @@
   ];
   // Modelli: MeteoSvizzera ICON-CH1/CH2 (1–2 km) + DWD ICON-D2 (2 km, usato anche da XCTherm) -> media vettoriale
   var VM=['meteoswiss_icon_seamless','icon_d2'], VLEV=['10m','925hPa','850hPa','800hPa'];
-  var vPts=[], vKey={}, vH=null, vStates=[], showV=false, showF=true;   // le linee delle valli non si disegnano più: il favonio è nel campo del vento
+  var vPts=[], vKey={}, vH=null, vStates=[], showV=false, showF=false;   // retina del favonio tolta: la spiegazione resta toccando la carta   // le linee delle valli non si disegnano più: il favonio è nel campo del vento
   VALLEYS.forEach(function(V){V.ix=V.pts.map(function(q){var k=q[0]+','+q[1];if(!(k in vKey)){vKey[k]=vPts.length;vPts.push(q);}return vKey[k];});});
   startLoad();
   var vRenderer=L.svg({pane:'stPane'}), vGroup=L.layerGroup().addTo(map), vLines=[];
@@ -1028,7 +1027,6 @@
       }
     });
   }
-  document.getElementById('vchip').onclick=function(){showF=!showF;this.classList.toggle('on',showF);drawHeat();};
 
   /* ===== MISURE DELLE STAZIONI (solo ora Live) =====
      MeteoSvizzera SwissMetNet: letto direttamente (dati aperti, aggiornati ogni 10 min).
@@ -1459,7 +1457,7 @@
       '<p><b>8. Per il volo.</b> Anche se in valle è calmo, sopra lo strato freddo il vento può essere molto forte, con <b>forte turbolenza e wind shear</b> al passaggio tra lo strato calmo e quello ventoso, e rotori sottovento alle creste. La calma al decollo non vuol dire che in quota si vola tranquilli.</p>'+
       '<p style="color:#64748b">Fonti dei concetti: manuali di meteorologia per piloti (favonio, temperatura potenziale, inversioni e laghi d\'aria fredda) e le descrizioni del favonio da nord di MeteoSvizzera. I numeri di questo punto sono stime da modelli e stazioni.</p>'+
       '</details>'+
-      '<small style="color:#64748b">Le zone tratteggiate (righe rosa e bianche) mostrano dove il favonio è più probabile.</small></div>';
+      '</div>';
     L.popup({maxWidth:330,autoPanPaddingTopLeft:[10,60]}).setLatLng(e.latlng).setContent(h).openOn(map);
     if(lee&&f.pf>=0.3) passoPasso(ll[0],ll[1],times[tIdx],dir);
   });
