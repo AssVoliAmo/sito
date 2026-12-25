@@ -482,7 +482,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.45</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.46</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -498,7 +498,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '20.45';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '20.46';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -767,10 +767,10 @@ function aspLim(l){
   return (l.unit === 1 ? l.value + ' ft' : m + ' m') + (l.referenceDatum === 0 ? ' AGL' : l.referenceDatum === 2 ? ' STD' : ' AMSL');
 }
 function aspFt(l){ if (!l || l.value == null) return 0; return l.unit === 6 ? l.value * 100 : l.unit === 1 ? l.value : l.value / 0.3048; }
-const ASP_TYPE = {1:'Zona R', 2:'Zona D', 3:'Zona P', 4:'CTR', 5:'TMZ', 6:'RMZ', 7:'TMA', 8:'TRA', 9:'TSA', 13:'ATZ', 21:'Settore volo a vela', 26:'CTA', 28:'Sport aerei', 31:'TFR', 36:'MCTR'};
+const ASP_TYPE = {99:'FIZ', 1:'Zona R', 2:'Zona D', 3:'Zona P', 4:'CTR', 5:'TMZ', 6:'RMZ', 7:'TMA', 8:'TRA', 9:'TSA', 13:'ATZ', 21:'Settore volo a vela', 26:'CTA', 28:'Sport aerei', 31:'TFR', 36:'MCTR'};
 const ASP_CLS = ['A','B','C','D','E','F','G'];
 /* colori: le CTR (e ATZ) in magenta, tutto il resto in blu; le zone R/D/P blu tratteggiate */
-const ASP_CTR = new Set([4, 13, 36]);
+const ASP_CTR = new Set([4, 13, 36, 99]);
 function aspStyle(a){
   const t = a.type;
   if (ASP_CTR.has(t)) return {color:'#c026d3', weight:2, fill:true, fillColor:'#c026d3', fillOpacity:.07};
@@ -815,11 +815,16 @@ async function aspLoad(){
       if (!r2.ok) throw new Error('HTTP ' + r2.status);
       all = (await r2.json()).items || [];
     }
-    try { const rf = await fetch(`${proxyBase()}/aip/spazi?country=CH&type=10&limit=5`); if (rf.ok) { const f = ((await rf.json()).items || []).find(x => x.geometry && x.geometry.type === 'Polygon'); if (f) aspFir = f.geometry.coordinates[0]; } } catch (e) {}
+    const uff = await aspBazl();   // spazi ufficiali BAZL (CTR, TMA, FIZ e confine FIR): esatti, sostituiscono quelli openAIP in Svizzera
+    if (!aspFir) try { const rf = await fetch(`${proxyBase()}/aip/spazi?country=CH&type=10&limit=5`); if (rf.ok) { const f = ((await rf.json()).items || []).find(x => x.geometry && x.geometry.type === 'Polygon'); if (f) aspFir = f.geometry.coordinates[0]; } } catch (e) {}
+    if (uff.length && aspFir) {
+      const dentroCH = a => { const r = aspAnelli(a.geometry)[0]; if (!r) return false; let x = 0, y = 0; r.forEach(c => { x += c[0]; y += c[1]; }); return aspDentro(aspFir, y / r.length, x / r.length); };
+      all = all.filter(a => !(ASP_CTR.has(a.type) || a.type === 7) || !dentroCH(a)).concat(uff);
+    }
     aspData = all.filter(a => a.geometry && !ASP_SKIP.has(a.type) && a.type !== 21 && a.type !== 28 && a.type !== 29 && aspFt(a.lowerLimit) < 19500
       && !((a.type === 1 || a.type === 2) && /^LS/i.test(a.name || '')));   // zone R e D svizzere: attivabili, le mostra il DABS solo quando sono attive
   } catch (e) { baseToastEl.textContent = 'Spazi aerei non disponibili (' + (e.message || e) + ')'; baseToastEl.hidden = false; clearTimeout(baseToastT); baseToastT = setTimeout(() => { baseToastEl.hidden = true; }, 3500); }
-  if (aspData && aspFir) aspAggancia(aspData, aspFir);
+  if (aspData && aspFir) aspAggancia(aspData.filter(a => !a._uff), aspFir);   // quelli ufficiali seguono già il confine esatto
   aspLoading = false;
 }
 /* confine nazionale unico: gli spazi svizzeri e quelli dei paesi vicini seguono il confine con disegni diversi
@@ -827,6 +832,25 @@ async function aspLoad(){
    della FIR svizzera (entro ~1,5 km per almeno due vertici di fila) vengono sostituiti dal confine stesso:
    così tutti gli spazi hanno la STESSA linea e se ne disegna una sola. */
 let aspFir = null;
+const BAZL_STRATI = {'ch.bazl.luftraeume-kontrollzonen':4, 'ch.bazl.luftraeume-nahkontrollbezirke':7, 'ch.bazl.luftraeume-fluginformationszonen':99, 'ch.bazl.luftraeume-fluginformationsgebiet':10};
+async function aspBazl(){
+  const out = [];
+  const lim = (v, t) => t === 'FL' ? {value:v, unit:6, referenceDatum:2} : {value:v, unit:1, referenceDatum: t === 'AGL' ? 0 : 1};
+  await Promise.all(Object.entries(BAZL_STRATI).map(async ([L, tipo]) => {
+    try {
+      const u = 'https://api3.geo.admin.ch/rest/services/all/MapServer/identify?geometryType=esriGeometryEnvelope&geometry=5.8,45.7,10.6,47.9&sr=4326&layers=all:' + L
+        + '&tolerance=0&mapExtent=5.8,45.7,10.6,47.9&imageDisplay=1000,600,96&returnGeometry=true&geometryFormat=geojson&limit=200';
+      const j = await fetch(u).then(r => r.json());
+      for (const f of j.results || []) {
+        const p = f.properties || {}; if (!f.geometry) continue;
+        if (tipo === 10) { const g = f.geometry; aspFir = (g.type === 'MultiPolygon' ? g.coordinates[0][0] : g.coordinates[0]); continue; }
+        out.push({name: String(p.name || '').replace(/\bSECTOR\b/g, '').replace(/\s+/g, ' ').trim(), type:tipo, icaoClass: tipo === 4 ? 3 : null,
+          lowerLimit: lim(p.loli_value || 0, p.loli_type), upperLimit: lim(p.upli_value, p.upli_type), geometry:f.geometry, _uff:true});
+      }
+    } catch (e) {}
+  }));
+  return out;
+}
 function aspAggancia(lista, F){
   const KY = 111320, KX = 111320 * Math.cos(46.5 * Math.PI / 180), D = 1500, C = 2000, n = F.length - 1;
   const g = new Map(), key = (x, y) => Math.floor(x * KX / C) + ':' + Math.floor(y * KY / C);
