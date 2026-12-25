@@ -482,7 +482,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.41</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.42</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -498,7 +498,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '20.41';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '20.42';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -777,6 +777,14 @@ function aspStyle(a){
   if (t === 1 || t === 2 || t === 3 || t === 31) return {color:'#1d4ed8', weight:1.3, dashArray:'5 4'};
   return {color:'#1d4ed8', weight:1.3};
 }
+// quote in metri (arrotondate a 10 m); i livelli di volo restano scritti tra parentesi perché si leggono sull'altimetro a 1013
+function aspMetri(l){
+  if (!l || l.value == null) return '?';
+  if (l.value === 0 && l.referenceDatum === 0) return 'GND';
+  const m = Math.round(aspFt(l) * 0.3048 / 10) * 10;
+  if (l.unit === 6) return `${m} m (FL${String(l.value).padStart(3, '0')})`;
+  return m + ' m' + (l.referenceDatum === 0 ? ' sul suolo' : '');
+}
 // quota anche in metri (per il volo a vela si pensa in metri, la carta ufficiale scrive piedi/FL)
 function aspLimM(l){
   const t = aspLim(l); if (!l || l.value == null || t === 'GND') return t;
@@ -860,7 +868,7 @@ function aspQui(ll){   // tutti gli spazi che contengono il punto toccato (o il 
 }
 function aspPopup(ll){
   const v = aspQui(ll); if (!v.length) return '';
-  return '<div style="max-height:45vh;overflow:auto">' + v.map(a => `<div style="margin:2px 0 6px"><b style="color:${ASP_CTR.has(a.type) ? '#a21caf' : '#1d4ed8'}">${esc(aspNome(a))}</b><br>${aspTipo(a)}<br>da <b>${esc(aspLimM(a.lowerLimit))}</b> a <b>${esc(aspLimM(a.upperLimit))}</b></div>`).join('') + '</div>';
+  return '<div style="max-height:45vh;overflow:auto">' + v.map(a => `<div style="margin:2px 0 6px"><b style="color:${ASP_CTR.has(a.type) ? '#a21caf' : '#1d4ed8'}">${esc(aspNome(a))}</b><br>${aspTipo(a)}<br>da <b>${esc(aspMetri(a.lowerLimit))}</b> a <b>${esc(aspMetri(a.upperLimit))}</b><br><small>(carta: ${esc(aspLim(a.lowerLimit))} – ${esc(aspLim(a.upperLimit))})</small></div>`).join('') + '</div>';
 }
 async function aspSync(){
   if (aspLayer) { map.removeLayer(aspLayer); aspLayer = null; }
@@ -895,7 +903,7 @@ function aspEtichette(){
     const ctr = ASP_CTR.has(a.type);
     if (!ctr && z < 11) continue;                                  // zoom 10: solo le CTR · da zoom 11 anche TMA, CTA e le altre
     const tipo = ASP_TYPE[a.type] || '', nome = aspNome(a).replace(new RegExp('^' + tipo + '\\s+', 'i'), '');
-    const t1 = `${tipo} ${nome}`, t2 = `${aspLim(a.lowerLimit)} – ${aspLim(a.upperLimit)}`, serve = Math.max(t1.length, t2.length) * 6.2 + 16;
+    const t1 = `${tipo} ${nome}`, t2 = `${aspMetri(a.lowerLimit)} – ${aspMetri(a.upperLimit)}`, serve = Math.max(t1.length, t2.length) * 6.2 + 16;
     // tratti di bordo quasi diritti (gli archi delle CTR sono tanti lati corti: si uniscono finché la direzione cambia poco)
     let best = null;
     for (const r of aspAnelli(a.geometry)) {

@@ -18,8 +18,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
-      - run: mkdir /tmp/dati && python3 strumenti/dabs.py /tmp/dati/dabs.json
+      - id: leggi
+        continue-on-error: true            # se skyguide non risponde resta pubblicato l'ultimo DABS buono, senza email di errore
+        run: mkdir /tmp/dati && python3 strumenti/dabs.py /tmp/dati/dabs.json
       - name: Pubblica nel ramo dati
+        if: steps.leggi.outcome == 'success'
         run: |
           cd /tmp/dati
           git init -q -b dati

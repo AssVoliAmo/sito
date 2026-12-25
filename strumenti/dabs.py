@@ -7,7 +7,7 @@ L'idea della lettura con pdftotext viene da github.com/fly-to-gecko/dabs-to-xcso
 
 Uso: dabs.py uscita.json [oggi.pdf domani.pdf]
 """
-import json, re, subprocess, sys, urllib.request
+import json, re, subprocess, sys, time, urllib.request
 from datetime import datetime, timezone
 
 URL = 'https://www.skybriefing.com/o/dabs?'
@@ -116,7 +116,12 @@ def main():
                 if k >= len(locali): continue
                 dati = open(locali[k], 'rb').read()
             else:
-                dati = urllib.request.urlopen(urllib.request.Request(URL + quando, headers={'User-Agent': 'voliamo.ch DABS (www.voliamo.ch)'}), timeout=60).read()
+                for prova in range(3):   # il server di skyguide ogni tanto non risponde: riprova prima di arrendersi
+                    try:
+                        dati = urllib.request.urlopen(urllib.request.Request(URL + quando, headers={'User-Agent': 'voliamo.ch DABS (www.voliamo.ch)'}), timeout=40).read(); break
+                    except Exception:
+                        if prova == 2: raise
+                        time.sleep(20)
             g = leggi(pdf_testo(dati))
             if all(x['data'] != g['data'] for x in out['giorni']): out['giorni'].append(g)
         except NonAncora:
