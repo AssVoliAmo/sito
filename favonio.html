@@ -61,6 +61,11 @@
   .obs b{position:absolute;left:9px;top:-7px;font:800 10px Inter,sans-serif;color:#0f172a;background:rgba(255,255,255,.85);border-radius:4px;padding:0 3px;white-space:nowrap}
   .pop{font:12px Inter,sans-serif;line-height:1.45}.pop table{margin:4px 0;border-collapse:collapse}.pop td{padding:1px 8px 1px 0}.pop small{color:#64748b}
   .leaflet-popup-content-wrapper{border-radius:12px}
+  .pop details.spd{margin:6px 0;border-top:1px solid #e2e8f0;padding-top:5px}
+  .pop details.spd summary{cursor:pointer;list-style:none;color:#1e293b}
+  .pop details.spd summary::before{content:'▸ ';color:#be185d}
+  .pop details.spd[open] summary::before{content:'▾ '}
+  .pop details.spd p{margin:6px 0;line-height:1.4}
   .leaflet-container a.leaflet-popup-close-button{width:36px;height:36px;font:400 26px/34px Inter,sans-serif;right:0;top:0;color:#475569}   /* X grande, facile da toccare col dito */
   .pin{width:14px;height:14px;border-radius:50%;background:#1f2933;border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.35);transform:translate(-50%,-50%)}
   /* Barra temporale */
@@ -1374,23 +1379,57 @@
     var wtxt='';
     if(FU&&FM[gi]){var u=FU[gi],v=FV[gi];wtxt='<br>Vento previsto qui ('+lvlName()+'): <b>'+Math.round(Math.sqrt(u*u+v*v))+' km/h</b> da '+card((Math.atan2(-u,-v)*180/Math.PI+360)%360);}
     var col=tot>0.6?'#be185d':tot>0.3?'#db2777':'#475569';
-    var h='<div class="pop" style="max-width:300px"><b style="font-size:14px">Favonio '+dir+'</b>'+
+    // ---- verdetto breve per questo punto ----
+    var spQ=null; if(FU&&FM[gi]){spQ=Math.sqrt(FU[gi]*FU[gi]+FV[gi]*FV[gi]);}
+    var mese=new Date().getMonth(), ora=zDate(times[tIdx]).getHours(), inverno=mese>=10||mese<=1, notte=ora<9||ora>=17;
+    var verd, motivo='';
+    if(!lee) verd='Qui sei <b>sopravento</b>: l\'aria sale contro le montagne, il favonio non c\'è.';
+    else if(f.pf<0.3) verd='Oggi il favonio '+dir+' è <b>debole o assente</b> anche in quota.';
+    else {
+      var arriva=tot>0.55&&(spQ==null||spQ>=15), tratti=!arriva&&(tot>0.3||(spQ!=null&&spQ>=10));
+      verd=arriva?'Il favonio <b>arriva fino al suolo</b> qui.':tratti?'Il favonio arriva qui <b>solo a tratti</b>: soffia in quota e tocca il suolo a raffiche.':'Il favonio soffia <b>in quota</b>, ma qui <b>non scende fino al suolo</b>.';
+      if(!arriva){
+        if(st!=null&&st>=6) motivo='Sul fondovalle c\'è uno <b>strato d\'aria fredda</b> (inversione): è più pesante dell\'aria di favonio, che gli scivola sopra.';
+        else if(cg.dist>reach) motivo='Sei a <b>'+Math.round(cg.dist)+' km dalla cresta</b>: con questa spinta il favonio di solito si ferma prima (~'+reach+' km).';
+        else if(mag<4) motivo='La <b>differenza di pressione</b> è piccola ('+fmt(ps.dm)+'): la spinta non basta a portare l\'aria fino in basso.';
+        else if(f.cf<0.6) motivo='In cresta il vento <b>non attraversa bene</b> la catena: l\'aria scavalca poco.';
+        else motivo='L\'aria è <b>abbastanza stabile</b> e qui la valle si <b>allarga</b> (piano, lago): il vento si apre, rallenta e resta sopra lo strato freddo del fondo.';
+        if(inverno&&notte) motivo+=' D\'inverno, '+(ora<9?'al mattino':'di sera')+', il fondovalle si raffredda ancora di più: lo strato freddo è più spesso.';
+      }
+    }
+    var h='<div class="pop" style="max-width:310px;max-height:62vh;overflow:auto"><b style="font-size:14px">Favonio '+dir+'</b>'+
       '<br><span style="font-size:18px;font-weight:800;color:'+col+'">'+pctTxt(tot)+'</span> <small>probabilità qui '+(level==='10m'?'al suolo':'a '+lvlName())+'</small>'+wtxt+
-      '<hr style="border:0;border-top:1px solid #e2e8f0;margin:6px 0"><b>Perché</b>'+
-      '<br>· <b>Pressione</b> '+o.s.n+' – '+o.n.n+': '+fmt(ps.dm)+(ps.meas!=null?' <small>(misurata QFF '+fmt(ps.meas)+')</small>':' <small>(modello)</small>')+
-        (ps.d8!=null?', a 1500 m '+fmt(ps.d8):'')+(ps.d7!=null?', a 3000 m '+fmt(ps.d7):'')+
-        ' → spinta '+magT+' '+(f.south?'da sud verso nord':'da nord verso sud')+'.'+
-      (ps.w7?'<br>· <b>Vento in cresta</b> (~3000 m): '+Math.round(ps.w7.s)+' km/h da '+card(ps.w7.d)+', <b>'+Math.round(Math.abs(ps.w7.comp))+' km/h</b> '+(ps.w7.comp*(f.south?1:-1)>0?'attraverso la catena nel verso giusto':'contro / lungo la catena')+
-        (f.cf<0.6?' → il favonio fa fatica a scavalcare':f.cf>0.9?' → scavalca bene la cresta':'')+'.':'')+
-      '<br>· Probabilità di favonio sulle Alpi: <b>'+pctTxt(f.pf)+'</b>.'+
-      '<br>· <b>Lato</b>: questo punto è a '+(side==='n'?'nord':'sud')+' delle Alpi, '+(lee?'<b>sottovento</b>: qui l\'aria scende e si riscalda.':'<b>sopravento</b>: qui l\'aria sale (nubi e precipitazioni di sbarramento), niente favonio.')+
-      (lee?'<br>· <b>Distanza dalla cresta</b>: '+Math.round(cg.dist)+' km. Con questa spinta il favonio arriva di solito fino a ~'+reach+' km dalla cresta'+(cg.dist>reach?' → qui è ai margini o non arriva.':'.'):'')+
-      (Math.abs(thv)>=3?'<br>· <b>Brezza '+(thv>0?'di valle</b>: il sole scalda la valle e l\'aria risale verso i valichi':'di monte</b>: l\'aria fredda scende verso lo sbocco')+' (~'+Math.round(Math.abs(thv))+' km/h lungo la valle).':'')+
-      (lee?'<br>· <b>Stabilità</b>'+(st!=null?' '+st.toFixed(1)+' K/km':'')+': '+stT+'.':'')+
-      (lee&&adT?'<br>· <b>Avvezione</b> '+(ps.adv>0?'+':'')+ps.adv.toFixed(1)+' K/3h: '+adT+'.':'')+
-      (lee?'<br>· <b>Discesa fino al suolo</b>: '+pctTxt(f.P)+(level==='10m'?'':' <small>(a '+lvlName()+' conta '+pctTxt(Pl)+')</small>'):'')+
-      '<br><small>Stima da modelli + misure, con la cresta delle Alpi dalla Liguria ai Tauri. Le zone tratteggiate sulla carta (righe rosa e bianche) mostrano dove è più probabile.</small></div>';
-    L.popup({maxWidth:320}).setLatLng(e.latlng).setContent(h).openOn(map);
+      '<div style="margin:6px 0 4px;padding:7px 9px;background:#fdf2f8;border-radius:8px;line-height:1.35">'+verd+(motivo?'<br><span style="color:#475569">'+motivo+'</span>':'')+'</div>'+
+      // ---- i dati di oggi, in breve ----
+      '<details class="spd"><summary><b>I dati di oggi in questo punto</b></summary>'+
+      '· <b>Pressione</b> '+o.s.n+' – '+o.n.n+': '+fmt(ps.dm)+(ps.meas!=null?' <small>(misurata QFF '+fmt(ps.meas)+')</small>':' <small>(modello)</small>')+
+        (ps.d8!=null?', a 1500 m '+fmt(ps.d8):'')+(ps.d7!=null?', a 3000 m '+fmt(ps.d7):'')+' → spinta '+magT+'.'+
+      (ps.w7?'<br>· <b>Vento in cresta</b> (~3000 m): '+Math.round(ps.w7.s)+' km/h da '+card(ps.w7.d)+', di cui <b>'+Math.round(Math.abs(ps.w7.comp))+' km/h</b> attraverso la catena.':'')+
+      '<br>· <b>Favonio sulle Alpi</b>: '+pctTxt(f.pf)+'.'+
+      (lee?'<br>· <b>Distanza dalla cresta</b>: '+Math.round(cg.dist)+' km (con questa spinta arriva di solito fino a ~'+reach+' km).':'')+
+      (lee&&st!=null?'<br>· <b>Stabilità</b> nei primi km: '+st.toFixed(1)+' K/km ('+(st<3?'ben rimescolata':st<6?'moderatamente stabile':'inversione')+').':'')+
+      (lee&&ps.adv!=null?'<br>· <b>Avvezione</b>: '+(ps.adv>0?'+':'')+ps.adv.toFixed(1)+' K in 3 h ('+(ps.adv<-0.3?'arriva aria più fredda':ps.adv>0.3?'arriva aria più calda':'stabile')+').':'')+
+      (Math.abs(thv)>=3?'<br>· <b>Brezza '+(thv>0?'di valle':'di monte')+'</b>: ~'+Math.round(Math.abs(thv))+' km/h lungo la valle.':'')+
+      (lee?'<br>· <b>Discesa fino al suolo</b> (stima): '+pctTxt(f.P)+'.':'')+'</details>'+
+      // ---- la lezione: perché scende o resta in quota ----
+      '<details class="spd"><summary><b>📖 Spiegazione: perché il favonio scende o resta in quota</b></summary>'+
+      '<p><b>1. Da dove viene.</b> Con il favonio da nord c\'è più pressione a nord delle Alpi che a sud (per esempio Zurigo–Lugano 4–10 hPa). Spesso arriva da nord-ovest aria fredda dopo un fronte freddo: si accumula contro le Alpi, sale, si raffredda, scarica nubi e neve sul versante nord (lo <i>sbarramento</i>), e la parte che scavalca la cresta scende verso il Ticino.</p>'+
+      '<p><b>2. Perché scende.</b> Scendendo l\'aria si comprime e si riscalda di circa <b>1 °C ogni 100 m</b> (adiabatica secca), così arriva in basso secca e più calda. Ma scende solo se è <b>più pesante</b> dell\'aria che trova sotto, oppure se la spinta del vento è così forte da trascinarla giù: dietro la cresta l\'aria forma un\'onda che "cade" lungo il pendio sottovento, come l\'acqua sopra uno sbarramento.</p>'+
+      '<p><b>3. La temperatura potenziale: il confronto giusto.</b> Per sapere se un\'aria può scendere fino al suolo non basta guardare il termometro: bisogna confrontare la <b>temperatura potenziale</b> (θ), cioè la temperatura che l\'aria avrebbe se la portassimo a livello del mare scaldandola di 1 °C ogni 100 m. Esempio: aria di favonio a 2000 m con −4 °C ha θ ≈ <b>+16 °C</b>. Se sul Piano di Magadino, a 200 m, c\'è aria a +3 °C, la sua θ è ≈ <b>+5 °C</b>: è molto più fredda e quindi più pesante. Il favonio non riesce a spingerla via e le <b>scivola sopra</b>, come l\'olio sull\'acqua. In valle si resta calmi e grigi, mentre a 1000–1500 m soffia forte.</p>'+
+      '<p><b>4. Lo strato freddo del fondovalle.</b> D\'inverno, con poco sole e notti lunghe, sul fondo delle valli larghe e sopra i laghi si forma un <b>lago d\'aria fredda</b> (inversione). Il Piano di Magadino, largo, piatto e vicino al Lago Maggiore, è un classico: l\'aria fredda ristagna, il vento di favonio arriva da Leventina e Riviera, a Bellinzona si apre nel piano e perde forza. Il favonio "sfonda" solo quando consuma lo strato freddo dall\'alto con la turbolenza, poco per volta, oppure lo spinge via verso il lago. Di solito succede nel pomeriggio, quando il sole aiuta a rimescolare, o quando la spinta aumenta.</p>'+
+      '<p><b>5. Cosa aiuta il favonio a scendere fino al suolo.</b></p>'+
+      '<ul style="margin:2px 0 6px 16px;padding:0"><li><b>Spinta forte</b>: differenza di pressione grande (oltre 6–8 hPa tra Zurigo e Lugano) e vento in cresta forte e perpendicolare alla catena.</li>'+
+      '<li><b>Avvezione fredda a nord</b>: aria polare che arriva rende l\'aria che scavalca più densa, e cade meglio nelle valli.</li>'+
+      '<li><b>Aria poco stabile</b> sotto le creste (gradiente vicino a 10 K/km): l\'aria si rimescola e la discesa non trova ostacoli.</li>'+
+      '<li><b>Valle stretta e diritta</b> nel verso del vento (Leventina, Riviera, Mesolcina): il vento si incanala e accelera. Nei piani larghi e sui laghi invece si apre e rallenta.</li>'+
+      '<li><b>Vicinanza alla cresta</b>: entro 20–40 km è molto più probabile.</li></ul>'+
+      '<p><b>6. Cosa lo ferma.</b> Inversione o lago d\'aria fredda sul fondovalle, avvezione calda (stabilizza lo strato), spinta debole, vento in cresta che soffia lungo la catena invece che attraverso, grande distanza dalla cresta.</p>'+
+      '<p><b>7. Come accorgersi che sta per sfondare.</b> Il vento delle stazioni basse gira da nord e aumenta a raffiche. La <b>temperatura sale di colpo</b> di qualche grado e l\'<b>umidità crolla</b> (spesso sotto il 40 %). Il cielo si apre a sud, con il "muro del favonio" sulle creste a nord e a volte nubi lenticolari. Finché in valle resta umido, freddo e calmo, il favonio è ancora sopra.</p>'+
+      '<p><b>8. Per il volo.</b> Anche se in valle è calmo, sopra lo strato freddo il vento può essere molto forte, con <b>forte turbolenza e wind shear</b> al passaggio tra lo strato calmo e quello ventoso, e rotori sottovento alle creste. La calma al decollo non vuol dire che in quota si vola tranquilli.</p>'+
+      '<p style="color:#64748b">Fonti dei concetti: manuali di meteorologia per piloti (favonio, temperatura potenziale, inversioni e laghi d\'aria fredda) e le descrizioni del favonio da nord di MeteoSvizzera. I numeri di questo punto sono stime da modelli e stazioni.</p>'+
+      '</details>'+
+      '<small style="color:#64748b">Le zone tratteggiate (righe rosa e bianche) mostrano dove il favonio è più probabile.</small></div>';
+    L.popup({maxWidth:330,autoPanPaddingTopLeft:[10,60]}).setLatLng(e.latlng).setContent(h).openOn(map);
   });
   document.getElementById('pclose').onclick=function(){profEl.classList.remove('open');panelEl.style.display='';if(pin){map.removeLayer(pin);pin=null;}prof=null;};
   function openProfile(lat,lon){
