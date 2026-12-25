@@ -482,7 +482,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.44</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.45</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -498,7 +498,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '20.44';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '20.45';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -1016,7 +1016,7 @@ function dabsLim(s){ return String(s || '?').replace(/\s*\/\s*/, ' / '); }
 function dabsInfo(z, g){
   const st = dabsStato(z, g.data), n = Date.now();
   return `<b style="color:${st === 2 ? '#dc2626' : '#c2610c'}">${st === 2 ? 'ATTIVA ADESSO' : st === 1 ? 'Si attiva più tardi' : 'Finita per oggi'}</b><br><b>${esc(z.id)}</b>${z.notam && z.notam !== z.id ? ' · ' + esc(z.notam) : ''}`
-    + `<br>${dabsPeriodi(z, g.data).map(([a, b]) => `<span style="${b <= n ? 'opacity:.5;text-decoration:line-through' : ''}">${dabsOra(a)}–${dabsOra(b)}</span>`).join(', ')} (ora svizzera)<br>${esc(dabsLim(z.basso))} – ${esc(dabsLim(z.alto))}<br><small>${esc(z.testo)}</small>`;
+    + `<br>${dabsPeriodi(z, g.data).map(([a, b]) => `<span style="${b <= n ? 'opacity:.5;text-decoration:line-through' : ''}">${dabsOra(a)}–${dabsOra(b)}</span>`).join(', ')} (ora svizzera)<br>${esc(dabsLim(z.basso))} – ${esc(dabsLim(z.alto))}<br>${notamDoppio(z.testo)}`;
 }
 async function dabsForme(){   // contorni veri, una volta sola
   if (aspTutti || !proxyBase()) return;
@@ -1049,13 +1049,47 @@ function dabsDraw(){
   }
   if (!dabsBox.hidden) dabsPannello();
 }
+/* traduzione in italiano dei NOTAM (glossario delle abbreviazioni ICAO e delle frasi più comuni nel DABS).
+   È una traduzione automatica parola per parola: il testo originale resta sotto e fa fede. */
+const NOTAM_IT = [
+  [/\bMIL OFF\b/g, 'fuori dall\'orario dell\'aviazione militare (M\u200bIL OFF)'], [/\bMIL ON\b/g, 'durante l\'attività dell\'aviazione militare (M\u200bIL ON)'],
+  [/\bMIL(ITARY)? NIGHT (FLT|FLIGHTS?)\b/g, 'voli notturni militari'], [/\b(\d{4})-(\d{4})\b/g, '$1–$2 UTC'], [/(\d)\s?NM\b/g, '$1 NM'],
+  [/\bUPPER LIMIT\b/g, 'limite superiore'], [/\bLOWER LIMIT\b/g, 'limite inferiore'],
+  [/\bAIRSPACE ECHO\b/g, 'dello spazio aereo di classe E'], [/\bAIRSPACE (CLASS )?([A-G])\b/g, 'spazio aereo di classe $2'], [/\bAIRSPACE\b/g, 'spazio aereo'],
+  [/\bOVER (THE )?ALPS\b/g, 'sopra le Alpi'], [/\bOVER\b/g, 'sopra'], [/\bREF\b/g, 'vedi'], [/\bVFR MANUAL\b/g, 'Manuale VFR'], [/\bPARAGRAPH\b/g, 'paragrafo'],
+  [/\bRESTRICTED AREA\b/g, 'zona riservata (R)'], [/\bDANGER AREA\b/g, 'zona pericolosa (D)'], [/\bPROHIBITED AREA\b/g, 'zona vietata (P)'],
+  [/\bTEMPORARY\b/g, 'temporanea'], [/\bAREA\b/g, 'zona'], [/\bACTIVATED\b/g, 'attivata'], [/\bACTIVE\b/g, 'attiva'], [/\bACT\b/g, 'attiva'], [/\bDEACTIVATED\b/g, 'disattivata'],
+  [/\bESTABLISHED\b/g, 'istituita'], [/\bIMPLEMENTED\b/g, 'in vigore'], [/\bDUE TO\b/g, 'a causa di'], [/\bDUE\b/g, 'a causa di'],
+  [/\bNIGHT FLIGHTS?\b/g, 'voli notturni'], [/\bMIL(ITARY)? (FLT|FLIGHTS?)\b/g, 'voli militari'], [/\bMIL(ITARY)?\b/g, 'militare'], [/\bFLT\b/g, 'volo'], [/\bFLIGHTS?\b/g, 'voli'],
+  [/\bJET\b/g, 'jet'], [/\bACFT\b/g, 'aeromobili'], [/\bHEL\b/g, 'elicotteri'], [/\bGLD\b|\bGLIDERS?\b/g, 'alianti'], [/\bHANG ?GLIDERS?\b/g, 'deltaplani'], [/\bPARAGLIDERS?\b/g, 'parapendii'],
+  [/\bPJE\b|\bPARACHUTE JUMPING( EXERCISE)?S?\b/g, 'lanci di paracadutisti'], [/\bUAS\b|\bDRONES?\b|\bUAV\b/g, 'droni'], [/\bAEROBATICS?\b/g, 'acrobazia aerea'],
+  [/\bFIRING\b/g, 'tiri'], [/\bSHOOTING\b/g, 'tiri'], [/\bEXERCISES?\b/g, 'esercitazione'], [/\bTRAINING\b/g, 'addestramento'], [/\bBLASTING\b/g, 'brillamento di mine'],
+  [/\bOBST\b|\bOBSTACLES?\b/g, 'ostacolo'], [/\bCRANES?\b/g, 'gru'], [/\bCABLES?\b/g, 'cavo'], [/\bLGT\b|\bLIGHTED\b/g, 'illuminato'], [/\bNOT LGT\b/g, 'non illuminato'],
+  [/\bBTN\b/g, 'tra'], [/\bAND\b/g, 'e'], [/\bOR\b/g, 'o'], [/\bWITH\b/g, 'con'], [/\bWITHOUT\b/g, 'senza'], [/\bWI\b|\bWITHIN\b/g, 'entro'], [/\bRADIUS\b/g, 'raggio'],
+  [/\bCENT(RE|ER)D? ON\b|\bCENTRE\b/g, 'centrato su'], [/\bAROUND\b/g, 'intorno a'], [/\bEXC\b|\bEXCEPT\b/g, 'eccetto'], [/\bDAILY\b/g, 'ogni giorno'], [/\bH24\b/g, '24 ore su 24'],
+  [/\bMON\b/g, 'lun'], [/\bTUE\b/g, 'mar'], [/\bWED\b/g, 'mer'], [/\bTHU\b/g, 'gio'], [/\bFRI\b/g, 'ven'], [/\bSAT\b/g, 'sab'], [/\bSUN\b/g, 'dom'], [/\bHOL\b/g, 'festivi'],
+  [/\bSR\b/g, 'alba'], [/\bSS\b/g, 'tramonto'], [/\bGND\b|\bSFC\b/g, 'suolo'], [/\bAMSL\b/g, 's.l.m.'], [/\bAGL\b/g, 'sopra il suolo'], [/\bNM\b/g, 'NM (miglia nautiche)'],
+  [/\bCLSD\b|\bCLOSED\b/g, 'chiuso'], [/\bU\/S\b/g, 'fuori servizio'], [/\bAVBL\b|\bAVAILABLE\b/g, 'disponibile'], [/\bNOT AVBL\b/g, 'non disponibile'],
+  [/\bPPR\b/g, 'solo con permesso preventivo (PPR)'], [/\bPERMITTED\b/g, 'permesso'], [/\bPROHIBITED\b/g, 'vietato'], [/\bREQUIRED\b|\bREQ\b/g, 'richiesto'],
+  [/\bCTC\b|\bCONTACT\b/g, 'contattare'], [/\bFREQ\b/g, 'frequenza'], [/\bTEL\b/g, 'tel.'], [/\bINFO\b/g, 'informazioni'], [/\bAPPROX\b/g, 'circa'],
+  [/\bSPECIAL\b/g, 'speciale'], [/\bEVENT\b/g, 'evento'], [/\bWORKS?\b|\bWIP\b/g, 'lavori'], [/\bEXTENDED\b/g, 'esteso'], [/\bMODIFIED\b/g, 'modificato'],
+  [/\bFLY ?IN\b/g, 'raduno aereo'], [/\bAIR ?SHOW\b|\bAIR DISPLAY\b/g, 'manifestazione aerea'], [/\bBALLOONS?\b/g, 'mongolfiere'], [/\bFIREWORKS?\b/g, 'fuochi d\'artificio'],
+  [/\bWEF\b/g, 'a partire da'], [/\bTIL\b|\bUNTIL\b|\bUFN\b/g, 'fino a'], [/\bFM\b|\bFROM\b/g, 'da'], [/\bTO\b/g, 'a'], [/\bAT\b/g, 'a'], [/\bIN\b/g, 'in'], [/\bOF\b/g, 'di'], [/\bTHE\b/g, ''], [/\bFOR\b/g, 'per'], [/\bON\b/g, 'su'], [/\bBY\b/g, 'da'], [/\bIS\b/g, 'è'], [/\bARE\b/g, 'sono'], [/\bWILL BE\b/g, 'sarà'], [/\bBE\b/g, 'essere'],
+];
+function notamIT(t){
+  let x = ' ' + String(t || '').toUpperCase() + ' ';
+  for (const [r, v] of NOTAM_IT) x = x.replace(r, v);
+  x = x.replace(/\s+/g, ' ').replace(/\s+([.,:;])/g, '$1').trim();
+  return (x.charAt(0) + x.slice(1).toLowerCase()).replace(/(^|[.]\s+)([a-zàèéìòù])/g, (m, p, c) => p + c.toUpperCase()).replace(/\b(alpi|giura|ticino|vallese|grigioni)\b/g, m => m[0].toUpperCase() + m.slice(1)).replace(/\b(gen|enr|ad|aip|sup|utc)\b/g, m => m.toUpperCase()).replace(/m\u200bil (off|on)/g, (m, w) => 'MIL ' + w.toUpperCase()).replace(/\b(fl\d+|ls[-\w]*|ctr|tma|vfr|notam|dabs|nm|mil off|mil on|ppr|lszb|lszl|lszr|lsza|lsmd|lsgs|lsgc|lszg|lszh|lszc|lszs|ls-[rdp]\d+\w*|[a-z]\d{4}\/\d{2})\b/g, m => m.toUpperCase()).replace(/classe ([a-g])\b/g, (m, c) => 'classe ' + c.toUpperCase());
+}
+function notamDoppio(t){ return `<small><b>IT</b> ${esc(notamIT(t))}<br><span style="color:#94a3b8">${esc(t)}</span></small>`; }
 function dabsPannello(){
   const g = dabsOggi(), pr = dabsProblema(), zone = (g && g.zone || []).filter(z => dabsStato(z, g.data)).sort((a, b) => dabsStato(b, g.data) - dabsStato(a, g.data));
   dabsBox.innerHTML = `<div class="dh"><b>DABS di oggi</b><button type="button" class="x" aria-label="Chiudi">×</button></div>`
     + (pr ? `<p class="att">⚠ Attenzione: ${esc(pr)}. Controlla il DABS ufficiale.</p>` : '')
     + (g ? `<p class="sub">Versione ${g.versione}, preparata alle ${dabsOra(g.generato)}</p>` : '')
     + (zone.length ? zone.map(z => `<div class="dz">${dabsInfo(z, g)}</div>`).join('') : g && !g.errore ? '<p>Nessuna zona attiva o in arrivo nel bollettino.</p>' : '')
-    + (g && g.avvisi && g.avvisi.length ? '<p class="sub"><b>Avvisi generali (non disegnati)</b></p>' + g.avvisi.map(z => `<div class="dz"><b>${esc(z.id)}</b> ${dabsPeriodi(z, g.data).map(([a, b]) => b - a >= 864e5 ? 'tutto il giorno' : dabsOra(a) + '–' + dabsOra(b)).join(', ')} · ${esc(dabsLim(z.basso))} – ${esc(dabsLim(z.alto))}<br><small>${esc(z.testo)}</small></div>`).join('') : '')
+    + (g && g.avvisi && g.avvisi.length ? '<p class="sub"><b>Avvisi generali (non disegnati)</b></p>' + g.avvisi.map(z => `<div class="dz"><b>${esc(z.id)}</b> ${dabsPeriodi(z, g.data).map(([a, b]) => b - a >= 864e5 ? 'tutto il giorno' : dabsOra(a) + '–' + dabsOra(b)).join(', ')} · ${esc(dabsLim(z.basso))} – ${esc(dabsLim(z.alto))}<br>${notamDoppio(z.testo)}</div>`).join('') : '')
     + `<label><input type="checkbox" ${S.dabs === false ? '' : 'checked'}> Mostra le zone sulla mappa</label>`
     + `<p class="sub">Le CTR e TMA HX non sono nel DABS: ascolta l’ATIS. Solo informativo, fanno fede <a href="https://www.skybriefing.com/o/dabs?today" target="_blank" rel="noopener">DABS</a> e NOTAM ufficiali.</p>`;
   dabsBox.querySelector('.x').onclick = () => { dabsBox.hidden = true; };
