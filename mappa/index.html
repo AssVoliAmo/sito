@@ -480,7 +480,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.39</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.40</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -496,7 +496,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '20.39';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '20.40';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -882,17 +882,41 @@ let aspLab = null;
 function aspEtichette(){
   if (aspLab) { map.removeLayer(aspLab); aspLab = null; }
   if (!S.asp || !aspData || !aspLayer || map.getZoom() < 10) return;   // da lontano solo le linee: le scritte compaiono zoomando
-  const vb = map.getBounds().pad(0.1), z = map.getZoom(); aspLab = L.layerGroup(); let n = 0;
-  for (const a of aspData) {
-    if (!a._bb) { a._bb = L.geoJSON(a.geometry).getBounds(); a._pt = aspPunto(a.geometry); }
-    if (!a._pt || !vb.intersects(a._bb) || !vb.contains(a._pt)) continue;
-    const w = map.latLngToContainerPoint(a._bb.getNorthEast()).x - map.latLngToContainerPoint(a._bb.getSouthWest()).x;
+  /* scritte lungo il bordo, dal lato interno, come sulle carte aeronautiche: nel tratto di bordo più lungo e
+     diritto che si vede sullo schermo, ruotate come il bordo. Così non finiscono sopra lo spazio vicino. */
+  const vb = map.getBounds().pad(0.1), z = map.getZoom(), sz = map.getSize(), M = 30; aspLab = L.layerGroup(); let n = 0; const fatti = [];
+  const dentroSchermo = p => p.x > M && p.y > M && p.x < sz.x - M && p.y < sz.y - M - 60;
+  const ord = aspData.slice().sort((x, y) => ASP_CTR.has(y.type) - ASP_CTR.has(x.type));   // prima le CTR
+  for (const a of ord) {
+    if (!a._bb) a._bb = L.geoJSON(a.geometry).getBounds();
+    if (!vb.intersects(a._bb)) continue;
     const ctr = ASP_CTR.has(a.type);
     if (!ctr && z < 11) continue;                                  // zoom 10: solo le CTR · da zoom 11 anche TMA, CTA e le altre
-    if (w < (z >= 12 ? 60 : 110)) continue;
     const tipo = ASP_TYPE[a.type] || '', nome = aspNome(a).replace(new RegExp('^' + tipo + '\\s+', 'i'), '');
-    const html = `<div class="asplab${ctr ? ' ctr' : ''}"><b>${esc(tipo)} ${esc(nome)}</b><br>${esc(aspLim(a.lowerLimit))} – ${esc(aspLim(a.upperLimit))}</div>`;
-    L.marker(a._pt, {pane:'aspPane', interactive:false, keyboard:false, icon:L.divIcon({className:'asplab-w', html, iconSize:null})}).addTo(aspLab);
+    const t1 = `${tipo} ${nome}`, t2 = `${aspLim(a.lowerLimit)} – ${aspLim(a.upperLimit)}`, serve = Math.max(t1.length, t2.length) * 6.2 + 16;
+    // tratti di bordo quasi diritti (gli archi delle CTR sono tanti lati corti: si uniscono finché la direzione cambia poco)
+    let best = null;
+    for (const r of aspAnelli(a.geometry)) {
+      const P = r.map(c => map.latLngToContainerPoint([c[1], c[0]]));
+      let i = 0;
+      while (i < P.length - 1) {
+        const d0 = Math.atan2(P[i + 1].y - P[i].y, P[i + 1].x - P[i].x); let j = i + 1;
+        while (j < P.length - 1) { const d = Math.atan2(P[j + 1].y - P[j].y, P[j + 1].x - P[j].x); let dd = Math.abs(d - d0); if (dd > Math.PI) dd = 2 * Math.PI - dd; if (dd > 0.35) break; j++; }
+        const A = P[i], B = P[j], len = Math.hypot(B.x - A.x, B.y - A.y), mid = L.point((A.x + B.x) / 2, (A.y + B.y) / 2);
+        if (len >= serve && dentroSchermo(mid) && (!best || len > best.len)) best = {A, B, len, mid};
+        i = j;
+      }
+    }
+    if (!best) continue;
+    let ang = Math.atan2(best.B.y - best.A.y, best.B.x - best.A.x), nx = -Math.sin(ang), ny = Math.cos(ang);
+    const prova = L.point(best.mid.x + nx * 16, best.mid.y + ny * 16), ll = map.containerPointToLatLng(prova);
+    if (!aspAnelli(a.geometry).some(r => aspDentro(r, ll.lat, ll.lng))) { nx = -nx; ny = -ny; }       // dal lato interno
+    const pos = L.point(best.mid.x + nx * 17, best.mid.y + ny * 17);
+    if (fatti.some(q => Math.hypot(q.x - pos.x, q.y - pos.y) < 45)) continue;                       // niente scritte una sopra l'altra
+    fatti.push(pos);
+    let deg = ang * 180 / Math.PI; if (deg > 90) deg -= 180; if (deg < -90) deg += 180;               // sempre leggibile, mai capovolta
+    const html = `<div class="asplab${ctr ? ' ctr' : ''}" style="transform:translate(-50%,-50%) rotate(${deg.toFixed(1)}deg)"><b>${esc(t1)}</b><br>${esc(t2)}</div>`;
+    L.marker(map.containerPointToLatLng(pos), {pane:'aspPane', interactive:false, keyboard:false, icon:L.divIcon({className:'asplab-w', html, iconSize:null})}).addTo(aspLab);
     if (++n > 35) break;
   }
   aspLab.addTo(map);
