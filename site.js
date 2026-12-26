@@ -19,7 +19,8 @@
     testata.className = 'testata-sito';
     testata.innerHTML =
       '<div class="contenitore">' +
-        '<a class="logo" href="index.html" title="Torna alla home">VoliAmo' + ala + '</a>' +
+        // il nome porta alla home, il parapendio al simulatore (che chiede la password)
+        '<span class="logo"><a href="index.html" title="Torna alla home" style="color:inherit;text-decoration:none">VoliAmo</a><a href="simulatore/" title="Simulatore di volo a vela" aria-label="Simulatore di volo a vela" style="display:inline-flex">' + ala + '</a></span>' +
         (qui === 'track' ? '<span class="orologio" aria-label="Ora"></span>' : '') +
         '<button class="apri-menu" aria-label="Apri il menu" aria-expanded="false">☰</button>' +
         '<ul class="menu">' +
