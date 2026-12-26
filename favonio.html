@@ -220,6 +220,8 @@
   function esri(path,o){o=o||{};o.maxZoom=18;return L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/'+path+'/MapServer/tile/{z}/{y}/{x}',o);}
   var BASES=[
     {n:'foto aerea',dark:true,l:[esri('World_Imagery',{zIndex:1,className:'bm-photo',attribution:'Immagini © Esri, Maxar, Earthstar Geographics'}),
+                                 // in Svizzera la foto aerea ufficiale SWISSIMAGE: senza nuvole né buchi (quella Esri sulle Alpi ha macchie bianche)
+                                 stLayer('ch.swisstopo.swissimage','jpeg',{zIndex:1.5,className:'bm-photo',bounds:[[45.78,5.92],[47.84,10.52]]}),
                                  esri('Elevation/World_Hillshade',{zIndex:2,maxNativeZoom:16,opacity:0.35,className:'bm-shade',attribution:'Rilievo © Esri'})]},
     {n:'rilievo',l:[esri('World_Terrain_Base',{zIndex:1,maxNativeZoom:13,className:'bm-terrain',attribution:'Rilievo © Esri, USGS, NOAA'}),
                     esri('Elevation/World_Hillshade',{zIndex:2,maxNativeZoom:16,opacity:0.6,className:'bm-shade'})]}
