@@ -1,0 +1,54 @@
+{
+ "controllato": "2026-12-26T18:12Z",
+ "giorni": [
+  {
+   "data": "2026-12-26",
+   "versione": 4,
+   "generato": "2026-12-26T14:45Z",
+   "zone": [],
+   "avvisi": [
+    {
+     "id": "W3286/26",
+     "notam": "W3286/26",
+     "orari": [
+      [
+       "0000",
+       "2359"
+      ]
+     ],
+     "basso": "FL130",
+     "alto": "FL150",
+     "lat": 46.75,
+     "lon": 8.13333,
+     "km": 181.5,
+     "testo": "MIL OFF: UPPER LIMIT AIRSPACE ECHO OVER ALPS FL150. REF VFR MANUAL GEN 1-0-5 PARAGRAPH 6."
+    }
+   ]
+  },
+  {
+   "data": "2026-12-27",
+   "versione": 1,
+   "generato": "2026-12-26T14:33Z",
+   "zone": [],
+   "avvisi": [
+    {
+     "id": "W3286/26",
+     "notam": "W3286/26",
+     "orari": [
+      [
+       "0000",
+       "2359"
+      ]
+     ],
+     "basso": "FL130",
+     "alto": "FL150",
+     "lat": 46.75,
+     "lon": 8.13333,
+     "km": 181.5,
+     "testo": "MIL OFF: UPPER LIMIT AIRSPACE ECHO OVER ALPS FL150. REF VFR MANUAL GEN 1-0-5 PARAGRAPH 6."
+    }
+   ]
+  }
+ ],
+ "errori": []
+}
