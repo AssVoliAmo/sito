@@ -482,7 +482,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.46</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.47</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -498,7 +498,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '20.46';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '20.47';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -1040,7 +1040,7 @@ function dabsLim(s){ return String(s || '?').replace(/\s*\/\s*/, ' / '); }
 function dabsInfo(z, g){
   const st = dabsStato(z, g.data), n = Date.now();
   return `<b style="color:${st === 2 ? '#dc2626' : '#c2610c'}">${st === 2 ? 'ATTIVA ADESSO' : st === 1 ? 'Si attiva più tardi' : 'Finita per oggi'}</b><br><b>${esc(z.id)}</b>${z.notam && z.notam !== z.id ? ' · ' + esc(z.notam) : ''}`
-    + `<br>${dabsPeriodi(z, g.data).map(([a, b]) => `<span style="${b <= n ? 'opacity:.5;text-decoration:line-through' : ''}">${dabsOra(a)}–${dabsOra(b)}</span>`).join(', ')} (ora svizzera)<br>${esc(dabsLim(z.basso))} – ${esc(dabsLim(z.alto))}<br>${notamDoppio(z.testo)}`;
+    + `<br>${dabsPeriodi(z, g.data).map(([a, b]) => `<span style="${b <= n ? 'opacity:.5;text-decoration:line-through' : ''}">${dabsOra(a)}–${dabsOra(b)}</span>`).join(', ')} (ora svizzera)<br>${esc(dabsLim(z.basso))} – ${esc(dabsLim(z.alto))}<br>${notamDoppio(z.testo, z.id)}`;
 }
 async function dabsForme(){   // contorni veri, una volta sola
   if (aspTutti || !proxyBase()) return;
@@ -1106,14 +1106,32 @@ function notamIT(t){
   x = x.replace(/\s+/g, ' ').replace(/\s+([.,:;])/g, '$1').trim();
   return (x.charAt(0) + x.slice(1).toLowerCase()).replace(/(^|[.]\s+)([a-zàèéìòù])/g, (m, p, c) => p + c.toUpperCase()).replace(/\b(alpi|giura|ticino|vallese|grigioni)\b/g, m => m[0].toUpperCase() + m.slice(1)).replace(/\b(gen|enr|ad|aip|sup|utc)\b/g, m => m.toUpperCase()).replace(/m\u200bil (off|on)/g, (m, w) => 'MIL ' + w.toUpperCase()).replace(/\b(fl\d+|ls[-\w]*|ctr|tma|vfr|notam|dabs|nm|mil off|mil on|ppr|lszb|lszl|lszr|lsza|lsmd|lsgs|lsgc|lszg|lszh|lszc|lszs|ls-[rdp]\d+\w*|[a-z]\d{4}\/\d{2})\b/g, m => m.toUpperCase()).replace(/classe ([a-g])\b/g, (m, c) => 'classe ' + c.toUpperCase());
 }
-function notamDoppio(t){ return `<small><b>IT</b> ${esc(notamIT(t))}<br><span style="color:#94a3b8">${esc(t)}</span></small>`; }
+/* riferimenti nei NOTAM (VFR Manual, AIP, SUP, AIC): diventano link di ricerca; i più comuni hanno anche la spiegazione */
+const NOTAM_RIF_NOTI = {
+  'GEN 1-0-5 6': 'orari di servizio dell\'aviazione militare: quando è "MIL ON" e quando "MIL OFF"',
+  'GEN 1-0-4': 'il DABS: cos\'è e come si legge',
+};
+function cercaUrl(q){ return 'https://www.google.com/search?q=' + encodeURIComponent(q); }
+function notamLink(htmlEsc, spiega){
+  const rif = /(VFR MANUAL|VFR|AIP(?: SWITZERLAND)?|AIP SUP|VFR SUP|SUP|AIC)\s+((?:GEN|ENR|AD|RAC|AGA|COM|MET)\s*[\d.\-]+|[A-Z]?\d{1,4}\/\d{2,4})(?:\s+(?:PARAGRAPH|PARA|PARAGRAFO)\s+(\d+))?/gi;
+  return htmlEsc.replace(rif, (m, doc, sez, par) => {
+    const d = doc.toUpperCase(), q = (/VFR/.test(d) ? 'VFR Manual Switzerland ' : /AIC/.test(d) ? 'AIC Switzerland ' : 'AIP Switzerland ') + (/SUP/.test(d) ? 'SUP ' : '') + sez + (par ? ' paragraph ' + par : '');
+    const noto = NOTAM_RIF_NOTI[(sez.replace(/\s+/g, ' ').toUpperCase() + (par ? ' ' + par : '')).trim()];
+    return `<a href="${cercaUrl(q)}" target="_blank" rel="noopener">${m}</a>` + (noto && spiega ? ` <i>(${esc(noto)})</i>` : '');
+  });
+}
+function notamDoppio(t, id){
+  const cerca = `<a href="${cercaUrl('NOTAM ' + (id || '') + ' ' + String(t || '').slice(0, 80))}" target="_blank" rel="noopener" style="white-space:nowrap">🔎 cerca</a>`;
+  const vfr = /VFR/i.test(t) ? `<br><span style="color:#94a3b8">Il VFR Manual completo è su <a href="https://www.skybriefing.com" target="_blank" rel="noopener">skybriefing.com</a> (eVFR, con abbonamento).</span>` : '';
+  return `<small><b>IT</b> ${notamLink(esc(notamIT(t)), true)} ${cerca}<br><span style="color:#94a3b8">${notamLink(esc(t))}</span>${vfr}</small>`;
+}
 function dabsPannello(){
   const g = dabsOggi(), pr = dabsProblema(), zone = (g && g.zone || []).filter(z => dabsStato(z, g.data)).sort((a, b) => dabsStato(b, g.data) - dabsStato(a, g.data));
   dabsBox.innerHTML = `<div class="dh"><b>DABS di oggi</b><button type="button" class="x" aria-label="Chiudi">×</button></div>`
     + (pr ? `<p class="att">⚠ Attenzione: ${esc(pr)}. Controlla il DABS ufficiale.</p>` : '')
     + (g ? `<p class="sub">Versione ${g.versione}, preparata alle ${dabsOra(g.generato)}</p>` : '')
     + (zone.length ? zone.map(z => `<div class="dz">${dabsInfo(z, g)}</div>`).join('') : g && !g.errore ? '<p>Nessuna zona attiva o in arrivo nel bollettino.</p>' : '')
-    + (g && g.avvisi && g.avvisi.length ? '<p class="sub"><b>Avvisi generali (non disegnati)</b></p>' + g.avvisi.map(z => `<div class="dz"><b>${esc(z.id)}</b> ${dabsPeriodi(z, g.data).map(([a, b]) => b - a >= 864e5 ? 'tutto il giorno' : dabsOra(a) + '–' + dabsOra(b)).join(', ')} · ${esc(dabsLim(z.basso))} – ${esc(dabsLim(z.alto))}<br>${notamDoppio(z.testo)}</div>`).join('') : '')
+    + (g && g.avvisi && g.avvisi.length ? '<p class="sub"><b>Avvisi generali (non disegnati)</b></p>' + g.avvisi.map(z => `<div class="dz"><b>${esc(z.id)}</b> ${dabsPeriodi(z, g.data).map(([a, b]) => b - a >= 864e5 ? 'tutto il giorno' : dabsOra(a) + '–' + dabsOra(b)).join(', ')} · ${esc(dabsLim(z.basso))} – ${esc(dabsLim(z.alto))}<br>${notamDoppio(z.testo, z.id)}</div>`).join('') : '')
     + `<label><input type="checkbox" ${S.dabs === false ? '' : 'checked'}> Mostra le zone sulla mappa</label>`
     + `<p class="sub">Le CTR e TMA HX non sono nel DABS: ascolta l’ATIS. Solo informativo, fanno fede <a href="https://www.skybriefing.com/o/dabs?today" target="_blank" rel="noopener">DABS</a> e NOTAM ufficiali.</p>`;
   dabsBox.querySelector('.x').onclick = () => { dabsBox.hidden = true; };
