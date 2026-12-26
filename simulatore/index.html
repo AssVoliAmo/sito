@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><title>Filo di lana · VoliAmo</title><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{--carta:#fbfaf5;--ink:#14252f;--lana:#d6201f;--cielo:#2c6cc0;--riga:#d9d7cb}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:#7fa3c4;color:var(--ink);font:16px/1.5 Barlow,Arial,sans-serif}
+h1,h2,button,b,dd{font-family:"Barlow Semi Condensed","Arial Narrow",Arial,sans-serif}
+button{font-size:18px;font-weight:600;min-height:44px;border:0;border-radius:6px;padding:8px 18px;background:var(--ink);color:#fff;cursor:pointer}button:disabled{opacity:.45;cursor:wait}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--cielo);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
+<style>#porta{position:fixed;inset:0;display:grid;place-items:center;background:var(--carta);padding:24px}#porta form{width:min(400px,100%)}#porta h1{font-size:52px;line-height:1;margin:0}#porta p{margin:8px 0 22px;font-size:17px}#porta label{display:block;font-weight:600;margin-bottom:6px}#porta input{width:100%;height:48px;font:18px Barlow,Arial,sans-serif;padding:0 14px;border:1.5px solid #aeb4b2;border-radius:6px;background:#fff;color:var(--ink)}#porta button{width:100%;margin-top:12px;background:var(--lana)}#porta output{display:block;min-height:26px;margin-top:10px;color:#b01515}</style></head><body>
+<div id="porta"><form><h1>Filo di lana</h1><p>Simulatore di volo a vela sopra il Ticino, per gli allievi. Serve un computer con mouse e tastiera.</p><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" autofocus required><button>Entra</button><output role="status"></output></form></div>
+<script type="module">
+const f=document.querySelector('#porta form'),i=document.getElementById('pw'),b=f.querySelector('button'),o=f.querySelector('output'),N='filodilana_chiave';
+const file=fetch('volo.bin',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('rete');return r.arrayBuffer()});file.catch(()=>{});
+const de=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function chiave(pw){const d=await file,m=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw.trim().toLowerCase()),'PBKDF2',false,['deriveBits']);return new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new Uint8Array(d,0,16),iterations:600000},m,256))}
+async function apri(k){const d=await file,c=await crypto.subtle.importKey('raw',k,'AES-GCM',false,['decrypt']),z=await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(d,16,12)},c,new Uint8Array(d,28));return JSON.parse(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).text())}
+async function parti(p){const F=window.fetch.bind(window),D=p.dati;window.fetch=(u,x)=>{const n=typeof u==='string'&&u.startsWith('dati/')?u.slice(5):'';return n in D?Promise.resolve(new Response(de(D[n]))):F(u,x)};document.body.innerHTML=p.corpo;const U={};for(const [n,s] of p.js)U[n]=URL.createObjectURL(new Blob([s.replace(/from '\.\/(\w+\.js)'/g,(_,m)=>"from '"+U[m]+"'")],{type:'text/javascript'}));try{await import(U['main.js'])}catch(e){console.error(e);const c=document.getElementById('carica');if(!/grafica 3D/.test(c.textContent))c.textContent='Caricamento non riuscito: ricarica la pagina. ('+e.message+')'}}
+f.addEventListener('submit',async e=>{e.preventDefault();b.disabled=true;b.textContent='Controllo…';o.textContent='';try{const k=await chiave(i.value),p=await apri(k);try{localStorage.setItem(N,btoa(String.fromCharCode(...k)))}catch(_){ }parti(p)}catch(x){o.textContent=x.message==='rete'?'Connessione non riuscita. Riprova.':'Password sbagliata. Controlla e riprova.';b.disabled=false;b.textContent='Entra';i.select()}});
+try{const k=localStorage.getItem(N);if(k)apri(de(k)).then(parti,()=>localStorage.removeItem(N))}catch(_){ }
+</script></body></html>
