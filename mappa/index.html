@@ -482,7 +482,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.49</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.50</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -498,7 +498,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '20.49';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '20.50';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -3436,7 +3436,7 @@ async function flyRoute(s, d){
   if (FLY.routeBusy || key === FLY.routeKey || Date.now() - (FLY.routeAt || 0) < 15000) return;
   FLY.routeBusy = true; FLY.routeKey = key; FLY.routeAt = Date.now();
   try {
-    const dist = distM(s.lat, s.lon, d.la, d.lo), mKm = Math.min(15, Math.max(6, dist / 4000));
+    const dist = distM(s.lat, s.lon, d.la, d.lo), mKm = Math.min(25, Math.max(8, dist / 3));   // abbastanza largo da contenere la valle che gira (es. Ambrì → Leventina → Locarno)
     const lat0 = Math.min(s.lat, d.la) - mKm / 111.32, lat1 = Math.max(s.lat, d.la) + mKm / 111.32, cosl = Math.cos((lat0 + lat1) / 2 * Math.PI / 180);
     const lon0 = Math.min(s.lon, d.lo) - mKm / (111.32 * cosl), lon1 = Math.max(s.lon, d.lo) + mKm / (111.32 * cosl);
     const spanE = (lon1 - lon0) * 111320 * cosl, spanN = (lat1 - lat0) * 111320;
@@ -3507,7 +3507,7 @@ function flyBest(lat, lon, alt){
   if (!FLY.aps || !FLY.pol || alt == null) return FLY.dest;
   let best = null, bs = -1e9;
   for (const a of FLY.aps) {
-    if (!(isOfficial(a) || isAvio(a))) continue;
+    if (!(isOfficial(a) || isAvio(a)) || a.e == null || a.e > 2200) continue;
     const dd = distM(lat, lon, a.la, a.lo); if (dd > 120000) continue;
     const g = glideTo(lat, lon, a.la, a.lo); if (!g) continue;
     let sc = alt - ((a.e || 0) + FLY.mg + dd * g.lpm);
@@ -3523,7 +3523,7 @@ function flyBest(lat, lon, alt){
    non sceglie un campo "vicino" che sta dietro una montagna (es. da Ambrì a 2000 m un campo oltre la catena) */
 async function flyBestTerrain(){
   const s = FLY.last; if (!FLY.on || !FLY.auto || !s || s.alt == null || !FLY.pol || !FLY.aps) return;
-  const cand = FLY.aps.filter(a => isOfficial(a) || isAvio(a)).map(a => { const dd = distM(s.lat, s.lon, a.la, a.lo); if (dd > 120000) return null;
+  const cand = FLY.aps.filter(a => (isOfficial(a) || isAvio(a)) && a.e != null && a.e <= 2200).map(a => { const dd = distM(s.lat, s.lon, a.la, a.lo); if (dd > 120000) return null;
     const g = glideTo(s.lat, s.lon, a.la, a.lo); return g ? {a, dd, g, sc:s.alt - ((a.e || 0) + FLY.mg + dd * g.lpm)} : null; }).filter(Boolean).sort((x, y) => y.sc - x.sc).slice(0, 6);
   FLY.bestTerr = FLY.bestTerr || {};
   for (const c of cand) {
@@ -3659,17 +3659,21 @@ function flyDraw(){
   const viaValli = RT && RT.path && RT.plen > RT.straight * 1.04;
   const arr0 = arr;   // arrivo in linea retta, senza creste
   if (RT && arr != null) { if (RT.arr == null) arr = null; else if (viaValli || (T && T.deficit > 0)) arr = RT.arr; }
-  const noRoute = RT && RT.arr == null && dist != null;
+  // la griglia delle valli è grossolana (celle di ~200 m): se dice "no" ma la linea diritta è libera e si arriva sopra il campo, vale la linea diritta
+  const straightOk = T && T.deficit <= 0 && arr0 != null && arr0 >= 0;
+  if (RT && RT.arr == null && straightOk) arr = arr0;
+  const noRoute = RT && RT.arr == null && dist != null && !straightOk;
   const ridge = !RT && T && T.deficit > 0 && arr != null;
   // quanti metri mancano: il più grande tra la cresta sulla linea diritta e la quota che manca per arrivare sul campo
   const miss = Math.max(T && T.deficit > 0 ? T.deficit : 0, arr0 != null && arr0 < 0 ? -arr0 : 0);
   const short = (noRoute || ridge) && arr0 != null;
-  const arrV = d && dist != null && !sol ? 'no' : short ? '−' + Math.round(miss || 0) : arr == null ? '–' : (arr > 0 ? '+' : '') + Math.round(arr);
+  const aTerra = FLY.agl != null && FLY.agl < 60 && (s.spd == null || s.spd < 8);   // fermo a terra: niente "mancano"
+  const arrV = aTerra && d ? '–' : d && dist != null && !sol ? 'no' : short ? '−' + Math.round(miss || 0) : arr == null ? '–' : (arr > 0 ? '+' : '') + Math.round(arr);
   const dn = d ? (/^[A-Z]{4}$/.test(d.id) ? d.id : apName(d).slice(0, 14)) + (FLY.auto ? ' (auto)' : '') : '';
-  const arrL = !d ? 'Arrivo' : !sol && dist != null ? 'Arrivo · vento troppo forte'
+  const arrL = !d ? 'Arrivo' : aTerra ? `${dn}: sei a terra` : !sol && dist != null ? 'Arrivo · vento troppo forte'
     : short ? (T && T.deficit > 0 && T.deficit >= (arr0 < 0 ? -arr0 : 0) ? `${dn}: cresta, mancano circa` : `${dn}: arriveresti sotto di circa`)
     : viaValli ? `${dn} · per le valli ${(RT.plen / 1000).toFixed(0)} km` : `${dn}${ldn ? ' · E nec. ' + Math.round(ldn) : ''}`;
-  const arrCell = cell(arrV, arrV === 'no' || arrV === '–' ? '' : 'm', arrL, d && dist != null && !sol ? 'ridge' : short ? 'bad' : arr == null ? '' : arr >= 0 ? 'ok' : 'bad');
+  const arrCell = cell(arrV, arrV === 'no' || arrV === '–' ? '' : 'm', arrL, aTerra ? '' : d && dist != null && !sol ? 'ridge' : short ? 'bad' : arr == null ? '' : arr >= 0 ? 'ok' : 'bad');
   // rotta per le valli e area raggiungibile sulla carta
   const gpsOk = s.at && Date.now() - s.at < 45000 && s.alt != null;   // grigia SOLO se il GPS tace da 45 s o manca la quota; campo irraggiungibile = arancione   // grigia solo se il GPS tace da 45 s o manca la quota (l'iPhone a volte aggiorna di rado)
   const lineCol = !gpsOk ? '#868e96' : (short || noRoute || arr == null || arr < 0 || (d && dist != null && !sol)) ? '#f08c00' : '#2f9e44';
@@ -3707,7 +3711,7 @@ setInterval(() => { if (FLY.on) { flyDraw(); flyReach(); } }, 5000);
 if (/[?&]debug\b/.test(location.search)) setTimeout(() => { window.__fly = {FLY, flyPolars, flyPol, flyAirports, glideTo, glideSolve, flyRoute, flyTerrain, flyBest, flyBestTerrain, elevAt, distM, isOfficial, isAvio, windVec}; }, 0);
 /* aeroporti ufficiali (sigla ICAO) sulla carta in modalità volo: tocca per sceglierlo come destinazione */
 const isOfficial = a => /^(LS|LI|LF|LO|ED|ET|LJ)[A-Z]{2}$/.test(a.id) && !/Mountain Landing Site|Heli|Altiport|Altisurface|Glacier|Gletscher|firn\b/i.test(a.n);
-const NOAP = /Mountain Landing Site|Heli|Eli(porto|superficie)|Hélistation|Hubschrauber|Altiport|Altisurface|Glacier|Gletscher|firn\b/i;   // elicotteri e atterraggi in montagna/ghiacciaio: fuori
+const NOAP = /Mountain Landing Site|Heli|Eli(porto|superficie)|Hélistation|Hubschrauber|Altiport|Altisurface|Glacier|Gletscher|firn\b|\bGh\.|Ghiacciai|altiporto|Nevaio|Model Airfield|Paraglider|Paramotor|Skydive/i;   // elicotteri e atterraggi in montagna/ghiacciaio: fuori
 const isAvio = a => !isOfficial(a) && !NOAP.test(a.n);   // aviosuperfici e campi di volo senza sigla ICAO
 function flyApLayer(){
   if (!FLY.on || !FLY.aps) return;
