@@ -3704,7 +3704,7 @@ function flyDraw(){
   } else { if (FLY.line) { map.removeLayer(FLY.line); FLY.line = null; } if (FLY.mk) { map.removeLayer(FLY.mk); FLY.mk = null; } }
 }
 setInterval(() => { if (FLY.on) { flyDraw(); flyReach(); } }, 5000);
-if (/[?&]debug\b/.test(location.search)) window.__fly = {FLY, flyPolars, flyPol, flyAirports, glideTo, glideSolve, flyRoute, flyTerrain, flyBest, flyBestTerrain, elevAt, distM, isOfficial, isAvio, windVec};
+if (/[?&]debug\b/.test(location.search)) setTimeout(() => { window.__fly = {FLY, flyPolars, flyPol, flyAirports, glideTo, glideSolve, flyRoute, flyTerrain, flyBest, flyBestTerrain, elevAt, distM, isOfficial, isAvio, windVec}; }, 0);
 /* aeroporti ufficiali (sigla ICAO) sulla carta in modalità volo: tocca per sceglierlo come destinazione */
 const isOfficial = a => /^(LS|LI|LF|LO|ED|ET|LJ)[A-Z]{2}$/.test(a.id) && !/Mountain Landing Site|Heli|Altiport|Altisurface|Glacier|Gletscher|firn\b/i.test(a.n);
 const NOAP = /Mountain Landing Site|Heli|Eli(porto|superficie)|Hélistation|Hubschrauber|Altiport|Altisurface|Glacier|Gletscher|firn\b/i;   // elicotteri e atterraggi in montagna/ghiacciaio: fuori
