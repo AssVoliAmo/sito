@@ -482,7 +482,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.50</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.51</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -498,7 +498,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '20.50';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '20.51';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -3506,35 +3506,64 @@ function flyNearest(lat, lon){
 function flyBest(lat, lon, alt){
   if (!FLY.aps || !FLY.pol || alt == null) return FLY.dest;
   let best = null, bs = -1e9;
+  const R0 = FLY.reachAll, RA = R0 && Date.now() - R0.at < 90000 && distM(lat, lon, R0.lat, R0.lon) < 4000 && Math.abs(alt - R0.alt) < 300 ? R0 : null;
   for (const a of FLY.aps) {
     if (!(isOfficial(a) || isAvio(a)) || a.e == null || a.e > 2200) continue;
     const dd = distM(lat, lon, a.la, a.lo); if (dd > 120000) continue;
     const g = glideTo(lat, lon, a.la, a.lo); if (!g) continue;
     let sc = alt - ((a.e || 0) + FLY.mg + dd * g.lpm);
-    const ct = FLY.bestTerr && FLY.bestTerr[a.id];                // cresta sulla linea diritta (calcolata in sottofondo)
-    if (ct && Date.now() - ct.at < 120000 && ct.def > 0) sc = Math.min(sc, -ct.def) - 200;   // dietro una montagna: vale meno di un campo raggiungibile
+    if (RA) { if (!(a.id in RA.arr)) continue;                  // fuori dal raggio della planata per le valli: irraggiungibile
+      const v = RA.arr[a.id]; sc = v == null ? -5000 + sc / 10 : v + (alt - RA.alt); }   // non raggiungibile per le valli: in fondo alla lista
     if (/Air Base|Militär|militare/i.test(a.n)) sc -= 400;    // militare: solo se proprio non c'è altro
     if (FLY.dest && a.id === FLY.dest.id) sc += 60;            // non saltare avanti e indietro per pochi metri
     if (sc > bs) { bs = sc; best = a; }
   }
   return best || FLY.dest;
 }
-/* in sottofondo: per i 6 campi migliori in linea retta controlla le creste sulla linea (DEM), così l'automatico
-   non sceglie un campo "vicino" che sta dietro una montagna (es. da Ambrì a 2000 m un campo oltre la catena) */
-async function flyBestTerrain(){
-  const s = FLY.last; if (!FLY.on || !FLY.auto || !s || s.alt == null || !FLY.pol || !FLY.aps) return;
-  const cand = FLY.aps.filter(a => (isOfficial(a) || isAvio(a)) && a.e != null && a.e <= 2200).map(a => { const dd = distM(s.lat, s.lon, a.la, a.lo); if (dd > 120000) return null;
-    const g = glideTo(s.lat, s.lon, a.la, a.lo); return g ? {a, dd, g, sc:s.alt - ((a.e || 0) + FLY.mg + dd * g.lpm)} : null; }).filter(Boolean).sort((x, y) => y.sc - x.sc).slice(0, 6);
-  FLY.bestTerr = FLY.bestTerr || {};
-  for (const c of cand) {
-    const n = Math.min(160, Math.max(8, Math.ceil(c.dd / 400))), pts = [];
-    for (let i = 1; i < n; i++) { const f = i / n; pts.push([f, s.lat + (c.a.la - s.lat) * f, s.lon + (c.a.lo - s.lon) * f]); }
-    const hs = await Promise.all(pts.map(([, la, lo]) => elevAt(la, lo, 11).catch(() => null)));
-    let def = -1e9; pts.forEach(([f], i) => { const h = hs[i]; if (h == null) return; const di = f * c.dd, clr = FLY.rg * Math.min(1, (c.dd - di) / 1500); def = Math.max(def, h + clr - (s.alt - di * c.g.lpm)); });
-    FLY.bestTerr[c.a.id] = {def, at:Date.now()};
-  }
+/* in sottofondo: UNA planata "per le valli" (Dijkstra sul terreno) da dove sei verso tutto il circondario.
+   Dice per ogni campo a che quota ci arrivi girando intorno alle montagne: l'automatico sceglie su questo, non sulla linea diritta
+   (es. da Ambrì a 2000 m Locarno si raggiunge solo scendendo la Leventina; da Faido a 1400 m Lodrino sì, Locarno no). */
+let reachW = null;
+async function flyBestTerrain(force){
+  const s = FLY.last; if (!force && (!FLY.on || !FLY.auto)) return; if (!s || s.alt == null || !FLY.pol || !FLY.aps || FLY.reachBusy) return;
+  FLY.reachBusy = true;
+  try {
+    const P = FLY.pol, g0 = glideSolve(P, FLY.mc, 0, 0); if (!g0) return;
+    const R = Math.max(8000, Math.min(70000, (s.alt - 150) / g0.lpm * 1.15));            // fin dove arrivi al massimo (+15% per il vento in coda)
+    const cosl = Math.cos(s.lat * Math.PI / 180), lat0 = s.lat - R / 111320, lat1 = s.lat + R / 111320, lon0 = s.lon - R / (111320 * cosl), lon1 = s.lon + R / (111320 * cosl);
+    const NC = 360, cell = 2 * R / NC, W = NC, H = NC, dLon = (lon1 - lon0) / W, dLat = (lat1 - lat0) / H;
+    const z = cell > 300 ? 10 : 11, n2 = 2 ** z;
+    const tx = lo => (lo + 180) / 360 * n2, ty = la => { const r = la * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n2; };
+    const tiles = new Map(), jobs = [];
+    for (let x = Math.floor(tx(lon0)); x <= Math.floor(tx(lon1)); x++) for (let y = Math.floor(ty(lat1)); y <= Math.floor(ty(lat0)); y++) jobs.push(demTile(z, x, y).then(dd => tiles.set(x + '/' + y, dd)));
+    await Promise.all(jobs);
+    const hAt = (la, lo) => { const xf = tx(lo), yf = ty(la), dd = tiles.get(Math.floor(xf) + '/' + Math.floor(yf)); if (!dd) return null;
+      const i = (Math.min(255, Math.floor((yf % 1) * 256)) * 256 + Math.min(255, Math.floor((xf % 1) * 256))) * 4; return dd[i] * 256 + dd[i+1] + dd[i+2] / 256 - 32768; };
+    const hgt = new Float32Array(W * H), clr = new Float32Array(W * H).fill(FLY.rg); let miss = 0;
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      let mx = -1e9; for (const a of [0.2, 0.5, 0.8]) for (const b of [0.2, 0.5, 0.8]) { const h = hAt(lat0 + (j + a) * dLat, lon0 + (i + b) * dLon); if (h != null && h > mx) mx = h; }
+      if (mx < -1e8) { miss++; mx = 0; } hgt[j * W + i] = mx;
+    }
+    if (miss > W * H * 0.2) return;
+    const ci = lo => Math.floor((lo - lon0) / dLon), cj = la => Math.floor((la - lat0) / dLat);
+    const cand = FLY.aps.filter(a => (isOfficial(a) || isAvio(a)) && a.e != null && a.e <= 2200 && a.la > lat0 && a.la < lat1 && a.lo > lon0 && a.lo < lon1);
+    const rr = Math.ceil(1500 / cell);
+    for (const a of cand) {                                     // vicino al campo il margine creste scende a zero (come nella rotta)
+      const fi = ci(a.lo), fj = cj(a.la);
+      for (let j = Math.max(0, fj - rr); j <= Math.min(H - 1, fj + rr); j++) for (let i = Math.max(0, fi - rr); i <= Math.min(W - 1, fi + rr); i++) {
+        const dm = Math.hypot((i - fi) * cell, (j - fj) * cell), k = j * W + i; clr[k] = Math.min(clr[k], FLY.rg * Math.min(1, dm / 1500)); }
+      hgt[fj * W + fi] = Math.min(hgt[fj * W + fi], a.e); clr[fj * W + fi] = 0;
+    }
+    const si = ci(s.lon), sj = cj(s.lat); hgt[sj * W + si] = -1e9;
+    const w = windVec(), lpm = ROUTE_DIRS.map(([dx, dy]) => { const b = Math.atan2(dx, dy), ux = Math.sin(b), uy = Math.cos(b); const g = glideSolve(P, FLY.mc, w.vx * ux + w.vy * uy, Math.abs(w.vx * uy - w.vy * ux)); return g ? g.lpm : Infinity; });
+    if (!reachW) reachW = new Worker(URL.createObjectURL(new Blob([ROUTE_WORKER], {type:'text/javascript'})));
+    const res = await new Promise((ok, ko) => { reachW.onmessage = e => ok(e.data); reachW.onerror = ko; reachW.postMessage({W, H, hgt, clr, si, sj, di:si, dj:sj, alt:s.alt, lpm, dirs:ROUTE_DIRS, cE:cell, cN:cell}); });
+    const arr = {};
+    for (const a of cand) { const b = res.best[cj(a.la) * W + ci(a.lo)]; arr[a.id] = b > -1e8 ? b - (a.e + FLY.mg) : null; }
+    FLY.reachAll = {at:Date.now(), lat:s.lat, lon:s.lon, alt:s.alt, arr};
+  } finally { FLY.reachBusy = false; }
 }
-setInterval(() => { flyBestTerrain().catch(() => {}); }, 20000);
+setInterval(() => { flyBestTerrain().catch(() => {}); }, 15000);
 setInterval(() => { const c = $('flyclock'); if (c && FLY.on) { const d = new Date(); c.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); } }, 5000);
 // ---- posizione a OGN (tramite il worker, solo con codice registrato su ddb.glidernet.org) ----
 async function ognCheck(){
