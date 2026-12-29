@@ -463,8 +463,9 @@ body.attr-open .leaflet-control-attribution::before{content:""}
     <label style="display:flex;align-items:center;gap:8px;margin:4px 0 8px"><input id="flyasp" type="checkbox" style="width:22px;height:22px"> Spazi aerei (solo i contorni, dati openAIP)</label>
     <label for="flyid">Il mio FLARM / transponder (codice ICAO, 6 caratteri)</label>
     <div class="riga"><input id="flyid" type="text" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="es. 4B4BC2" style="width:130px;text-transform:uppercase"> così non ti vedi doppio né ti dai l'allarme da solo</div>
-    <label style="display:flex;align-items:center;gap:8px;margin:4px 0 2px"><input id="flyogn" type="checkbox" style="width:22px;height:22px"> Live: invia la mia posizione a OGN (si spegne a ogni apertura)</label>
-    <div class="sub" id="flyognst" style="margin:0 0 8px">Solo se il codice è registrato su ddb.glidernet.org.</div>
+    <input id="flyogn" type="checkbox" hidden style="display:none">
+    <div class="sub" style="margin:4px 0 2px"><b>Live (posizione su OGN):</b> per farti vedere dagli altri il codice deve essere registrato, gratis, su <a href="https://ddb.glidernet.org" target="_blank" rel="noopener">ddb.glidernet.org</a> (registri il tuo FLARM con la marca dell'aliante e lasci attivo «tracciare»). Poi in volo accendi il Live con il tasto <b>Live</b> in basso a sinistra.</div>
+    <div class="sub" id="flyognst" style="margin:0 0 8px"></div>
     <label for="flymg">Quota di sicurezza sul campo</label>
     <div class="riga"><input id="flymg" type="number" min="0" max="1000" step="50" inputmode="numeric" style="width:90px"> m sopra il campo di atterraggio</div>
     <label for="flyrg">Margine sopra le creste lungo la rotta</label>
@@ -499,7 +500,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.54</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.55</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -515,7 +516,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '20.54';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '20.55';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -3589,7 +3590,7 @@ setInterval(() => { const c = $('flyclock'); if (c && FLY.on) { const d = new Da
 // ---- posizione a OGN (tramite il worker, solo con codice registrato su ddb.glidernet.org) ----
 async function ognCheck(){
   const st = $('flyognst'); if (!st) return;
-  if (!FLY.myid) { st.textContent = 'Scrivi prima il codice FLARM/ICAO qui sopra.'; return; }
+  if (!FLY.myid) { st.textContent = ''; return; }
   if (!proxyBase()) { st.textContent = 'Servizio non disponibile.'; return; }
   st.textContent = 'Controllo il registro OGN…';
   try {
@@ -3753,10 +3754,6 @@ function flyDraw(){
      cell(ft == null ? '–' : ft, 'ft', 'Altitudine in ft'), cell(s.spd != null ? Math.round(s.spd * 3.6) : '–', 'km/h', 'Velocità al suolo<br>' + windLbl(wv)),
      cell(r0(s.alt), 'm', 'Alt. GPS'), arrCell,
      cell(FLY.agl == null ? '–' : FLY.agl < 0 && FLY.agl > -80 ? 0 : r0(FLY.agl), 'm', 'AGL'), cell(gain == null ? '–' : Math.round(gain), 'm', 'Guadagno altimetrico')];
-  // efficienza: quella usata nei calcoli (verso il campo, vento compreso; si tocca per cambiarla) e quella che stai facendo
-  const eu = sol ? 1 / sol.lpm : FLY.ef || FLY.efPol, en = flyEffNow();
-  cells.push(`<button type="button" class="c ef" data-ef="1" aria-label="Cambia l'efficienza"><span class="v">${eu ? eu.toFixed(0) : '–'}<small>✎</small></span><span class="l">Eff. usata · ${FLY.ef ? 'scelta ' + FLY.ef : 'polare ' + (FLY.efPol ? FLY.efPol.toFixed(0) : '?')}</span></button>`,
-    `<div class="c ef"><div class="v">${en.v}</div><div class="l">Eff. reale · ${en.l}</div></div>`);
   $('fly').innerHTML = cells.join('');
   flyFit();
   const bar = $('flybar');
