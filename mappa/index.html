@@ -281,6 +281,13 @@ body.flying #dock{bottom:var(--flybar,0px);border-radius:0 !important;padding-bo
 #fly .v small{font-size:18px;font-weight:600;margin-left:2px}
 #fly .l{font:600 15px/1.1 "Barlow Condensed",sans-serif;color:#222}
 #fly .c.ridge{background:#d9363e;color:#fff} #fly .c.ridge .l{color:#fff} #fly .c.ok{background:#8be37f} #fly .c.bad{background:#f5a04a} #fly .c.up{background:#8be37f} #fly .c.down{background:#9cc7ff}
+#fly .c.ef{min-height:54px;padding:2px 2px 3px;border:0;border-radius:0;margin:0;font:inherit;-webkit-appearance:none;appearance:none} #fly .c.ef .v{font-size:32px;display:block} #fly .c.ef .v small{font-size:17px;color:#0a6ed1;margin-left:6px} #fly .c.ef .l{font-size:14px;display:block} #fly button.c.ef{cursor:pointer;touch-action:manipulation}
+#flyeff .pm{display:flex;align-items:center;justify-content:center;gap:14px;margin:10px 0 4px}
+#flyeff .pm button{width:76px;height:64px;border:0;border-radius:14px;background:#0a6ed1;color:#fff;font:700 38px/1 sans-serif;cursor:pointer;touch-action:manipulation}
+#flyeff .pm input{width:110px;text-align:center;font:700 44px/1 "Barlow Condensed",sans-serif;padding:6px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+#flyeff .auto,#flyeffset{width:100%;margin:10px 0 0;padding:12px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--ink);font:700 16px Barlow,sans-serif;cursor:pointer}
+#flyeff .auto.on{background:#2f9e44;color:#fff;border-color:#2f9e44}
+#flyeff .ris{margin:12px 0 0;padding:10px;border-radius:8px;background:rgba(31,157,58,.12);font:500 15px/1.45 Barlow,sans-serif}
 #flybar{position:fixed;z-index:1003;left:0;right:0;bottom:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;background:#7fe070;border-top:3px solid #000;color:#000;box-shadow:0 -2px 10px rgba(0,0,0,.2)}
 #flybar.bad{background:#f5a04a} #flybar.none{background:#fff}
 #flybar .dest{flex:1;min-width:0;border:0;background:none;text-align:left;padding:0;color:inherit;cursor:pointer;display:flex;align-items:center;gap:8px}
@@ -339,10 +346,10 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 #flyset .riga[hidden]{display:none}
 #flyset .riga{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 #flyset .ris{margin:12px 0 0;padding:10px;border-radius:8px;background:rgba(31,157,58,.12);font:500 15px/1.4 Barlow,sans-serif}
-#flydlg,#flyset{position:fixed;z-index:1010;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center}
-#flydlg[hidden],#flyset[hidden]{display:none}
-#flydlg .box,#flyset .box{background:var(--bg);color:var(--ink);width:100%;max-width:520px;max-height:85vh;overflow:auto;border-radius:14px 14px 0 0;padding:12px 12px calc(12px + env(safe-area-inset-bottom))}
-#flydlg h2,#flyset h2{margin:0 0 8px;font:700 20px "Barlow Condensed",sans-serif;display:flex;justify-content:space-between;align-items:center}
+#flydlg,#flyset,#flyeff{position:fixed;z-index:1010;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center}
+#flydlg[hidden],#flyset[hidden],#flyeff[hidden]{display:none}
+#flydlg .box,#flyset .box,#flyeff .box{background:var(--bg);color:var(--ink);width:100%;max-width:520px;max-height:85vh;overflow:auto;border-radius:14px 14px 0 0;padding:12px 12px calc(12px + env(safe-area-inset-bottom))}
+#flydlg h2,#flyset h2,#flyeff h2{margin:0 0 8px;font:700 20px "Barlow Condensed",sans-serif;display:flex;justify-content:space-between;align-items:center}
 #flydlg input[type=search]{width:100%;box-sizing:border-box;font:500 17px Barlow,sans-serif;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 #flydlg .opts{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0;font:500 15px Barlow,sans-serif}
 #flydlg .opts label{display:flex;align-items:center;gap:6px}
@@ -352,7 +359,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 #flydlg li button b{font-family:"Barlow Condensed",sans-serif;font-size:17px;min-width:44px}
 #flydlg li button .d{margin-left:auto;white-space:nowrap;color:var(--mute);font-size:14px}
 #flydlg li button.sel{background:rgba(31,157,58,.12)}
-#flydlg .nota,#flyset .nota{font:400 12px/1.35 Barlow,sans-serif;color:var(--mute);margin:10px 0 0}
+#flydlg .nota,#flyset .nota,#flyeff .nota{font:400 12px/1.35 Barlow,sans-serif;color:var(--mute);margin:10px 0 0}
 .apmk{display:flex;align-items:center;gap:3px;white-space:nowrap;cursor:pointer}
 .apmk i{display:block;width:14px;height:14px;border-radius:50%;background:#1f6fd1;border:2.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
 .apmk.mil i{background:#e03131} .apmk.avio i{width:11px;height:11px} .apmk.sel i{background:#d6008f;width:18px;height:18px}
@@ -448,6 +455,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
     <div class="riga" id="flymassrow"><label for="flymass" style="margin:8px 0">Massa in volo</label><input id="flymass" type="number" min="60" max="950" step="5" inputmode="numeric" style="width:90px"> kg <small id="flymassref" style="color:var(--mute)"></small></div>
     <label for="flymc">MacCready di sicurezza (planata finale)</label>
     <div class="riga"><input id="flymc" type="number" min="0" max="5" step="0.1" inputmode="decimal" style="width:90px"> m/s</div>
+    <button type="button" id="flyeffset"></button>
     <label for="flybugs">Ala sporca (moscerini, pioggia)</label>
     <div class="riga"><input id="flybugs" type="number" min="0" max="30" step="1" inputmode="numeric" style="width:90px"> % di discesa in più</div>
     <label for="flybase" hidden>Carta</label>
@@ -469,6 +477,15 @@ body.attr-open .leaflet-control-attribution::before{content:""}
     <p class="nota">Polari: banca dati di XCSoar. Il calcolo usa la velocità MacCready, il vento, la massa e l'ala sporca, e controlla il terreno lungo la linea fino al campo. Non conosce discendenze e cambi di vento in quota: la quota d'arrivo è un aiuto, non una garanzia.</p>
   </div>
 </div>
+<div id="flyeff" hidden role="dialog" aria-modal="true" aria-labelledby="flyeff-t">
+  <div class="box">
+    <h2 id="flyeff-t">Efficienza <button class="x" id="flyeffx" type="button" aria-label="Chiudi">×</button></h2>
+    <div class="pm"><button type="button" id="flyefm" aria-label="Meno">−</button><input id="flyefv" type="number" min="4" max="70" step="1" inputmode="numeric" aria-label="Efficienza in aria calma"><button type="button" id="flyefp" aria-label="Più">+</button></div>
+    <button type="button" class="auto" id="flyefa">Automatica, dalla polare</button>
+    <p class="ris" id="flyefr"></p>
+    <p class="nota">È l'efficienza in aria calma: il vento si aggiunge da solo. Vale per la quota d'arrivo, la rotta per le valli, il campo automatico e la linea nera davanti a te. Un valore più basso è più prudente.</p>
+  </div>
+</div>
 <div id="flydlg" hidden role="dialog" aria-modal="true" aria-labelledby="flydlg-t">
   <div class="box">
     <h2 id="flydlg-t">Destinazione <button class="x" id="flydlgx" type="button" aria-label="Chiudi">×</button></h2>
@@ -482,7 +499,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.53</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.54</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -498,7 +515,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '20.53';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '20.54';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -3332,14 +3349,14 @@ setInterval(checkHistory, 5 * 60 * 1000);
    arrivo sulla destinazione, quota sul terreno (AGL), guadagno in termica. Pagina 2: vario, rotta, tempo di volo, ecc. */
 /* ---------- planata finale (v18): polare vera (XCSoar), MacCready, massa, ala sporca, vento, terreno ---------- */
 const FLY = {on:false, aps:null, dest:null, auto:false, line:null, mk:null, rmk:null,
-  ac:'DG-300', mass:null, mc:1.5, bugs:0, mg:0, rg:150, wm:'auto', wd:0, ws:0, wind:null, wbuf:[], turn:0, pol:null, terr:null, terrAt:0, terrKey:'',
+  ac:'DG-300', ef:null, k:1, ebuf:[], mass:null, mc:1.5, bugs:0, mg:0, rg:150, wm:'auto', wd:0, ws:0, wind:null, wbuf:[], turn:0, pol:null, terr:null, terrAt:0, terrKey:'',
   t0:null, home:null, maxAlt:null, base:null, peak:null, agl:null, aglAt:0, last:null};
 try { const s = JSON.parse(localStorage.getItem('voliamo-volo') || '{}');
-  if (s.def === 3 || s.def === 4 || s.def === 5) { for (const k of ['ac','mass','mc','bugs','mg','rg','wm','wd','ws']) if (s[k] != null) FLY[k] = s[k]; }
+  if (s.def === 3 || s.def === 4 || s.def === 5) { for (const k of ['ac','ef','mass','mc','bugs','mg','rg','wm','wd','ws']) if (s[k] != null) FLY[k] = s[k]; }
   if (s.def === 3 && s.rg === 200) FLY.rg = 150;   // nuovo predefinito: 150 m sopra le creste
   FLY.auto = s.def >= 5 ? !!s.auto : false; FLY.myid = s.myid || ''; FLY.ogn = false;   // il live parte solo col tasto, mai da solo FLY.destId = s.dest || null;
   if (s.wind && Date.now() - s.wind.at < 3 * 3600e3) FLY.wind = s.wind; } catch (e) {}
-const flySave = () => { if (typeof flyAbSync === 'function') flyAbSync(); try { localStorage.setItem('voliamo-volo', JSON.stringify({def:5, myid:FLY.myid || '', ac:FLY.ac, mass:FLY.mass, mc:FLY.mc, bugs:FLY.bugs, mg:FLY.mg, rg:FLY.rg, wm:FLY.wm, wd:FLY.wd, ws:FLY.ws, wind:FLY.wind, auto:FLY.auto, dest:FLY.dest && FLY.dest.id})); } catch (e) {} };
+const flySave = () => { if (typeof flyAbSync === 'function') flyAbSync(); try { localStorage.setItem('voliamo-volo', JSON.stringify({def:5, myid:FLY.myid || '', ac:FLY.ac, ef:FLY.ef, mass:FLY.mass, mc:FLY.mc, bugs:FLY.bugs, mg:FLY.mg, rg:FLY.rg, wm:FLY.wm, wd:FLY.wd, ws:FLY.ws, wind:FLY.wind, auto:FLY.auto, dest:FLY.dest && FLY.dest.id})); } catch (e) {} };
 let POLARI = null;
 async function flyPolars(){ if (!POLARI) { try { POLARI = await (await fetch('polari.json')).json(); } catch (e) { POLARI = []; } } return POLARI; }
 const isPG = n => /^(Para|Delta|Swift)/.test(n);
@@ -3353,7 +3370,10 @@ function flyPol(){
   let c = (v[1] * v[2] * (v[1] - v[2]) * w[0] + v[2] * v[0] * (v[2] - v[0]) * w[1] + v[0] * v[1] * (v[0] - v[1]) * w[2]) / d;
   const pg = isPG(p[0]), mass = pg || !FLY.mass ? p[1] : FLY.mass, lf = Math.sqrt(mass / p[1]), bug = 1 + (FLY.bugs || 0) / 100;
   a = a / lf * bug; b = b * bug; c = c * lf * bug;
-  return FLY.pol = {name:p[0], ref:p[1], pg, mass, a, b, c, vmin:v[0] * 0.85 * lf, vmax:v[2] * 1.05 * lf};
+  FLY.pol = {name:p[0], ref:p[1], pg, mass, a, b, c, vmin:v[0] * 0.85 * lf, vmax:v[2] * 1.05 * lf};
+  // efficienza scelta a mano (in aria calma): la polare si allarga o si stringe finché dà proprio quel valore; il vento si conta sempre a parte
+  FLY.k = 1; const m = glideSolve(FLY.pol, FLY.mc, 0, 0); FLY.efPol = m ? m.V / m.sk : null; FLY.k = FLY.ef && FLY.efPol ? FLY.efPol / FLY.ef : 1;
+  return FLY.pol;
 }
 const sinkAt = (P, V) => P.a * V * V + P.b * V + P.c;
 // velocità MacCready con il vento: minimo di (discesa + MC) / velocità al suolo → metri persi per metro percorso
@@ -3362,7 +3382,7 @@ function glideSolve(P, mc, wt, wx){
   for (let V = P.vmin; V <= P.vmax; V += 0.25) {
     const sk = sinkAt(P, V); if (sk <= 0) continue;
     const g = Math.sqrt(Math.max(0, V * V - wx * wx)) + wt; if (g < 1) continue;
-    const cost = (sk + mc) / g; if (!best || cost < best.cost) best = {cost, V, sk, g, lpm:sk / g};
+    const cost = (sk + mc) / g; if (!best || cost < best.cost) best = {cost, V, sk:sk * FLY.k, g, lpm:sk * FLY.k / g};
   }
   return best;
 }
@@ -3373,6 +3393,8 @@ function windVec(){
   return FLY.wind ? {vx:FLY.wind.vx, vy:FLY.wind.vy, src:'stimato'} : {vx:0, vy:0, src:'non ancora stimato'};
 }
 const windTxt = w => { const sp = Math.hypot(w.vx, w.vy) * 3.6; if (sp < 2) return 'calmo'; const from = (Math.atan2(-w.vx, -w.vy) * 180 / Math.PI + 360) % 360; return `${String(Math.round(from / 10) * 10 % 360).padStart(3, '0')}°/${Math.round(sp)}`; };
+const windLbl = w => { if (w.src === 'nessuno') return 'vento: non lo conto'; if (w.src === 'non ancora stimato') return 'vento: fai un giro in termica'; const sp = Math.hypot(w.vx, w.vy) * 3.6, from = (Math.atan2(-w.vx, -w.vy) * 180 / Math.PI + 360) % 360, m = FLY.wind ? Math.round((Date.now() - FLY.wind.at) / 60000) : 0;
+  return (sp < 2 ? 'vento calmo' : `vento da ${String(Math.round(from / 10) * 10 % 360).padStart(3, '0')}° a ${Math.round(sp)}`) + (w.src === 'scritto' ? ' · scritto' : m < 1 ? ' · ora' : ` · ${m} min`); };
 // soluzione verso un punto: componente in coda e laterale del vento sulla rotta
 function glideTo(lat, lon, la, lo){
   const P = FLY.pol; if (!P) return null;
@@ -3432,7 +3454,7 @@ let routeW = null;
 const ROUTE_DIRS = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1],[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]];
 async function flyRoute(s, d){
   const P = FLY.pol; if (!P || s.alt == null) return;
-  const key = [d.id, Math.round(s.lat * 200), Math.round(s.lon * 200), Math.round(s.alt / 25), FLY.mc, FLY.rg, FLY.mg, P.name, P.mass, FLY.bugs, FLY.wm, FLY.wd, FLY.ws, FLY.wind ? Math.round(FLY.wind.vx) + ',' + Math.round(FLY.wind.vy) : ''].join(':');
+  const key = [d.id, Math.round(s.lat * 200), Math.round(s.lon * 200), Math.round(s.alt / 25), FLY.ef, FLY.mc, FLY.rg, FLY.mg, P.name, P.mass, FLY.bugs, FLY.wm, FLY.wd, FLY.ws, FLY.wind ? Math.round(FLY.wind.vx) + ',' + Math.round(FLY.wind.vy) : ''].join(':');
   if (FLY.routeBusy || key === FLY.routeKey || Date.now() - (FLY.routeAt || 0) < 15000) return;
   FLY.routeBusy = true; FLY.routeKey = key; FLY.routeAt = Date.now();
   try {
@@ -3594,7 +3616,7 @@ function flyReach(){
   const ok = FLY.on && s && s.at && Date.now() - s.at < 45000 && s.alt != null && s.trk != null && (s.spd || 0) > 4 && FLY.pol;   // spd in m/s: sopra ~15 km/h
   if (!ok) { if (FLY.reachL) { map.removeLayer(FLY.reachL); map.removeLayer(FLY.reachM); FLY.reachL = FLY.reachM = null; } return; }
   const a = s.trk * Math.PI / 180, ux = Math.sin(a), uy = Math.cos(a), w = windVec();
-  const g = glideSolve(FLY.pol, 0, w.vx * ux + w.vy * uy, Math.abs(w.vx * uy - w.vy * ux)); if (!g) return;
+  const g = glideSolve(FLY.pol, FLY.ef ? FLY.mc : 0, w.vx * ux + w.vy * uy, Math.abs(w.vx * uy - w.vy * ux)); if (!g) return;
   const cl = Math.cos(s.lat * Math.PI / 180), step = 200;
   let la = s.lat, lo = s.lon, d = 0, end = null;
   while (d < 150000) {
@@ -3661,10 +3683,23 @@ function flyFix(p){
     if (Date.now() - FLY.aglAt > 3000) { FLY.aglAt = Date.now(); elevAt(ms.lat, ms.lon, 12).then(h => { if (h != null && isFinite(h)) { FLY.agl = alt - h; flyDraw(); } }).catch(() => {}); }
   }
   FLY.last = {at:Date.now(), lat:ms.lat, lon:ms.lon, alt, spd, vz:ms.vz, trk:c.heading != null && isFinite(c.heading) && spd > 1 ? c.heading : (Math.hypot(ms.vx, ms.vy) > 1 ? (Math.atan2(ms.vx, ms.vy) * 180 / Math.PI + 360) % 360 : null)};
+  if (alt != null) { FLY.ebuf.push({t:Date.now(), la:ms.lat, lo:ms.lon, h:alt, trk:FLY.last.trk}); while (FLY.ebuf.length && Date.now() - FLY.ebuf[0].t > 60000) FLY.ebuf.shift(); }
   flyReach(); ognSend();
   if (spd > 3 && FLY.last.trk != null) windLearn(Date.now(), spd * Math.sin(FLY.last.trk * Math.PI / 180), spd * Math.cos(FLY.last.trk * Math.PI / 180), FLY.last.trk);
   if (FLY.auto && FLY.aps && (!FLY.bestAt || Date.now() - FLY.bestAt > 8000)) { FLY.bestAt = Date.now(); const b = flyBest(ms.lat, ms.lon, alt); if (b !== FLY.dest) { FLY.dest = b; flyApStyle(); } }
   flyDraw();
+}
+// efficienza che stai facendo davvero: metri percorsi al suolo / metri persi, ultimi 60 secondi (GPS)
+function flyEffNow(){
+  const B = FLY.ebuf, n = B.length; if (n < 5 || Date.now() - B[n - 1].t > 15000 || B[n - 1].t - B[0].t < 25000) return {v:'–', l:'aspetto il GPS'};
+  let d = 0, giro = 0, st = 0, sh = 0, stt = 0, sth = 0; const t0 = B[0].t;
+  for (let i = 0; i < n; i++) { const t = (B[i].t - t0) / 1000; st += t; sh += B[i].h; stt += t * t; sth += t * B[i].h;
+    if (i) { d += distM(B[i - 1].la, B[i - 1].lo, B[i].la, B[i].lo); if (B[i].trk != null && B[i - 1].trk != null) giro += ((B[i].trk - B[i - 1].trk + 540) % 360) - 180; } }
+  const T = (B[n - 1].t - t0) / 1000, vz = (n * sth - st * sh) / (n * stt - st * st);   // m/s, retta su tutti i punti: il rumore del GPS conta meno
+  if (d / T < 4) return {v:'–', l:'sei fermo'};
+  if (Math.abs(giro) > 270) return {v:'giri', l:'non si misura'};
+  if (vz > -0.1) return {v:vz > 0.1 ? 'sali' : '99+', l:'non perdi quota'};
+  const e = d / T / -vz; return {v:e > 99 ? '99+' : e.toFixed(0), l:'ultimi 60 s', e};
 }
 const cell = (v, u, l, cls = '') => `<div class="c ${cls}"><div class="v">${v}${u ? `<small>${u}</small>` : ''}</div><div class="l">${l}</div></div>`;
 const r0 = x => x == null || !isFinite(x) ? '–' : String(Math.round(x));
@@ -3715,9 +3750,13 @@ function flyDraw(){
   else if (FLY.rmk) { map.removeLayer(FLY.rmk); FLY.rmk = null; }
   const wv = windVec();
   const cells = [   // come lo strumento di volo: 2 colonne, 3 righe
-     cell(ft == null ? '–' : ft, 'ft', 'Altitudine in ft'), cell(s.spd != null ? Math.round(s.spd * 3.6) : '–', 'km/h', 'Vel. suolo · vento ' + (wv.src === 'non ancora stimato' ? '?' : windTxt(wv))),
+     cell(ft == null ? '–' : ft, 'ft', 'Altitudine in ft'), cell(s.spd != null ? Math.round(s.spd * 3.6) : '–', 'km/h', 'Velocità al suolo<br>' + windLbl(wv)),
      cell(r0(s.alt), 'm', 'Alt. GPS'), arrCell,
      cell(FLY.agl == null ? '–' : FLY.agl < 0 && FLY.agl > -80 ? 0 : r0(FLY.agl), 'm', 'AGL'), cell(gain == null ? '–' : Math.round(gain), 'm', 'Guadagno altimetrico')];
+  // efficienza: quella usata nei calcoli (verso il campo, vento compreso; si tocca per cambiarla) e quella che stai facendo
+  const eu = sol ? 1 / sol.lpm : FLY.ef || FLY.efPol, en = flyEffNow();
+  cells.push(`<button type="button" class="c ef" data-ef="1" aria-label="Cambia l'efficienza"><span class="v">${eu ? eu.toFixed(0) : '–'}<small>✎</small></span><span class="l">Eff. usata · ${FLY.ef ? 'scelta ' + FLY.ef : 'polare ' + (FLY.efPol ? FLY.efPol.toFixed(0) : '?')}</span></button>`,
+    `<div class="c ef"><div class="v">${en.v}</div><div class="l">Eff. reale · ${en.l}</div></div>`);
   $('fly').innerHTML = cells.join('');
   flyFit();
   const bar = $('flybar');
@@ -3738,7 +3777,7 @@ function flyDraw(){
   } else { if (FLY.line) { map.removeLayer(FLY.line); FLY.line = null; } if (FLY.mk) { map.removeLayer(FLY.mk); FLY.mk = null; } }
 }
 setInterval(() => { if (FLY.on) { flyDraw(); flyReach(); } }, 5000);
-if (/[?&]debug\b/.test(location.search)) setTimeout(() => { window.__fly = {FLY, flyPolars, flyPol, flyAirports, glideTo, glideSolve, flyRoute, flyTerrain, flyBest, flyBestTerrain, elevAt, distM, isOfficial, isAvio, windVec}; }, 0);
+if (/[?&]debug\b/.test(location.search)) setTimeout(() => { window.__fly = {FLY, flyPolars, flyPol, flyAirports, glideTo, glideSolve, flyRoute, flyTerrain, flyBest, flyBestTerrain, elevAt, distM, isOfficial, isAvio, windVec, flyDraw, flyEffNow, flyFix}; }, 0);
 /* aeroporti ufficiali (sigla ICAO) sulla carta in modalità volo: tocca per sceglierlo come destinazione */
 const isOfficial = a => /^(LS|LI|LF|LO|ED|ET|LJ)[A-Z]{2}$/.test(a.id) && !/Mountain Landing Site|Heli|Altiport|Altisurface|Glacier|Gletscher|firn\b/i.test(a.n);
 const NOAP = /Mountain Landing Site|Heli|Eli(porto|superficie)|Hélistation|Hubschrauber|Altiport|Altisurface|Glacier|Gletscher|firn\b|\bGh\.|Ghiacciai|altiporto|Nevaio|Model Airfield|Paraglider|Paramotor|Skydive/i;   // elicotteri e atterraggi in montagna/ghiacciaio: fuori
@@ -3864,18 +3903,35 @@ function flySetShow(){
   const P = flyPol(); if (!P) return;
   $('flymassrow').hidden = P.pg; $('flymass').value = Math.round(P.mass); $('flymassref').textContent = `(riferimento ${P.ref} kg)`;
   $('flywrow').hidden = FLY.wm !== 'man'; $('flywd').value = FLY.wd; $('flyws').value = FLY.ws;
-  const best = glideSolve(P, 0, 0, 0), mcs = glideSolve(P, FLY.mc, 0, 0), w = windVec();
+  const kk = FLY.k; FLY.k = 1; const best = glideSolve(P, 0, 0, 0), mcs = glideSolve(P, FLY.mc, 0, 0), w = windVec(); FLY.k = kk;
+  $('flyeffset').textContent = `Efficienza: ${FLY.ef ? FLY.ef + ' (scelta da te)' : (FLY.efPol || 0).toFixed(0) + ' (automatica)'} · cambia`;
   $('flyris').innerHTML = `<b>${P.name === 'DG-300' ? 'DG-300 Elan' : esc(P.name)}</b>${P.pg ? '' : ` · ${Math.round(P.mass)} kg`}${FLY.bugs ? ` · ala sporca +${FLY.bugs} %` : ''}<br>`
     + `aria calma, migliore planata <b>1:${(best.V / best.sk).toFixed(0)}</b> a ${Math.round(best.V * 3.6)} km/h<br>`
     + `con MC ${FLY.mc}: <b>1:${(mcs.V / mcs.sk).toFixed(0)}</b> a ${Math.round(mcs.V * 3.6)} km/h → da 1000 m circa <b>${(mcs.V / mcs.sk).toFixed(0)} km</b><br>`
+    + (FLY.ef ? `<b>nei calcoli uso 1:${FLY.ef}</b>, scelta da te<br>` : '')
     + `vento: <b>${w.src === 'non ancora stimato' ? 'non ancora stimato (fai un giro completo in termica)' : windTxt(w) + ' km/h'}</b>${w.src === 'stimato' && FLY.wind ? ` · ${Math.round((Date.now() - FLY.wind.at) / 60000)} min fa` : ''}`;
 }
 $('flygear').addEventListener('click', async () => { await flyFillAc(); $('flybase').value = S.map; $('flyasp').checked = !!S.asp; $('flyid').value = FLY.myid || ''; $('flyogn').checked = !!FLY.ogn; ognCheck(); $('flybest').checked = FLY.auto; $('flyac').value = FLY.ac; $('flymc').value = FLY.mc; $('flybugs').value = FLY.bugs; $('flymg').value = FLY.mg; $('flyrg').value = FLY.rg; $('flywm').value = FLY.wm; flySetShow(); $('flyset').hidden = false; });
+function flyEffShow(){
+  const P = flyPol(); if (!P) return; const kk = FLY.k; FLY.k = 1; const b = glideSolve(P, 0, 0, 0); FLY.k = kk;
+  $('flyefv').value = FLY.ef || Math.round(FLY.efPol); $('flyefa').classList.toggle('on', !FLY.ef); $('flyefa').textContent = `Automatica, dalla polare: ${FLY.efPol.toFixed(0)}`;
+  const s = FLY.last, d = FLY.dest, g = s && d ? glideTo(s.lat, s.lon, d.la, d.lo) : null, en = flyEffNow();
+  $('flyefr').innerHTML = `Polare ${P.name === 'DG-300' ? 'DG-300 Elan' : esc(P.name)}: al massimo <b>${(b.V / b.sk).toFixed(0)}</b>, con MC ${FLY.mc} <b>${FLY.efPol.toFixed(0)}</b><br>`
+    + `Usata adesso in aria calma: <b>${(FLY.ef || FLY.efPol).toFixed(0)}</b>${g ? `<br>Verso ${esc(d.id)}, vento compreso: <b>${(1 / g.lpm).toFixed(0)}</b>` : ''}<br>Quella reale, al suolo: <b>${en.v}</b> (${en.l})`;
+}
+function flyEffSet(v){ FLY.ef = v == null ? null : Math.max(4, Math.min(70, Math.round(v))); flyPol(); FLY.terrKey = ''; FLY.terrAt = 0; FLY.routeKey = ''; FLY.routeAt = 0; FLY.route = null; FLY.reachAll = null; FLY.bestAt = 0; flySave(); flyEffShow(); flyDraw(); flyReach(); if (!$('flyset').hidden) flySetShow(); }
+const flyEffOpen = async () => { await flyPolars(); $('flyeff').hidden = false; flyEffShow(); };
+$('fly').addEventListener('click', e => { if (e.target.closest('[data-ef]')) flyEffOpen(); });
+$('flyeffset').addEventListener('click', flyEffOpen);
+$('flyefm').addEventListener('click', () => flyEffSet((FLY.ef || Math.round(FLY.efPol)) - 1)); $('flyefp').addEventListener('click', () => flyEffSet((FLY.ef || Math.round(FLY.efPol)) + 1));
+$('flyefv').addEventListener('change', () => { const v = parseFloat($('flyefv').value); if (v >= 4 && v <= 70) flyEffSet(v); else flyEffShow(); });
+$('flyefa').addEventListener('click', () => flyEffSet(null)); $('flyeffx').addEventListener('click', () => { $('flyeff').hidden = true; });
+$('flyeff').addEventListener('click', e => { if (e.target.id === 'flyeff') $('flyeff').hidden = true; });
 $('flysetx').addEventListener('click', () => { $('flyset').hidden = true; });
 $('flyexit').addEventListener('click', () => { $('flyset').hidden = true; flyOff(); });
 $('flyset').addEventListener('click', e => { if (e.target.id === 'flyset') $('flyset').hidden = true; });
 const flyNum = (id, k, lo, hi) => $(id).addEventListener('change', () => { const v = parseFloat($(id).value); if (v >= lo && v <= hi) FLY[k] = v; FLY.terrKey = ''; FLY.terrAt = 0; flySave(); flySetShow(); flyDraw(); });
-$('flyac').addEventListener('change', () => { FLY.ac = $('flyac').value; FLY.mass = null; FLY.terrKey = ''; FLY.terrAt = 0; flySave(); flySetShow(); flyDraw(); });
+$('flyac').addEventListener('change', () => { FLY.ac = $('flyac').value; FLY.mass = null; FLY.ef = null; FLY.terrKey = ''; FLY.terrAt = 0; flySave(); flySetShow(); flyDraw(); });
 flyNum('flymass', 'mass', 60, 950); flyNum('flymc', 'mc', 0, 5); flyNum('flybugs', 'bugs', 0, 30); flyNum('flymg', 'mg', 0, 1000); flyNum('flyrg', 'rg', 0, 600);
 flyNum('flywd', 'wd', 0, 359); flyNum('flyws', 'ws', 0, 150);
 $('recentre').addEventListener('click', ev => { ev.stopPropagation(); free = false; freeSync(); lastUser = 0; if (me) map.setView(me, Math.max(map.getZoom(), 9), {animate:true}); });
