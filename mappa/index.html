@@ -500,7 +500,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.55</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.56</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -516,7 +516,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '20.55';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '20.56';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -3655,7 +3655,7 @@ addEventListener('resize', () => { if (FLY.on) flyFit(); });
 function flyOff(){
   FLY.ogn = false; liveSync();   // uscendo dal volo il live si ferma
   if (FLY.reachL) { map.removeLayer(FLY.reachL); map.removeLayer(FLY.reachM); FLY.reachL = FLY.reachM = null; }
-  FLY.on = false; freeSync(); try { parent.postMessage({voliamo:'volo', on:false}, '*'); } catch (e) {} map.doubleClickZoom.enable(); document.body.classList.remove('attr-open');
+  FLY.on = false; freeSync(); try { parent.postMessage({voliamo:'volo', on:false}, '*'); } catch (e) {} document.body.classList.remove('attr-open');
   $('flybar').append($('flygear'), $('flypg')); document.body.classList.remove('flying'); $('fly').hidden = true; $('flybar').hidden = true; $('flynear').hidden = true;
   $('flybtn').classList.remove('on'); $('flybtn').setAttribute('aria-pressed', 'false');
   if (FLY.line) { map.removeLayer(FLY.line); FLY.line = null; } if (FLY.mk) { map.removeLayer(FLY.mk); FLY.mk = null; } if (FLY.rmk) { map.removeLayer(FLY.rmk); FLY.rmk = null; }
@@ -3828,9 +3828,15 @@ function flyApStyle(){
 }
 map.on('zoomend', () => { if (FLY.on) flyApStyle(); });
 map.attributionControl.getContainer().addEventListener('click', e => { if (e.target.closest('a')) return; e.stopPropagation(); document.body.classList.toggle('attr-open'); });
-/* in volo: un tocco sulla carta (non sulle icone) → metà superiore ingrandisce, metà inferiore rimpicciolisce */
+/* in volo E sulla carta normale: un tocco sulla carta (non sulle icone) → metà superiore ingrandisce, metà inferiore rimpicciolisce.
+   Sulla carta normale il tocco non zooma se serve a chiudere qualcosa (scheda di un velivolo, finestrella) o tocca una zona/linea. */
+let tapPre = null;
+map.on('preclick', () => { tapPre = {sel:!!sel, pop:!!(map._popup && map.hasLayer(map._popup))}; });
+map.doubleClickZoom.disable();   // il doppio tocco farebbe due zoom insieme al tocco singolo
 map.on('click', e => {
-  if (!FLY.on || FLY.apTapAt && Date.now() - FLY.apTapAt < 400) return;
+  if (FLY.apTapAt && Date.now() - FLY.apTapAt < 400) return;
+  if (!FLY.on) { const t = e.originalEvent && e.originalEvent.target;
+    if (!tapPre || tapPre.sel || tapPre.pop || sel || (t && t.closest && t.closest('.leaflet-interactive, .leaflet-marker-icon, .leaflet-popup'))) return; }
   for (const m of marks.values()) if (m.v && map.latLngToContainerPoint(m.mk.getLatLng()).distanceTo(e.containerPoint) < 32) return;   // tocco su un velivolo: lo seleziona, niente zoom
   const h = map.getSize().y, z = map.getZoom();
   const nz = e.containerPoint.y < h / 2 ? Math.min(map.getMaxZoom(), z + 1) : Math.max(map.getMinZoom(), z - 1);
