@@ -500,7 +500,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.57</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.58</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -516,7 +516,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '20.57';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '20.58';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -3354,20 +3354,21 @@ setInterval(checkHistory, 5 * 60 * 1000);
    arrivo sulla destinazione, quota sul terreno (AGL), guadagno in termica. Pagina 2: vario, rotta, tempo di volo, ecc. */
 /* ---------- planata finale (v18): polare vera (XCSoar), MacCready, massa, ala sporca, vento, terreno ---------- */
 const FLY = {on:false, aps:null, dest:null, auto:false, line:null, mk:null, rmk:null,
-  ac:'DG-300', ef:null, k:1, ebuf:[], mass:null, mc:1.5, bugs:0, mg:0, rg:150, wm:'auto', wd:0, ws:0, wind:null, wbuf:[], turn:0, pol:null, terr:null, terrAt:0, terrKey:'',
+  ac:'DG-300 Winglets', ef:null, k:1, ebuf:[], mass:null, mc:1.5, bugs:0, mg:0, rg:150, wm:'auto', wd:0, ws:0, wind:null, wbuf:[], turn:0, pol:null, terr:null, terrAt:0, terrKey:'',
   t0:null, home:null, maxAlt:null, base:null, peak:null, agl:null, aglAt:0, last:null};
 try { const s = JSON.parse(localStorage.getItem('voliamo-volo') || '{}');
-  if (s.def === 3 || s.def === 4 || s.def === 5) { for (const k of ['ac','ef','mass','mc','bugs','mg','rg','wm','wd','ws']) if (s[k] != null) FLY[k] = s[k]; }
+  if (s.def >= 3 && s.def <= 6) { for (const k of ['ac','ef','mass','mc','bugs','mg','rg','wm','wd','ws']) if (s[k] != null) FLY[k] = s[k]; }
   if (s.def === 3 && s.rg === 200) FLY.rg = 150;   // nuovo predefinito: 150 m sopra le creste
-  FLY.auto = s.def >= 5 ? !!s.auto : false; FLY.myid = s.myid || ''; FLY.ogn = false;   // il live parte solo col tasto, mai da solo FLY.destId = s.dest || null;
+  if (s.def < 6 && FLY.ac === 'DG-300') FLY.ac = 'DG-300 Winglets';   // v20.58: il tuo DG-300 ha le winglets
+  FLY.auto = s.def >= 5 ? !!s.auto : false; FLY.myid = s.myid || ''; FLY.ogn = false; FLY.destId = s.dest || null;   // il live parte solo col tasto, mai da solo
   if (s.wind && Date.now() - s.wind.at < 3 * 3600e3) FLY.wind = s.wind; } catch (e) {}
-const flySave = () => { if (typeof flyAbSync === 'function') flyAbSync(); try { localStorage.setItem('voliamo-volo', JSON.stringify({def:5, myid:FLY.myid || '', ac:FLY.ac, ef:FLY.ef, mass:FLY.mass, mc:FLY.mc, bugs:FLY.bugs, mg:FLY.mg, rg:FLY.rg, wm:FLY.wm, wd:FLY.wd, ws:FLY.ws, wind:FLY.wind, auto:FLY.auto, dest:FLY.dest && FLY.dest.id})); } catch (e) {} };
+const flySave = () => { if (typeof flyAbSync === 'function') flyAbSync(); try { localStorage.setItem('voliamo-volo', JSON.stringify({def:6, myid:FLY.myid || '', ac:FLY.ac, ef:FLY.ef, mass:FLY.mass, mc:FLY.mc, bugs:FLY.bugs, mg:FLY.mg, rg:FLY.rg, wm:FLY.wm, wd:FLY.wd, ws:FLY.ws, wind:FLY.wind, auto:FLY.auto, dest:FLY.dest && FLY.dest.id})); } catch (e) {} };
 let POLARI = null;
 async function flyPolars(){ if (!POLARI) { try { POLARI = await (await fetch('polari.json')).json(); } catch (e) { POLARI = []; } } return POLARI; }
 const isPG = n => /^(Para|Delta|Swift)/.test(n);
 // tre punti della polare (km/h, m/s) → discesa s(v) = a·v² + b·v + c (v in m/s, discesa positiva); massa e ala sporca come XCSoar
 function flyPol(){
-  const p = (POLARI || []).find(x => x[0] === FLY.ac) || (POLARI || []).find(x => x[0] === 'DG-300'); if (!p) return FLY.pol = null;
+  const p = (POLARI || []).find(x => x[0] === FLY.ac) || (POLARI || []).find(x => x[0] === 'DG-300 Winglets') || (POLARI || []).find(x => x[0] === 'DG-300'); if (!p) return FLY.pol = null;
   const v = [p[3], p[5], p[7]].map(x => x / 3.6), w = [-p[4], -p[6], -p[8]];
   const d = (v[0] - v[1]) * (v[0] - v[2]) * (v[1] - v[2]);
   let a = (v[2] * (w[1] - w[0]) + v[1] * (w[0] - w[2]) + v[0] * (w[2] - w[1])) / d;
@@ -3897,13 +3898,14 @@ $('flylist').addEventListener('click', e => {
   FLY.dest = FLY.aps.find(a => a.id === b.dataset.id) || null; FLY.auto = false; $('flyauto').checked = false;
   flySave(); $('flydlg').hidden = true; flyApStyle(); flyDraw();
 });
+const acNome = n => n === 'DG-300' ? 'DG-300 Elan (senza winglets)' : n === 'DG-300 Winglets' ? 'DG-300 Elan con winglets' : n;
 /* rotellina: velivolo (polari XCSoar), massa, MC, ala sporca, margini, vento */
 async function flyFillAc(){
   const L0 = await flyPolars(), o = n => `<option value="${esc(n[0])}">${esc(n[0])}</option>`;
   // alianti: prima il DG-300 Elan, poi tutti gli altri in ordine alfabetico
   const pg = L0.filter(x => /^Para/.test(x[0])), hg = L0.filter(x => /^(Delta|Swift)/.test(x[0])), gl = L0.filter(x => !isPG(x[0]));
-  const top = gl.filter(x => x[0] === 'DG-300'), rest = gl.filter(x => x[0] !== 'DG-300').sort((x, y) => x[0].localeCompare(y[0], 'it', {numeric:true}));
-  const ol = n => `<option value="${esc(n[0])}">${n[0] === 'DG-300' ? 'DG-300 Elan' : esc(n[0])}</option>`;
+  const MIO = ['DG-300 Winglets', 'DG-300'], top = MIO.map(n => gl.find(x => x[0] === n)).filter(Boolean), rest = gl.filter(x => !MIO.includes(x[0])).sort((x, y) => x[0].localeCompare(y[0], 'it', {numeric:true}));
+  const ol = n => `<option value="${esc(n[0])}">${esc(acNome(n[0]))}</option>`;
   $('flyac').innerHTML = `<optgroup label="Il tuo aliante">${top.map(ol).join('')}</optgroup><optgroup label="Alianti e motoalianti (A–Z)">${rest.map(ol).join('')}</optgroup><optgroup label="Parapendio">${pg.map(o).join('')}</optgroup><optgroup label="Deltaplano">${hg.map(o).join('')}</optgroup>`;
 }
 function flySetShow(){
@@ -3912,7 +3914,7 @@ function flySetShow(){
   $('flywrow').hidden = FLY.wm !== 'man'; $('flywd').value = FLY.wd; $('flyws').value = FLY.ws;
   const kk = FLY.k; FLY.k = 1; const best = glideSolve(P, 0, 0, 0), mcs = glideSolve(P, FLY.mc, 0, 0), w = windVec(); FLY.k = kk;
   $('flyeffset').textContent = `Efficienza: ${FLY.ef ? FLY.ef + ' (scelta da te)' : (FLY.efPol || 0).toFixed(0) + ' (automatica)'} · cambia`;
-  $('flyris').innerHTML = `<b>${P.name === 'DG-300' ? 'DG-300 Elan' : esc(P.name)}</b>${P.pg ? '' : ` · ${Math.round(P.mass)} kg`}${FLY.bugs ? ` · ala sporca +${FLY.bugs} %` : ''}<br>`
+  $('flyris').innerHTML = `<b>${esc(acNome(P.name))}</b>${P.pg ? '' : ` · ${Math.round(P.mass)} kg`}${FLY.bugs ? ` · ala sporca +${FLY.bugs} %` : ''}<br>`
     + `aria calma, migliore planata <b>1:${(best.V / best.sk).toFixed(0)}</b> a ${Math.round(best.V * 3.6)} km/h<br>`
     + `con MC ${FLY.mc}: <b>1:${(mcs.V / mcs.sk).toFixed(0)}</b> a ${Math.round(mcs.V * 3.6)} km/h → da 1000 m circa <b>${(mcs.V / mcs.sk).toFixed(0)} km</b><br>`
     + (FLY.ef ? `<b>nei calcoli uso 1:${FLY.ef}</b>, scelta da te<br>` : '')
@@ -3923,7 +3925,7 @@ function flyEffShow(){
   const P = flyPol(); if (!P) return; const kk = FLY.k; FLY.k = 1; const b = glideSolve(P, 0, 0, 0); FLY.k = kk;
   $('flyefv').value = FLY.ef || Math.round(FLY.efPol); $('flyefa').classList.toggle('on', !FLY.ef); $('flyefa').textContent = `Automatica, dalla polare: ${FLY.efPol.toFixed(0)}`;
   const s = FLY.last, d = FLY.dest, g = s && d ? glideTo(s.lat, s.lon, d.la, d.lo) : null, en = flyEffNow();
-  $('flyefr').innerHTML = `Polare ${P.name === 'DG-300' ? 'DG-300 Elan' : esc(P.name)}: al massimo <b>${(b.V / b.sk).toFixed(0)}</b>, con MC ${FLY.mc} <b>${FLY.efPol.toFixed(0)}</b><br>`
+  $('flyefr').innerHTML = `Polare ${esc(acNome(P.name))}: al massimo <b>${(b.V / b.sk).toFixed(0)}</b>, con MC ${FLY.mc} <b>${FLY.efPol.toFixed(0)}</b><br>`
     + `Usata adesso in aria calma: <b>${(FLY.ef || FLY.efPol).toFixed(0)}</b>${g ? `<br>Verso ${esc(d.id)}, vento compreso: <b>${(1 / g.lpm).toFixed(0)}</b>` : ''}<br>Quella reale, al suolo: <b>${en.v}</b> (${en.l})`;
 }
 function flyEffSet(v){ FLY.ef = v == null ? null : Math.max(4, Math.min(70, Math.round(v))); flyPol(); FLY.terrKey = ''; FLY.terrAt = 0; FLY.routeKey = ''; FLY.routeAt = 0; FLY.route = null; FLY.reachAll = null; FLY.bestAt = 0; flySave(); flyEffShow(); flyDraw(); flyReach(); if (!$('flyset').hidden) flySetShow(); }
