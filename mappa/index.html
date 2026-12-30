@@ -500,7 +500,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.56</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.57</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -516,7 +516,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '20.56';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '20.57';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -842,7 +842,7 @@ async function aspLoad(){
     aspData = all.filter(a => a.geometry && !ASP_SKIP.has(a.type) && a.type !== 21 && a.type !== 28 && a.type !== 29 && aspFt(a.lowerLimit) < 19500
       && !((a.type === 1 || a.type === 2) && /^LS/i.test(a.name || '')));   // zone R e D svizzere: attivabili, le mostra il DABS solo quando sono attive
   } catch (e) { baseToastEl.textContent = 'Spazi aerei non disponibili (' + (e.message || e) + ')'; baseToastEl.hidden = false; clearTimeout(baseToastT); baseToastT = setTimeout(() => { baseToastEl.hidden = true; }, 3500); }
-  if (aspData && aspFir) aspAggancia(aspData.filter(a => !a._uff), aspFir);   // quelli ufficiali seguono già il confine esatto
+  if (!ASP_ORIG && aspData && aspFir) aspAggancia(aspData.filter(a => !a._uff), aspFir);   // quelli ufficiali seguono già il confine esatto
   aspLoading = false;
 }
 /* confine nazionale unico: gli spazi svizzeri e quelli dei paesi vicini seguono il confine con disegni diversi
@@ -915,7 +915,11 @@ function aspAggancia(lista, F){
 function aspAnelli(g){ return g.type === 'Polygon' ? [g.coordinates[0]] : g.type === 'MultiPolygon' ? g.coordinates.map(p => p[0]) : []; }
 function aspDentro(r, la, lo){ let k = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > la) !== (r[j][1] > la) && lo < (r[j][0] - r[i][0]) * (la - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) k = !k; return k; }
 let aspLinee = null;
+/* v20.57: gli spazi si disegnano COME SONO nei dati di riferimento (BAZL per la Svizzera, openAIP per i paesi vicini):
+   ogni bordo intero, senza agganciarli al confine e senza togliere i tratti doppi. Così una differenza tra le fonti si vede. */
+const ASP_ORIG = true;
 function aspCostruisci(){
+  if (ASP_ORIG) { const out = []; for (const a of aspData) { const st = aspStyle(a); for (const r of aspAnelli(a.geometry)) if (r.length > 1) out.push({a, st, pts:r.map(c => [c[1], c[0]])}); } return out; }
   const ord = aspData.slice().sort((x, y) => (ASP_CTR.has(y.type) - ASP_CTR.has(x.type)) || aspFt(x.lowerLimit) - aspFt(y.lowerLimit));
   const KY = 1 / 111320, KX = 1 / (111320 * Math.cos(46.5 * Math.PI / 180)), PASSO = 200, TOLL = 350, C = 350;
   // nella griglia solo i punti DAVVERO disegnati, con la direzione del bordo (0–180°)
