@@ -1,0 +1,30 @@
+{
+ "controllato": "2027-01-02T11:19Z",
+ "giorni": [
+  {
+   "data": "2027-01-02",
+   "versione": 2,
+   "generato": "2027-01-02T07:45Z",
+   "zone": [],
+   "avvisi": [
+    {
+     "id": "W3286/26",
+     "notam": "W3286/26",
+     "orari": [
+      [
+       "0000",
+       "2359"
+      ]
+     ],
+     "basso": "FL130",
+     "alto": "FL150",
+     "lat": 46.75,
+     "lon": 8.13333,
+     "km": 181.5,
+     "testo": "MIL OFF: UPPER LIMIT AIRSPACE ECHO OVER ALPS FL150. REF VFR MANUAL GEN 1-0-5 PARAGRAPH 6."
+    }
+   ]
+  }
+ ],
+ "errori": []
+}
