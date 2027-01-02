@@ -367,6 +367,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 .apmk.nolbl b{display:none}
 .fdest{width:14px;height:14px;border-radius:50%;background:#d6008f;border:2px solid #fff;box-shadow:0 0 0 1px #d6008f}
 </style>
+<script src="/sveglia.js"></script>
 <script>
 // iPhone: niente zoom della PAGINA (pizzico o doppio tocco fuori dalla carta): sposterebbe la barra in basso e i pulsanti
 ['gesturestart','gesturechange','gestureend'].forEach(function(t){document.addEventListener(t,function(e){e.preventDefault();},{passive:false});});
@@ -500,7 +501,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.58</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.59</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -516,7 +517,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '20.58';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '20.59';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -2645,6 +2646,8 @@ let free = false;   // hai spostato la carta col dito: resta lì finché non pre
 let follow = false, watchId = null, meAcc = null, lastUser = 0, wakeLock = null;
 const BACK_MS = 10000;
 async function keepAwake(on){
+  on = on || FLY.on;                                   // in modalità volo lo schermo resta acceso anche senza «Localizzami»
+  if (window.voliamoSveglia) { window.voliamoSveglia(on); return; }
   try {
     if (on && 'wakeLock' in navigator && !wakeLock && !document.hidden) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); }
     if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
@@ -3646,6 +3649,7 @@ function flyOn(){
   $('flybtn').classList.add('on'); $('flybtn').setAttribute('aria-pressed', 'true');
   flyAirports().then(() => { flyApLayer(); flyDraw(); }); flyPolars().then(() => { flyPol(); flyDraw(); });
   if (!follow) locOn();
+  keepAwake(true);
   flyDraw();
 }
 function flyFit(){
@@ -3660,7 +3664,7 @@ addEventListener('resize', () => { if (FLY.on) flyFit(); });
 function flyOff(){
   FLY.ogn = false; liveSync();   // uscendo dal volo il live si ferma
   if (FLY.reachL) { map.removeLayer(FLY.reachL); map.removeLayer(FLY.reachM); FLY.reachL = FLY.reachM = null; }
-  FLY.on = false; freeSync(); try { parent.postMessage({voliamo:'volo', on:false}, '*'); } catch (e) {} document.body.classList.remove('attr-open');
+  FLY.on = false; freeSync(); keepAwake(follow); try { parent.postMessage({voliamo:'volo', on:false}, '*'); } catch (e) {} document.body.classList.remove('attr-open');
   $('flybar').append($('flygear'), $('flypg')); document.body.classList.remove('flying'); $('fly').hidden = true; $('flybar').hidden = true; $('flynear').hidden = true;
   $('flybtn').classList.remove('on'); $('flybtn').setAttribute('aria-pressed', 'false');
   if (FLY.line) { map.removeLayer(FLY.line); FLY.line = null; } if (FLY.mk) { map.removeLayer(FLY.mk); FLY.mk = null; } if (FLY.rmk) { map.removeLayer(FLY.rmk); FLY.rmk = null; }

@@ -38,11 +38,13 @@
 </div>
 
 <script src="site.js"></script>
+<script src="sveglia.js"></script>
 <script>
 ['gesturestart','gesturechange','gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive:false}));   // niente zoom della pagina su iPhone
 if (/[?&]volo=1/.test(location.search)) { document.getElementById('mappa').src = 'mappa/?volo=1'; document.body.classList.add('volo'); }
 // la mappa dice quando entra o esce dalla modalità volo
-addEventListener('message', e => { if (e.data && e.data.voliamo === 'volo') document.body.classList.toggle('volo', !!e.data.on); });
+addEventListener('message', e => { if (e.data && e.data.voliamo === 'volo') { document.body.classList.toggle('volo', !!e.data.on); voliamoSveglia(!!e.data.on); } });   // in volo lo schermo resta acceso
+if (document.body.classList.contains('volo')) voliamoSveglia(true);
 </script>
 </body>
 </html>
