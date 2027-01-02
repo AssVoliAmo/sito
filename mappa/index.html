@@ -501,7 +501,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 </div>
 <div id="setbg" hidden>
   <section id="setp" role="dialog" aria-modal="true" aria-labelledby="set-t">
-    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.59</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
+    <div class="bh"><h2 id="set-t">Informazioni <small style="font:500 13px Barlow;color:var(--mute)">VoliAmo v20.60</small></h2><button class="x" id="setclose" type="button" aria-label="Chiudi">×</button></div>
     <div class="warn"><b>Solo consapevolezza situazionale a terra.</b> I dati arrivano con ritardo e non tutti sono visibili. Non sostituisce FLARM, ADS-L o la vigilanza visiva in volo. Gli avvisi di traffico (con Localizzami) sono solo un aiuto in più: possono arrivare in ritardo o mancare.</div>
     <p class="sub" id="ddb-state">registro OGN non ancora caricato</p>
     <p class="sub" id="hist-state">Storico: in verifica…</p>
@@ -517,7 +517,7 @@ body.attr-open .leaflet-control-attribution::before{content:""}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const APP_VER = '20.59';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
+const APP_VER = '20.60';   // versione: cambiarla qui (e nel titolo delle Informazioni) a ogni aggiornamento
 {
 /* ---------- configurazione ---------- */
 const TYPES = {
@@ -2660,7 +2660,16 @@ function locOn(){
   if (!navigator.geolocation) { alert('Il telefono non permette la localizzazione.'); return; }
   follow = true; free = false; freeSync(); lastUser = 0; myHist = []; selfIds.clear(); selfMine(); audioInit(); $('locme').classList.add('on', 'wait'); $('locme').setAttribute('aria-pressed', 'true');
   keepAwake(true);
+  gpsStart();
+}
+/* iPhone: dopo che lo schermo si è spento o la pagina è tornata in primo piano il GPS a volte smette di dare posizioni
+   (il puntino resta fermo e le quote in volo diventano «–»). Se per 15 s non arriva niente, il GPS si riaccende da solo. */
+let gpsAt = 0;
+function gpsStart(){
+  if (watchId != null) navigator.geolocation.clearWatch(watchId);
+  gpsAt = Date.now();
   watchId = navigator.geolocation.watchPosition(p => {
+    gpsAt = Date.now();
     $('locme').classList.remove('wait');
     const first = !me;
     me = L.latLng(p.coords.latitude, p.coords.longitude);
@@ -2681,6 +2690,8 @@ function locOn(){
     if (err.code === 1) { locOff(); alert('Per localizzarti serve il permesso di posizione per questo sito (Impostazioni del telefono → Safari/Chrome → Posizione).'); }
   }, {enableHighAccuracy:true, maximumAge:2000, timeout:20000});
 }
+setInterval(() => { if (follow && !document.hidden && Date.now() - gpsAt > 15000) gpsStart(); }, 5000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && follow) gpsStart(); });
 function locOff(){
   follow = false; free = false; freeSync();
   if (watchId != null) navigator.geolocation.clearWatch(watchId); watchId = null;
